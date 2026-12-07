@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { goalProgress, literacy, summarize } from '../src/lib/finance.ts'
+import { goalProgress, summarize } from '../src/lib/finance.ts'
+import { literacy } from '../src/game/progression.ts'
 import { accounts, goals, player, summary } from '../src/data/mock.ts'
 
 test('practice account and monthly cash flow reconcile', () => {

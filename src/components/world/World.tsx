@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CarFront, Crosshair, House, Landmark, LocateFixed, Minus, Plus, Sprout, UserRound } from 'lucide-react'
 import { landmarks } from '../../data/mock'
 import type { LandmarkId } from '../../types/world'
-import type { CameraAction, CameraCommand } from './Scene'
+import type { CameraAction, CameraCommand } from '../../rendering/Camera'
 
-const Scene = lazy(() => import('./Scene'))
+const Scene = lazy(() => import('../../rendering/Scene'))
 
 const items = [
   { id: 'house', label: 'House', icon: House },

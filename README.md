@@ -4,7 +4,7 @@ FORK is a financial literacy game prototype. Its main menu pairs a fictional pra
 
 ## Run on your computer
 
-Open a terminal **inside the `FORK-Main-Menu` folder** on your computer. It should contain `package.json`. Use Node.js 22.16 or later in the 22.x series, or Node.js 24 or later.
+Open a terminal **inside the repository folder** on your computer. It should contain `package.json`. Use Node.js 22.16 or later in the 22.x series, or Node.js 24 or later.
 
 ```bash
 npm ci
@@ -27,7 +27,8 @@ The build goes into `dist/`; the preview command serves that build on the addres
 - **React and TypeScript** render the dashboard and keep navigation, selected landmark, and outfit state in the browser. Vite runs the dev server and builds the app. Tailwind CSS and the stylesheet cover layout and visual styling. Lucide supplies the interface icons.
 - **Three.js, React Three Fiber, and Drei** render procedural voxel assets and handle the orthographic camera. Repeated terrain blocks share an instanced geometry. The 3D code is loaded separately from the surrounding dashboard.
 - **`src/data/` and `src/lib/`** hold the fictional fixtures and the formulas for net worth, cash flow, savings progress, and learning XP. Account net worth includes the modeled balances and debt. Landmark prices and ownership costs are separate examples.
-- **`src/components/dashboard/`, `src/components/world/`, and `src/components/ui/`** hold the dashboard and detail panels, the interactive scene and geometry, and shared UI pieces.
+- **`src/components/`** holds the dashboard, menus, and viewport controls. **`src/rendering/`** holds the 3D scene, camera, and voxel geometry. **`src/game/`** holds player state and learning progression.
+- **`assets/`** is the home for imported models, textures, and audio. See [AGENTS.md](AGENTS.md) for the module map, coordinate conventions, and asset policy.
 
 The daily quest previews a future learning activity. Learning history is seeded for this MVP, and outfit changes last until reload. Marketplace, Simulate, Learn, and future actions are labeled previews. The web app uses local assets and fictional data.
 

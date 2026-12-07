@@ -1,18 +1,15 @@
-import { OrbitControls } from '@react-three/drei'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useLayoutEffect, useRef } from 'react'
-import type { ComponentRef, ReactNode } from 'react'
-import { Spherical, Vector3 } from 'three'
-import type { Group, OrthographicCamera } from 'three'
-import type { LandmarkId } from '../../types/world'
-import { Box } from './assets/blocks'
-import type { Point } from './assets/blocks'
-import { Oak, Player, SportsCar } from './assets/Figures'
-import { Bank, Cottage } from './assets/Structures'
-import { Terrain } from './assets/Terrain'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { useRef } from 'react'
+import type { ReactNode } from 'react'
+import type { Group } from 'three'
+import type { LandmarkId, WorldPoint } from '../types/world'
+import { Camera, initialCameraPosition } from './Camera'
+import type { CameraCommand } from './Camera'
+import { Box } from './voxels/blocks'
+import { Oak, Player, SportsCar } from './voxels/Figures'
+import { Bank, Cottage } from './voxels/Structures'
+import { Terrain } from './voxels/Terrain'
 
-export type CameraAction = 'left' | 'right' | 'in' | 'out' | 'reset'
-export type CameraCommand = { action: CameraAction }
 type SceneProps = {
   outfit: string
   active: LandmarkId | null
@@ -22,56 +19,12 @@ type SceneProps = {
   onSelect: (id: LandmarkId) => void
 }
 
-const initialPosition: Point = [16, 14, 18]
-const target: Point = [0, -0.45, 0]
 const noRaycast = () => {}
-
-function Camera({ command }: { command: CameraCommand | null }) {
-  const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
-  const lastCommand = useRef<CameraCommand>(null)
-  const camera = useThree(state => state.camera) as OrthographicCamera
-  const { width, height } = useThree(state => state.size)
-  const fit = Math.min(width / 17, height / 12.3)
-
-  useLayoutEffect(() => {
-    if (fit <= 0 || !controls.current) return
-    camera.position.set(...initialPosition)
-    camera.zoom = fit
-    camera.updateProjectionMatrix()
-    controls.current.update()
-    controls.current.saveState()
-  }, [camera, fit])
-
-  useLayoutEffect(() => {
-    const orbit = controls.current
-    if (!orbit || !command || lastCommand.current === command) return
-    lastCommand.current = command
-    if (command.action === 'reset') {
-      orbit.reset()
-      return
-    }
-
-    if (command.action === 'left' || command.action === 'right') {
-      const offset = new Vector3().subVectors(camera.position, orbit.target)
-      const angle = new Spherical().setFromVector3(offset)
-      angle.theta += command.action === 'left' ? -Math.PI / 12 : Math.PI / 12
-      camera.position.copy(orbit.target).add(offset.setFromSpherical(angle))
-    } else {
-      const scale = command.action === 'in' ? 1.2 : 1 / 1.2
-      camera.zoom = Math.max(fit * 0.72, Math.min(fit * 1.8, camera.zoom * scale))
-      camera.updateProjectionMatrix()
-    }
-    orbit.update()
-  }, [camera, command, fit])
-
-  return <OrbitControls ref={controls} target={target} enablePan={false} enableDamping={false}
-    minPolarAngle={Math.PI * 0.20} maxPolarAngle={Math.PI * 0.42} minZoom={fit * 0.72} maxZoom={fit * 1.8} />
-}
 
 function Site({ id, at, bounds, marker, active, still, onHover, onSelect, children }: {
   id: LandmarkId
-  at: Point
-  bounds: Point
+  at: WorldPoint
+  bounds: WorldPoint
   marker: number
   active: boolean
   still: boolean
@@ -108,7 +61,7 @@ function Site({ id, at, bounds, marker, active, still, onHover, onSelect, childr
   )
 }
 
-const clouds: Point[] = [[-7.9, 0.35, -1.6], [0.70, 0.80, -7.45], [7.1, -0.9, 5.0]]
+const clouds: WorldPoint[] = [[-7.9, 0.35, -1.6], [0.70, 0.80, -7.45], [7.1, -0.9, 5.0]]
 
 export default function Scene({ outfit, active, command, still, onHover, onSelect }: SceneProps) {
   const sites = [
@@ -117,9 +70,9 @@ export default function Scene({ outfit, active, command, still, onHover, onSelec
     { id: 'bank', at: [3.02, 0, -2.63], bounds: [3.44, 2.65, 2.54], marker: 3.0, node: <Bank /> },
     { id: 'tree', at: [3.63, 0, 2.44], bounds: [2.32, 3.30, 2.05], marker: 3.63, node: <Oak still={still} /> },
     { id: 'player', at: [0.25, 0, 1.06], bounds: [0.90, 1.76, 0.74], marker: 2.05, node: <Player outfit={outfit} still={still} /> },
-  ] satisfies { id: LandmarkId; at: Point; bounds: Point; marker: number; node: ReactNode }[]
+  ] satisfies { id: LandmarkId; at: WorldPoint; bounds: WorldPoint; marker: number; node: ReactNode }[]
 
-  return <Canvas orthographic shadows dpr={[1, 1.5]} camera={{ position: initialPosition, near: 0.1, far: 100 }}
+  return <Canvas orthographic shadows dpr={[1, 1.5]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
     <hemisphereLight args={['#fff4d4', '#728578', 1.7]} />

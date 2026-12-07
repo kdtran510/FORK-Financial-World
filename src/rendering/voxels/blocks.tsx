@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Color, InstancedMesh, Object3D } from 'three'
 
-export type Point = [number, number, number]
-type Block = { at: Point; size: Point; color: string }
+import type { WorldPoint } from '../../types/world'
+
+type Block = { at: WorldPoint; size: WorldPoint; color: string }
 
 export function Box({ at, size, color }: Block) {
   return <mesh position={at} castShadow receiveShadow>

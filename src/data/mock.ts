@@ -1,5 +1,6 @@
 import type { Landmark, LandmarkId } from '../types/world.ts'
-import { dollars, literacy, summarize } from '../lib/finance.ts'
+import { dollars, summarize } from '../lib/finance.ts'
+import { literacy } from '../game/progression.ts'
 
 export const goals = [
   { name: 'Emergency fund', saved: 7200, target: 12000 },
@@ -26,13 +27,6 @@ export const activities = [
 ]
 export const player = { name: 'Riley', ...literacy(activities) }
 export const quest = { name: 'The cost of the keys', prompt: 'Find three costs that come with owning a car.', xp: 50 }
-
-export const outfits = [
-  { name: 'Fern', color: '#679d67' },
-  { name: 'Clay', color: '#b76b51' },
-  { name: 'River', color: '#568f9c' },
-  { name: 'Wheat', color: '#c4a45f' },
-]
 
 const car = { value: 18000, fuel: 150, insurance: 125, upkeep: 75, depreciationRate: 0.10 }
 export const landmarks: Record<LandmarkId, Landmark> = {

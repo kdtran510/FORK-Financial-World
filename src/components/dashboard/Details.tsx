@@ -1,15 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { ArrowUpRight, BookOpen, X } from 'lucide-react'
-import { landmarks, outfits } from '../../data/mock'
-import type { LandmarkId } from '../../types/world'
-import { previews, type Destination } from './Shell'
-
-type Preview = Exclude<Destination, 'World'>
-
-export type View = { asset: LandmarkId } | { destination: Preview }
+import { landmarks } from '../../data/mock'
+import { outfits } from '../../game/player'
+import { previews } from './Shell'
+import type { MenuView } from './useMenu'
 
 export function Details({ view, outfit, onOutfit, onClose }: {
-  view: View
+  view: MenuView
   outfit: string
   onOutfit: (color: string) => void
   onClose: () => void

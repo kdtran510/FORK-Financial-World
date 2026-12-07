@@ -1,44 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { Compass, MapPin } from 'lucide-react'
 import { Accounts, Status } from './components/dashboard/Finances'
-import { Details, type View } from './components/dashboard/Details'
-import { Shell, type Destination } from './components/dashboard/Shell'
+import { Details } from './components/dashboard/Details'
+import { Shell } from './components/dashboard/Shell'
+import { useMenu } from './components/dashboard/useMenu'
 import { World } from './components/world/World'
-import { outfits } from './data/mock'
-import type { LandmarkId } from './types/world'
+import { usePlayer } from './game/player'
 
 export function App() {
-  const [view, setView] = useState<View | null>(null)
-  const [outfit, setOutfit] = useState(outfits[0].color)
-  const restoreFocus = useRef<HTMLElement | null>(null)
-
-  const close = useCallback(() => {
-    setView(null)
-    restoreFocus.current?.focus()
-  }, [])
-
-  useEffect(() => {
-    if (!view) return
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') close()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [close, view])
-
-  function select(asset: LandmarkId, trigger: HTMLElement) {
-    restoreFocus.current = trigger
-    setView({ asset })
-  }
-
-  function navigate(destination: Destination, trigger: HTMLButtonElement) {
-    if (destination === 'World') {
-      setView(null)
-      return
-    }
-    restoreFocus.current = trigger
-    setView({ destination })
-  }
+  const { outfit, setOutfit } = usePlayer()
+  const { view, selectedLandmark, select, navigate, close } = useMenu()
 
   return (
     <>
@@ -53,7 +23,7 @@ export function App() {
         </div>
         <div className="dashboard-grid">
           <Accounts />
-          <World outfit={outfit} selected={view && 'asset' in view ? view.asset : null} onSelect={select}>
+          <World outfit={outfit} selected={selectedLandmark} onSelect={select}>
             {view && <Details view={view} outfit={outfit} onOutfit={setOutfit} onClose={close} />}
           </World>
           <Status onQuest={trigger => select('car', trigger)} />
