@@ -1,0 +1,117 @@
+import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, CarFront, Crosshair, House, Landmark, LocateFixed, Minus, Plus, Sprout, UserRound } from 'lucide-react'
+import { landmarks } from '../../data/mock'
+import type { LandmarkId } from '../../types/world'
+import type { CameraAction, CameraCommand } from './Scene'
+
+const Scene = lazy(() => import('./Scene'))
+
+const items = [
+  { id: 'house', label: 'House', icon: House },
+  { id: 'car', label: 'Car', icon: CarFront },
+  { id: 'bank', label: 'Bank', icon: Landmark },
+  { id: 'tree', label: 'Investments', icon: Sprout },
+  { id: 'player', label: 'Player', icon: UserRound },
+] as const
+
+const cameraButtons = [
+  { action: 'left', label: 'Rotate left', icon: ArrowLeft },
+  { action: 'right', label: 'Rotate right', icon: ArrowRight },
+  { action: 'in', label: 'Zoom in', icon: Plus },
+  { action: 'out', label: 'Zoom out', icon: Minus },
+  { action: 'reset', label: 'Reset camera', icon: LocateFixed },
+] as const
+
+class SceneBoundary extends Component<{ children: ReactNode; onError: () => void }, { unavailable: boolean }> {
+  state = { unavailable: false }
+
+  static getDerivedStateFromError() {
+    return { unavailable: true }
+  }
+
+  componentDidCatch() {
+    this.props.onError()
+  }
+
+  render() {
+    return this.state.unavailable ? null : this.props.children
+  }
+}
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const setting = window.matchMedia('(prefers-reduced-motion: reduce)')
+    function update(event: MediaQueryListEvent) { setReduced(event.matches) }
+    setting.addEventListener('change', update)
+    return () => setting.removeEventListener('change', update)
+  }, [])
+  return reduced
+}
+
+export function World({ outfit, selected, onSelect, children }: {
+  outfit: string
+  selected: LandmarkId | null
+  onSelect: (id: LandmarkId, trigger: HTMLElement) => void
+  children: ReactNode
+}) {
+  const [hovered, setHovered] = useState<LandmarkId | null>(null)
+  const [focused, setFocused] = useState<LandmarkId | null>(null)
+  const [command, setCommand] = useState<CameraCommand | null>(null)
+  const [unavailable, setUnavailable] = useState(() => !window.WebGL2RenderingContext)
+  const buttons = useRef<Partial<Record<LandmarkId, HTMLButtonElement | null>>>({})
+  const still = useReducedMotion()
+  const hint = hovered || focused
+
+  function selectFromCanvas(id: LandmarkId) {
+    const trigger = buttons.current[id]
+    if (trigger) onSelect(id, trigger)
+  }
+
+  function moveCamera(action: CameraAction) {
+    setHovered(null)
+    setCommand({ action })
+  }
+
+  return (
+    <section className="world-card panel" aria-label="Island explorer">
+      <div className="scene-top">
+        <h2><span className="status-dot" /> Island explorer</h2>
+        <span className="control-hint">Drag to rotate <span>·</span> Scroll to zoom</span>
+      </div>
+      <div className="scene-viewport">
+        <div className={'scene-canvas' + (hovered ? ' is-hovering' : '')} onPointerLeave={() => setHovered(null)}>
+          {unavailable ? <p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p> :
+            <SceneBoundary onError={() => setUnavailable(true)}>
+              <Suspense fallback={<p className="scene-message" role="status">Loading island…</p>}>
+                <Scene outfit={outfit} active={hint || selected} command={command} still={still}
+                  onHover={setHovered} onSelect={selectFromCanvas} />
+              </Suspense>
+            </SceneBoundary>}
+        </div>
+        {hint && <div className="hover-card" role="tooltip">
+          <strong>{landmarks[hint].name}</strong><span>{landmarks[hint].category}</span>
+        </div>}
+        <div className="camera-controls" aria-label="Camera controls">
+          {cameraButtons.map(({ action, label, icon: Icon }) => <button key={action} className="camera-button"
+            title={label} aria-label={label} onClick={() => moveCamera(action)} disabled={unavailable}><Icon size={16} /></button>)}
+        </div>
+      </div>
+      <div className="landmark-menu" aria-label="Island landmarks">
+        <span className="landmark-label"><Crosshair size={14} /> Landmarks</span>
+        <div className="landmark-buttons">
+          {items.map(({ id, label, icon: Icon }) => <button key={id} title={landmarks[id].name}
+            aria-pressed={selected === id}
+            ref={button => { buttons.current[id] = button }}
+            onFocus={() => setFocused(id)} onBlur={() => setFocused(null)}
+            onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)}
+            onClick={event => onSelect(id, event.currentTarget)}>
+            <Icon size={15} aria-hidden="true" />{label}
+          </button>)}
+        </div>
+      </div>
+      {children}
+    </section>
+  )
+}
