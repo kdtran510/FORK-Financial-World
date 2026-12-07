@@ -1,6 +1,6 @@
 # FORK · Fernwood Island
 
-FORK is a financial literacy game prototype. Its main menu pairs a fictional practice account with a 3D island. Explore five landmarks to see what buying, saving, banking, and investing involve. The learning level comes from completed learning activities.
+FORK is a financial literacy game prototype. Its main menu puts Fernwood Island behind a compact arcade HUD. Expand Accounts or Progress for the full fictional dashboard. Explore five landmarks to see what buying, saving, banking, and investing involve. The learning level comes from completed learning activities.
 
 ## Run on your computer
 

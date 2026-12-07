@@ -8,15 +8,14 @@ import { IconTile, Progress } from '../ui/display'
 
 export function Accounts() {
   const balances = [
-    { name: 'Checking', value: accounts.checking, icon: Wallet, tone: 'green' },
+    { name: 'Checking', value: accounts.checking, icon: Wallet, tone: 'cyan' },
     { name: 'Savings', value: accounts.savings, icon: PiggyBank, tone: 'gold' },
-    { name: 'Investments', value: accounts.investments, icon: Sprout, tone: 'green' },
+    { name: 'Investments', value: accounts.investments, icon: Sprout, tone: 'violet' },
     { name: 'Outstanding debt', value: accounts.debt, icon: Landmark, tone: 'clay' },
   ]
 
   return (
-    <aside className="left-rail flex flex-col gap-3" aria-labelledby="accounts-heading">
-      <h2 className="rail-heading" id="accounts-heading"><Wallet size={15} /> Financial accounts</h2>
+    <div className="dashboard-content">
       <section className="panel net-worth" aria-labelledby="net-worth-heading">
         <div className="flex items-center justify-between">
           <h3 id="net-worth-heading">Net worth</h3><CircleDollarSign size={17} aria-hidden="true" />
@@ -42,7 +41,7 @@ export function Accounts() {
         </dl>
       </section>
       <p className="practice-note"><span className="status-dot" /> Fictional practice accounts</p>
-    </aside>
+    </div>
   )
 }
 
@@ -51,13 +50,12 @@ export function Status({ onQuest }: { onQuest: (trigger: HTMLButtonElement) => v
   const CashIcon = summary.cashFlow >= 0 ? ArrowUpRight : ArrowDownRight
 
   return (
-    <aside className="right-rail flex flex-col gap-3" aria-labelledby="status-heading">
-      <h2 className="rail-heading" id="status-heading"><Flag size={15} /> Financial status</h2>
+    <div className="dashboard-content">
       <section className="panel side-panel savings-panel" aria-labelledby="goals-heading">
         <h3 id="goals-heading"><Target size={15} /> Savings goals</h3>
         {goals.map((goal, index) => {
           const percent = goalProgress(goal.saved, goal.target)
-          const tone = index === 0 ? 'green' : 'gold'
+          const tone = index === 0 ? 'cyan' : 'gold'
           return (
             <div className="goal" key={goal.name}>
               <div className="flex items-center justify-between gap-2"><span>{goal.name}</span><span className={'goal-percent tone-' + tone}>{percent}%</span></div>
@@ -92,6 +90,6 @@ export function Status({ onQuest }: { onQuest: (trigger: HTMLButtonElement) => v
         <Progress value={incomePercentage} label="Share of monthly income spent" />
         <p>Income <ArrowRight size={11} /> Expenses <ArrowRight size={11} /> Cash flow</p>
       </section>
-    </aside>
+    </div>
   )
 }

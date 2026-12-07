@@ -8,16 +8,17 @@ import type { WorldPoint } from '../types/world'
 
 export type CameraAction = 'left' | 'right' | 'in' | 'out' | 'reset'
 export type CameraCommand = { action: CameraAction }
+export type CameraFrame = { width: number; height: number }
 
 export const initialCameraPosition: WorldPoint = [16, 14, 18]
 const target: WorldPoint = [0, -0.45, 0]
 
-export function Camera({ command }: { command: CameraCommand | null }) {
+export function Camera({ command, frame }: { command: CameraCommand | null; frame?: CameraFrame }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const lastCommand = useRef<CameraCommand>(null)
   const camera = useThree(state => state.camera) as OrthographicCamera
   const { width, height } = useThree(state => state.size)
-  const fit = Math.min(width / 17, height / 12.3)
+  const fit = Math.min((frame?.width ?? width) / 17, (frame?.height ?? height) / 12.3)
 
   useLayoutEffect(() => {
     if (fit <= 0 || !controls.current) return

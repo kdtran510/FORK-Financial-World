@@ -16,3 +16,5 @@ git lfs ls-files
 ```
 
 Commit the generated `.gitattributes` with the asset. In a checkout that uses LFS, run `git lfs pull` before building if the media files are missing. Small optimized assets can stay in regular Git. [GitHub Git LFS setup](https://docs.github.com/en/repositories/working-with-files/managing-large-files/configuring-git-large-file-storage)
+
+The HUD uses the Latin Bitcount Prop Single WOFF2 from Fontsource 5.3.1. See the [SIL Open Font License](../public/licenses/bitcount-OFL.txt) and [font specimen](https://fonts.google.com/specimen/Bitcount%20Prop%20Single).

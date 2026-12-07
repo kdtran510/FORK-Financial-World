@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import type { Group } from 'three'
 import type { LandmarkId, WorldPoint } from '../types/world'
 import { Camera, initialCameraPosition } from './Camera'
-import type { CameraCommand } from './Camera'
+import type { CameraCommand, CameraFrame } from './Camera'
 import { Box } from './voxels/blocks'
 import { Oak, Player, SportsCar } from './voxels/Figures'
 import { Bank, Cottage } from './voxels/Structures'
@@ -14,6 +14,7 @@ type SceneProps = {
   outfit: string
   active: LandmarkId | null
   command: CameraCommand | null
+  frame?: CameraFrame
   still: boolean
   onHover: (id: LandmarkId | null) => void
   onSelect: (id: LandmarkId) => void
@@ -50,7 +51,7 @@ function Site({ id, at, bounds, marker, active, still, onHover, onSelect, childr
       <group ref={indicator} position={[0, marker, 0]}>
         <mesh raycast={noRaycast} rotation={[0, Math.PI / 4, 0]} scale={active ? 1.4 : 1}>
           <octahedronGeometry args={[0.18]} />
-          <meshStandardMaterial color={active ? '#fff1b5' : '#dcc075'} emissive={active ? '#917541' : '#523f21'} emissiveIntensity={0.5} />
+          <meshStandardMaterial color={active ? '#fff1b5' : '#ffce56'} emissive={active ? '#a08034' : '#935321'} emissiveIntensity={0.5} />
         </mesh>
       </group>
       {active && <mesh position={[0, 0.026, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRaycast}>
@@ -63,7 +64,7 @@ function Site({ id, at, bounds, marker, active, still, onHover, onSelect, childr
 
 const clouds: WorldPoint[] = [[-7.9, 0.35, -1.6], [0.70, 0.80, -7.45], [7.1, -0.9, 5.0]]
 
-export default function Scene({ outfit, active, command, still, onHover, onSelect }: SceneProps) {
+export default function Scene({ outfit, active, command, frame, still, onHover, onSelect }: SceneProps) {
   const sites = [
     { id: 'house', at: [-3.37, 0, -2.48], bounds: [3.16, 2.88, 2.65], marker: 3.23, node: <Cottage /> },
     { id: 'car', at: [-3.24, 0, 0.95], bounds: [2.45, 0.92, 1.57], marker: 1.28, node: <SportsCar /> },
@@ -75,18 +76,18 @@ export default function Scene({ outfit, active, command, still, onHover, onSelec
   return <Canvas orthographic shadows dpr={[1, 1.5]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
-    <hemisphereLight args={['#fff4d4', '#728578', 1.7]} />
-    <directionalLight color="#fff0d1" intensity={2.05} position={[-4, 11, 7]} castShadow
+    <hemisphereLight args={['#c8ddff', '#785177', 1.8]} />
+    <directionalLight color="#fff0ce" intensity={2.4} position={[-4, 11, 7]} castShadow
       shadow-mapSize={[1024, 1024]} shadow-camera-left={-10} shadow-camera-right={10}
       shadow-camera-top={10} shadow-camera-bottom={-10} shadow-normalBias={0.035} />
     <Terrain />
     {clouds.map((at, i) => <group key={i} position={at}>
-      <Box at={[0, 0, 0]} size={[1.75, 0.18, 0.59]} color="#a9b29a" />
-      <Box at={[-0.16, 0.11, -0.11]} size={[0.99, 0.20, 0.66]} color="#bac1a6" />
+      <Box at={[0, 0, 0]} size={[1.75, 0.18, 0.59]} color="#afb5ff" />
+      <Box at={[-0.16, 0.11, -0.11]} size={[0.99, 0.20, 0.66]} color="#f0e5ff" />
     </group>)}
     {sites.map(({ id, at, bounds, marker, node }) =>
       <Site key={id} id={id} at={at} bounds={bounds} marker={marker} active={active === id}
         onHover={onHover} onSelect={onSelect} still={still}>{node}</Site>)}
-    <Camera command={command} />
+    <Camera command={command} frame={frame} />
   </Canvas>
 }

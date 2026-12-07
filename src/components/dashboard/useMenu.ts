@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LandmarkId } from '../../types/world'
 import type { Destination } from './Shell'
 
-export type MenuView = { asset: LandmarkId } | { destination: Exclude<Destination, 'World'> }
+export type Dashboard = 'accounts' | 'progress'
+export type MenuView =
+  | { asset: LandmarkId }
+  | { destination: Exclude<Destination, 'World'> }
+  | { dashboard: Dashboard }
 
 export function useMenu() {
   const [view, setView] = useState<MenuView | null>(null)
@@ -22,9 +26,18 @@ export function useMenu() {
     return () => window.removeEventListener('keydown', onKey)
   }, [close, view])
 
-  function select(asset: LandmarkId, trigger: HTMLElement) {
-    restoreFocus.current = trigger
-    setView({ asset })
+  function open(nextView: MenuView, trigger?: HTMLElement) {
+    // A link inside an expanded panel keeps the original focus target.
+    if (trigger) restoreFocus.current = trigger
+    setView(nextView)
+  }
+
+  function select(asset: LandmarkId, trigger?: HTMLElement) {
+    open({ asset }, trigger)
+  }
+
+  function openDashboard(dashboard: Dashboard, trigger: HTMLButtonElement) {
+    open({ dashboard }, trigger)
   }
 
   function navigate(destination: Destination, trigger: HTMLButtonElement) {
@@ -32,11 +45,9 @@ export function useMenu() {
       setView(null)
       return
     }
-    restoreFocus.current = trigger
-    setView({ destination })
+    open({ destination }, trigger)
   }
 
-
   const selectedLandmark = view && 'asset' in view ? view.asset : null
-  return { view, selectedLandmark, select, navigate, close }
+  return { view, selectedLandmark, select, openDashboard, navigate, close }
 }
