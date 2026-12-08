@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, CarFront, House, Landmark, LocateFixed, Minus, P
 import { landmarks } from '../../data/mock'
 import type { LandmarkId } from '../../types/world'
 import type { CameraAction, CameraCommand, CameraFrame } from '../../rendering/Camera'
+import { PixelSky } from './PixelSky'
 
 const Scene = lazy(() => import('../../rendering/Scene'))
 
@@ -50,9 +51,10 @@ function useReducedMotion() {
   return reduced
 }
 
-export function World({ outfit, selected, onSelect }: {
+export function World({ outfit, selected, transitionStartedAt, onSelect }: {
   outfit: string
   selected: LandmarkId | null
+  transitionStartedAt: number | null
   onSelect: (id: LandmarkId, trigger: HTMLElement) => void
 }) {
   const [hovered, setHovered] = useState<LandmarkId | null>(null)
@@ -87,13 +89,14 @@ export function World({ outfit, selected, onSelect }: {
   }
 
   return (
-    <section className="world-stage" aria-label="Island explorer">
+    <section className="world-stage daylight-world" aria-label="Island explorer">
+      <PixelSky transitionStartedAt={transitionStartedAt} still={still} />
       <div className="scene-fit" ref={canvasFrame} aria-hidden="true" />
       <div className={'scene-canvas' + (hovered ? ' is-hovering' : '')} onPointerLeave={() => setHovered(null)}>
         {unavailable ? <p className="scene-message">3D is unavailable. You can still open the landmark details.</p> :
           <SceneBoundary onError={() => setUnavailable(true)}>
             <Suspense fallback={<p className="scene-message" role="status">Loading island…</p>}>
-              <Scene outfit={outfit} active={hint || selected} command={command} frame={frame} still={still}
+              <Scene outfit={outfit} active={hint || selected} command={command} frame={frame} still={still} transitionStartedAt={transitionStartedAt}
                 onHover={setHovered} onSelect={selectFromCanvas} />
             </Suspense>
           </SceneBoundary>}

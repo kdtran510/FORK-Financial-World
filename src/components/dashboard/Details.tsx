@@ -10,13 +10,14 @@ import { SandboxCar, SandboxOverview, SandboxSetup } from './Sandbox'
 import { previews } from './Shell'
 import type { Dashboard, MenuView } from './useMenu'
 
-export function Details({ view, outfit, onOutfit, onClose, onQuest, run, onOpenJournal, onOpenSandbox, onStartSandbox, onAdvanceSandbox, onBuyCar }: {
+export function Details({ view, outfit, onOutfit, onClose, onQuest, run, advancingMonth, onOpenJournal, onOpenSandbox, onStartSandbox, onAdvanceSandbox, onBuyCar }: {
   view: MenuView
   outfit: string
   onOutfit: (color: string) => void
   onClose: () => void
   onQuest: (trigger: HTMLButtonElement) => void
   run: SandboxState | null
+  advancingMonth: boolean
   onOpenJournal: (page: Dashboard) => void
   onOpenSandbox: () => void
   onStartSandbox: (profile: SandboxProfile) => void
@@ -45,7 +46,7 @@ export function Details({ view, outfit, onOutfit, onClose, onQuest, run, onOpenJ
   ] : undefined
 
   return (
-    <section className={'detail-panel' + (dashboard ? ' field-journal' : '')} aria-labelledby="detail-heading">
+    <section className={'detail-panel' + (dashboard ? ' field-journal' : '') + (sandboxPanel && advancingMonth ? ' sandbox-advancing' : '')} aria-labelledby="detail-heading">
       <div className="detail-top">
         <div>
           {category && <p className="eyebrow">{category}</p>}
@@ -73,7 +74,7 @@ export function Details({ view, outfit, onOutfit, onClose, onQuest, run, onOpenJ
             <button className="text-button" type="button" onClick={onOpenSandbox}>{landmark.action}<ArrowUpRight size={14} aria-hidden="true" /></button>) :
             <p className="future-action"><ArrowUpRight aria-hidden="true" size={15} /><span>{landmark.action}</span><small>Coming soon</small></p>}
         </>}
-        {sandboxPanel && (run ? <SandboxOverview run={run} onAdvance={onAdvanceSandbox} /> : <SandboxSetup onStart={onStartSandbox} />)}
+        {sandboxPanel && (run ? <SandboxOverview run={run} onAdvance={onAdvanceSandbox} advancing={advancingMonth} /> : <SandboxSetup onStart={onStartSandbox} />)}
         {destination && destination !== 'Simulate' && <p className="preview-copy">{previews[destination]}</p>}
       </div>
     </section>

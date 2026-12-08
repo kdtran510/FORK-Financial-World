@@ -1,0 +1,1 @@
+export const MONTH_TRANSITION_MS = 2500

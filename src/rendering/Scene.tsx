@@ -1,7 +1,7 @@
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
-import type { Group } from 'three'
+import type { DirectionalLight, Group, HemisphereLight } from 'three'
 import type { LandmarkId, WorldPoint } from '../types/world'
 import { Camera, initialCameraPosition } from './Camera'
 import type { CameraCommand, CameraFrame } from './Camera'
@@ -9,6 +9,7 @@ import { Box } from './voxels/blocks'
 import { Oak, Player, SportsCar } from './voxels/Figures'
 import { Bank, Cottage } from './voxels/Structures'
 import { Terrain } from './voxels/Terrain'
+import { sampleDaylight } from './daylight'
 
 type SceneProps = {
   outfit: string
@@ -16,6 +17,7 @@ type SceneProps = {
   command: CameraCommand | null
   frame?: CameraFrame
   still: boolean
+  transitionStartedAt: number | null
   onHover: (id: LandmarkId | null) => void
   onSelect: (id: LandmarkId) => void
 }
@@ -64,7 +66,30 @@ function Site({ id, at, bounds, marker, active, still, onHover, onSelect, childr
 
 const clouds: WorldPoint[] = [[-7.9, 0.35, -1.6], [0.70, 0.80, -7.45], [7.1, -0.9, 5.0]]
 
-export default function Scene({ outfit, active, command, frame, still, onHover, onSelect }: SceneProps) {
+function Daylight({ transitionStartedAt, still }: Pick<SceneProps, 'transitionStartedAt' | 'still'>) {
+  const ambient = useRef<HemisphereLight>(null)
+  const sun = useRef<DirectionalLight>(null)
+  useFrame(() => {
+    const light = sampleDaylight(transitionStartedAt, still, performance.now())
+    if (ambient.current) {
+      ambient.current.intensity = light.ambient
+      ambient.current.color.set(light.top)
+      ambient.current.groundColor.set(light.ground)
+    }
+    if (sun.current) {
+      sun.current.intensity = light.key
+      sun.current.color.set(light.light)
+    }
+  })
+  return <>
+    <hemisphereLight ref={ambient} args={['#b9ddff', '#86a6bc', 2.1]} />
+    <directionalLight ref={sun} color="#fff1d6" intensity={2.7} position={[-4, 11, 7]} castShadow
+      shadow-mapSize={[1024, 1024]} shadow-camera-left={-10} shadow-camera-right={10}
+      shadow-camera-top={10} shadow-camera-bottom={-10} shadow-normalBias={0.035} />
+  </>
+}
+
+export default function Scene({ outfit, active, command, frame, still, transitionStartedAt, onHover, onSelect }: SceneProps) {
   const sites = [
     { id: 'house', at: [-3.37, 0, -2.48], bounds: [3.16, 2.88, 2.65], marker: 3.23, node: <Cottage /> },
     { id: 'car', at: [-3.24, 0, 0.95], bounds: [2.45, 0.92, 1.57], marker: 1.28, node: <SportsCar /> },
@@ -76,14 +101,11 @@ export default function Scene({ outfit, active, command, frame, still, onHover, 
   return <Canvas orthographic shadows dpr={[1, 1.5]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
-    <hemisphereLight args={['#c8ddff', '#785177', 1.8]} />
-    <directionalLight color="#fff0ce" intensity={2.4} position={[-4, 11, 7]} castShadow
-      shadow-mapSize={[1024, 1024]} shadow-camera-left={-10} shadow-camera-right={10}
-      shadow-camera-top={10} shadow-camera-bottom={-10} shadow-normalBias={0.035} />
+    <Daylight transitionStartedAt={transitionStartedAt} still={still} />
     <Terrain />
     {clouds.map((at, i) => <group key={i} position={at}>
-      <Box at={[0, 0, 0]} size={[1.75, 0.18, 0.59]} color="#afb5ff" />
-      <Box at={[-0.16, 0.11, -0.11]} size={[0.99, 0.20, 0.66]} color="#f0e5ff" />
+      <Box at={[0, 0, 0]} size={[1.75, 0.18, 0.59]} color="#c2e1f5" />
+      <Box at={[-0.16, 0.11, -0.11]} size={[0.99, 0.20, 0.66]} color="#ffffff" />
     </group>)}
     {sites.map(({ id, at, bounds, marker, node }) =>
       <Site key={id} id={id} at={at} bounds={bounds} marker={marker} active={active === id}
