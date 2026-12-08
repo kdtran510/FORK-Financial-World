@@ -36,11 +36,11 @@ export function useMenu() {
     open({ asset }, trigger)
   }
 
-  function openDashboard(dashboard: Dashboard, trigger: HTMLButtonElement) {
+  function openDashboard(dashboard: Dashboard, trigger?: HTMLButtonElement) {
     open({ dashboard }, trigger)
   }
 
-  function navigate(destination: Destination, trigger: HTMLButtonElement) {
+  function navigate(destination: Destination, trigger?: HTMLButtonElement) {
     if (destination === 'World') {
       setView(null)
       return

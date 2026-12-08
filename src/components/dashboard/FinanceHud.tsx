@@ -1,14 +1,19 @@
 import { ArrowUpRight, Flag, PiggyBank, Target, Wallet } from 'lucide-react'
 import { accounts, goals, quest, summary } from '../../data/mock'
-import { dollars, goalProgress } from '../../lib/finance'
+import { dollars, goalProgress, sandboxDollars } from '../../lib/finance'
 import { IconTile, Progress } from '../ui/display'
+import type { SandboxTotals } from '../../game/sandbox'
 import type { Dashboard } from './useMenu'
 
-export function FinanceHud({ active, onOpen, onQuest }: {
+export function FinanceHud({ active, onOpen, onQuest, sandboxTotals, sandboxMonth }: {
   active: Dashboard | null
   onOpen: (dashboard: Dashboard, trigger: HTMLButtonElement) => void
   onQuest: (trigger: HTMLButtonElement) => void
+  sandboxTotals?: SandboxTotals
+  sandboxMonth?: number
 }) {
+  const balances = sandboxTotals ?? accounts
+  const format = sandboxTotals ? sandboxDollars : dollars
   return (
     <>
       <aside className="hud-side hud-accounts" aria-label="Accounts summary">
@@ -17,12 +22,12 @@ export function FinanceHud({ active, onOpen, onQuest }: {
           <Wallet size={17} /><span>Accounts</span><ArrowUpRight size={16} />
         </button>
         <div className="hud-content">
-          <div className="hud-wealth"><span>Net worth</span><strong>{dollars(summary.netWorth)}</strong></div>
+          <div className="hud-wealth"><span>Net worth</span><strong>{format(sandboxTotals?.netWorth ?? summary.netWorth)}</strong></div>
           <dl className="hud-balances">
-            <div><dt><IconTile icon={Wallet} tone="cyan" />Checking</dt><dd>{dollars(accounts.checking)}</dd></div>
-            <div><dt><IconTile icon={PiggyBank} tone="gold" />Savings</dt><dd>{dollars(accounts.savings)}</dd></div>
+            <div><dt><IconTile icon={Wallet} tone="cyan" />Checking</dt><dd>{format(balances.checking)}</dd></div>
+            <div><dt><IconTile icon={PiggyBank} tone="gold" />Savings</dt><dd>{format(balances.savings)}</dd></div>
           </dl>
-          <p className="hud-note">Fictional practice accounts</p>
+          <p className="hud-note">{sandboxTotals ? 'Sandbox accounts' : 'Fictional practice accounts'}</p>
         </div>
       </aside>
 
@@ -32,6 +37,10 @@ export function FinanceHud({ active, onOpen, onQuest }: {
           <Target size={17} /><span>Progress</span><ArrowUpRight size={16} />
         </button>
         <div className="hud-content">
+          {sandboxTotals ? <>
+            <div className="hud-wealth"><span>Sandbox journey</span><strong>{sandboxMonth ? `Month ${sandboxMonth}` : 'Start'}</strong></div>
+            <p className="hud-note">Age {sandboxTotals.age} · {sandboxMonth ? 'View your month trail' : 'Advance your first month in Simulate'}</p>
+          </> : <>
           {goals.map((goal, index) => {
             const percent = goalProgress(goal.saved, goal.target)
             const tone = index === 0 ? 'cyan' : 'gold'
@@ -49,6 +58,7 @@ export function FinanceHud({ active, onOpen, onQuest }: {
               Inspect the car <ArrowUpRight size={14} aria-hidden="true" />
             </button>
           </div>
+          </>}
         </div>
       </aside>
     </>

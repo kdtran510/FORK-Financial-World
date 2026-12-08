@@ -2,6 +2,11 @@ export const dollars = (amount: number) => new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: 0,
 }).format(amount)
 
+const sandboxCurrency = new Intl.NumberFormat('en-US', {
+  style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2,
+})
+export const sandboxDollars = (amount: number) => Number.isInteger(amount) ? dollars(amount) : sandboxCurrency.format(amount)
+
 export function summarize(input: {
   checking: number; savings: number; investments: number; debt: number
   income: number; expenses: number

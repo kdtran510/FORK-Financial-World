@@ -10,9 +10,8 @@ const navigation = [
 ] as const
 
 export type Destination = typeof navigation[number]['name']
-export const previews: Record<Exclude<Destination, 'World'>, string> = {
+export const previews: Record<Exclude<Destination, 'World' | 'Simulate'>, string> = {
   Marketplace: 'Browse fictional purchases and compare the costs that come with them.',
-  Simulate: 'Try a financial decision and see how it could change your practice budget.',
   Learn: 'Explore short lessons and earn XP as you practice financial skills.',
 }
 

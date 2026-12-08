@@ -1,54 +1,9 @@
-import {
-  ArrowDownLeft, ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, BookOpen, ChevronRight,
-  CircleDollarSign, Flag, Landmark, PiggyBank, ShieldCheck, Sprout, Target, Wallet,
-} from 'lucide-react'
-import { accounts, activities, goals, player, quest, summary } from '../../data/mock'
+import { BadgeCheck, BookOpen, ChevronRight, Flag, ShieldCheck, Sprout, Target } from 'lucide-react'
+import { activities, goals, player, quest } from '../../data/mock'
 import { dollars, goalProgress } from '../../lib/finance'
-import { IconTile, Progress } from '../ui/display'
+import { Progress } from '../ui/display'
 
-export function Accounts() {
-  const balances = [
-    { name: 'Checking', value: accounts.checking, icon: Wallet, tone: 'cyan' },
-    { name: 'Savings', value: accounts.savings, icon: PiggyBank, tone: 'gold' },
-    { name: 'Investments', value: accounts.investments, icon: Sprout, tone: 'violet' },
-    { name: 'Outstanding debt', value: accounts.debt, icon: Landmark, tone: 'clay' },
-  ]
-
-  return (
-    <div className="dashboard-content">
-      <section className="panel net-worth" aria-labelledby="net-worth-heading">
-        <div className="flex items-center justify-between">
-          <h3 id="net-worth-heading">Net worth</h3><CircleDollarSign size={17} aria-hidden="true" />
-        </div>
-        <strong>{dollars(summary.netWorth)}</strong>
-        <p>Account assets minus debt</p>
-      </section>
-      <section className="panel account-list" aria-label="Account balances">
-        <dl>
-          {balances.map(({ name, value, icon, tone }) => (
-            <div key={name} className="account-row">
-              <dt><IconTile icon={icon} tone={tone} />{name}</dt>
-              <dd>{dollars(value)}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-      <section className="panel monthly-panel" aria-labelledby="monthly-heading">
-        <h3 id="monthly-heading">Monthly budget</h3>
-        <dl>
-          <div className="account-row"><dt><IconTile icon={ArrowDownLeft} />Income</dt><dd>{dollars(accounts.income)}</dd></div>
-          <div className="account-row"><dt><IconTile icon={ArrowUpRight} tone="clay" />Expenses</dt><dd>{dollars(accounts.expenses)}</dd></div>
-        </dl>
-      </section>
-      <p className="practice-note"><span className="status-dot" /> Fictional practice accounts</p>
-    </div>
-  )
-}
-
-export function Status({ onQuest }: { onQuest: (trigger: HTMLButtonElement) => void }) {
-  const incomePercentage = accounts.income > 0 ? goalProgress(accounts.expenses, accounts.income) : 0
-  const CashIcon = summary.cashFlow >= 0 ? ArrowUpRight : ArrowDownRight
-
+export function LearningProgress({ onQuest }: { onQuest: (trigger: HTMLButtonElement) => void }) {
   return (
     <div className="dashboard-content">
       <section className="panel side-panel savings-panel" aria-labelledby="goals-heading">
@@ -83,12 +38,6 @@ export function Status({ onQuest }: { onQuest: (trigger: HTMLButtonElement) => v
             return <li key={name}><Icon size={14} aria-hidden="true" />{name}</li>
           })}
         </ul>
-      </section>
-      <section className="panel side-panel cash-panel" aria-labelledby="cash-heading">
-        <h3 id="cash-heading">Monthly cash flow</h3>
-        <div className="cash-total"><strong>{summary.cashFlow > 0 ? '+' : ''}{dollars(summary.cashFlow)}</strong><CashIcon aria-hidden="true" size={19} /></div>
-        <Progress value={incomePercentage} label="Share of monthly income spent" />
-        <p>Income <ArrowRight size={11} /> Expenses <ArrowRight size={11} /> Cash flow</p>
       </section>
     </div>
   )

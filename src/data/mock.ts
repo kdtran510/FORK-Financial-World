@@ -28,7 +28,7 @@ export const activities = [
 export const player = { name: 'Riley', ...literacy(activities) }
 export const quest = { name: 'The cost of the keys', prompt: 'Find three costs that come with owning a car.', xp: 50 }
 
-const car = { value: 18000, fuel: 150, insurance: 125, upkeep: 75, depreciationRate: 0.10 }
+export const trailGt = { value: 18000, fuel: 150, insurance: 125, upkeep: 75, depreciationRate: 0.10 }
 export const landmarks: Record<LandmarkId, Landmark> = {
   house: {
     name: 'Cedar Cottage', category: 'Housing',
@@ -40,10 +40,10 @@ export const landmarks: Record<LandmarkId, Landmark> = {
   car: {
     name: 'Trail GT', category: 'Transportation',
     stats: [
-      ['Fictional value', dollars(car.value)],
-      ['Monthly ownership costs', dollars(car.fuel + car.insurance + car.upkeep)],
-      ['Monthly fuel · insurance · upkeep', [car.fuel, car.insurance, car.upkeep].map(dollars).join(' · ')],
-      ['Yearly depreciation estimate', dollars(car.value * car.depreciationRate)],
+      ['Fictional value', dollars(trailGt.value)],
+      ['Monthly ownership costs', dollars(trailGt.fuel + trailGt.insurance + trailGt.upkeep)],
+      ['Monthly fuel · insurance · upkeep', [trailGt.fuel, trailGt.insurance, trailGt.upkeep].map(dollars).join(' · ')],
+      ['Yearly depreciation estimate', dollars(trailGt.value * trailGt.depreciationRate)],
     ],
     lesson: 'Total cost of ownership',
     explanation: 'Fuel, insurance, and upkeep come out of your budget each month. Depreciation is the estimated value the car loses over time.',
