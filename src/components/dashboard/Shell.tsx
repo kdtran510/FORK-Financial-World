@@ -1,0 +1,50 @@
+import { BookOpen, Compass, FlaskConical, Store, UserRound } from 'lucide-react'
+import { player } from '../../data/mock'
+import { Progress } from '../ui/display'
+
+const navigation = [
+  { name: 'World', icon: Compass },
+  { name: 'Marketplace', icon: Store },
+  { name: 'Simulate', icon: FlaskConical },
+  { name: 'Learn', icon: BookOpen },
+] as const
+
+export type Destination = typeof navigation[number]['name']
+export const previews: Record<Exclude<Destination, 'World'>, string> = {
+  Marketplace: 'Browse fictional purchases and compare the costs that come with them.',
+  Simulate: 'Try a financial decision and see how it could change your practice budget.',
+  Learn: 'Explore short lessons and earn XP as you practice financial skills.',
+}
+
+export function Shell({ onNavigate, onProfile }: {
+  onNavigate: (name: Destination, trigger: HTMLButtonElement) => void
+  onProfile: (trigger: HTMLButtonElement) => void
+}) {
+  return (
+    <header className="masthead">
+      <div className="masthead-inner">
+        <button className="wordmark" type="button" onClick={event => onNavigate('World', event.currentTarget)} aria-label="FORK world">
+          <span className="brand-glyph" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          FORK<span className="brand-period">.</span>
+        </button>
+        <nav className="flex items-center" aria-label="Main navigation">
+          {navigation.map(({ name, icon: Icon }) => (
+            <button key={name} className="nav-button" aria-current={name === 'World' ? 'page' : undefined}
+              onClick={event => onNavigate(name, event.currentTarget)}>
+              <Icon size={16} aria-hidden="true" /><span>{name}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="player-menu flex items-center">
+          <div className="xp-block">
+            <div className="flex items-center justify-between gap-3">
+              <strong>LVL {player.level}</strong><span>{player.earned}/{player.xpPerLevel} XP</span>
+            </div>
+            <Progress value={player.earned / player.xpPerLevel * 100} label="XP to next level" tone="gold" />
+          </div>
+          <button className="profile-button" aria-label="Open player profile" onClick={event => onProfile(event.currentTarget)}><UserRound size={19} /></button>
+        </div>
+      </div>
+    </header>
+  )
+}
