@@ -103,7 +103,7 @@ export function World({ outfit, selected, onSelect }: {
           <strong>{landmarks[hint].name}</strong><span>{landmarks[hint].category}</span>
         </div>}
         <nav className="landmark-menu" aria-label="Island landmarks">
-          {items.map(({ id, label, icon: Icon }) => <button key={id} title={landmarks[id].name}
+          {items.map(({ id, label, icon: Icon }) => <button key={id} title={landmarks[id].name} data-landmark={id}
             aria-pressed={selected === id}
             ref={button => { buttons.current[id] = button }}
             onFocus={() => setFocused(id)} onBlur={() => setFocused(null)}
