@@ -1,0 +1,164 @@
+import { sandboxDollars } from '../lib/finance.ts'
+import type { LandmarkId } from '../types/world.ts'
+import type { EffectTone, SandboxBanner, WorldEffect } from '../types/worldEffects.ts'
+import { summarizeSandbox } from './sandbox.ts'
+import type { CarPurchase, SandboxProfile, SandboxState, SandboxTotals } from './sandbox.ts'
+
+export type CashFlowBreakdown = {
+  carMonthlyTotal: number
+  livingAmount: number
+  surplusAmount: number
+  shortfallAmount: number
+  livingPct: number
+  carPct: number
+  surplusPct: number
+}
+
+const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100
+const clampPct = (pct: number) => (Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0)
+
+export function getCashFlowBreakdown(totals: SandboxTotals, profile: SandboxProfile): CashFlowBreakdown {
+  const carMonthlyTotal = Math.max(0, cents(totals.expenses - profile.expenses))
+  const livingAmount = Math.max(0, profile.expenses)
+  const surplusAmount = Math.max(0, totals.cashFlow)
+  const shortfallAmount = Math.max(0, -totals.cashFlow)
+  const scale = Math.max(totals.income, totals.expenses)
+
+  if (scale <= 0) {
+    return {
+      carMonthlyTotal,
+      livingAmount,
+      surplusAmount,
+      shortfallAmount,
+      livingPct: 0,
+      carPct: 0,
+      surplusPct: 0,
+    }
+  }
+
+  return {
+    carMonthlyTotal,
+    livingAmount,
+    surplusAmount,
+    shortfallAmount,
+    livingPct: clampPct((livingAmount / scale) * 100),
+    carPct: clampPct((carMonthlyTotal / scale) * 100),
+    surplusPct: totals.cashFlow > 0 ? clampPct((surplusAmount / scale) * 100) : 0,
+  }
+}
+
+export function signedMoney(amount: number) {
+  const rounded = cents(amount)
+  return `${rounded < 0 ? '-' : '+'}${sandboxDollars(Math.abs(rounded))}`
+}
+
+export function createMonthEffects(previous: SandboxState, next: SandboxState, now: number): {
+  effects: WorldEffect[]
+  banner: SandboxBanner | null
+} {
+  const month = next.lastMonth
+  if (!month) return { effects: [], banner: null }
+
+  const prevTotals = summarizeSandbox(previous)
+  const nextTotals = summarizeSandbox(next)
+  const record = next.history.at(-1)
+  const effects: WorldEffect[] = []
+
+  const push = (landmark: LandmarkId, text: string, detail: string | undefined, tone: EffectTone) => {
+    effects.push({
+      id: `month-${next.monthsElapsed}-${landmark}-${now}`,
+      landmark,
+      text,
+      detail,
+      tone,
+      delayMs: effects.length * 240,
+      createdAt: now,
+    })
+  }
+
+  if (month.income > 0) {
+    push('bank', signedMoney(month.income), 'Income', 'positive')
+  }
+
+  if (next.profile.expenses > 0) {
+    push('house', signedMoney(-next.profile.expenses), 'Living', 'negative')
+  }
+
+  if (record?.carPaidOff) {
+    push('car', 'Loan paid off!', 'Debt-free ride', 'milestone')
+  } else if (month.carPayment + month.carCosts > 0) {
+    push(
+      'car',
+      signedMoney(-(month.carPayment + month.carCosts)),
+      month.carPayment > 0 ? 'Loan + upkeep' : 'Car upkeep',
+      'negative',
+    )
+  }
+
+  const netChange = cents(next.checking - previous.checking)
+  if (nextTotals.age > prevTotals.age) {
+    push('player', `Age ${nextTotals.age}!`, netChange >= 0 ? signedMoney(netChange) : 'Shortfall', 'milestone')
+  } else if (next.checking < 0) {
+    push('player', signedMoney(netChange), 'Cash shortfall', 'negative')
+  } else if (netChange !== 0) {
+    push('player', signedMoney(netChange), netChange > 0 ? 'Saved' : 'Net dip', netChange > 0 ? 'positive' : 'negative')
+  }
+
+  let banner: SandboxBanner | null = null
+  if (record?.carPaidOff) {
+    banner = { id: `month-${next.monthsElapsed}-paid-${now}`, text: 'Milestone: Car loan paid off!', tone: 'milestone' }
+  } else if (nextTotals.age > prevTotals.age) {
+    banner = { id: `month-${next.monthsElapsed}-age-${now}`, text: `Happy birthday! You turned ${nextTotals.age}.`, tone: 'milestone' }
+  } else if (next.checking < 0) {
+    banner = {
+      id: `month-${next.monthsElapsed}-shortfall-${now}`,
+      text: `Cash shortfall of ${sandboxDollars(-next.checking)} in checking.`,
+      tone: 'negative',
+    }
+  }
+
+  return { effects, banner }
+}
+
+export function createCarPurchaseEffects(
+  previous: SandboxState,
+  next: SandboxState,
+  _purchase: CarPurchase,
+  now: number,
+): { effects: WorldEffect[]; banner: SandboxBanner } {
+  const downPaid = cents(previous.checking - next.checking)
+  const effects: WorldEffect[] = []
+
+  if (downPaid > 0) {
+    effects.push({
+      id: `car-buy-bank-${now}`,
+      landmark: 'bank',
+      text: signedMoney(-downPaid),
+      detail: 'Down payment',
+      tone: 'negative',
+      delayMs: 0,
+      createdAt: now,
+    })
+  }
+
+  const financed = (next.car?.balance ?? 0) > 0
+  effects.push({
+    id: `car-buy-car-${now}`,
+    landmark: 'car',
+    text: 'Trail GT owned!',
+    detail: financed ? 'Financed' : 'Paid in cash',
+    tone: 'milestone',
+    delayMs: downPaid > 0 ? 220 : 0,
+    createdAt: now,
+  })
+
+  const banner: SandboxBanner = {
+    id: `car-${now}`,
+    text: financed
+      ? `Trail GT financed — ${sandboxDollars(next.car!.monthlyPayment)}/mo loan + upkeep.`
+      : 'Trail GT bought outright with cash!',
+    tone: 'milestone',
+  }
+
+  return { effects, banner }
+}

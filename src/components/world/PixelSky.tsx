@@ -20,6 +20,9 @@ export function PixelSky({ transitionStartedAt, still }: { transitionStartedAt: 
       element.style.setProperty('--night-opacity', String(light.moon))
       element.style.setProperty('--sunset-opacity', String(light.sunset))
       element.style.setProperty('--sun-y', `${light.sunY}px`)
+      const host = element.closest<HTMLElement>('.main-menu')
+      host?.style.setProperty('--ui-night', light.moon.toFixed(3))
+      host?.style.setProperty('--ui-dusk', light.sunset.toFixed(3))
       if (light.progress < 1) frame = requestAnimationFrame(paint)
     }
     paint()

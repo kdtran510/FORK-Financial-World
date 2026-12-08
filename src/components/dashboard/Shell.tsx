@@ -15,7 +15,8 @@ export const previews: Record<Exclude<Destination, 'World' | 'Simulate'>, string
   Learn: 'Explore short lessons and earn XP as you practice financial skills.',
 }
 
-export function Shell({ onNavigate, onProfile }: {
+export function Shell({ active = 'World', onNavigate, onProfile }: {
+  active?: Destination
   onNavigate: (name: Destination, trigger: HTMLButtonElement) => void
   onProfile: (trigger: HTMLButtonElement) => void
 }) {
@@ -28,7 +29,7 @@ export function Shell({ onNavigate, onProfile }: {
         </button>
         <nav className="flex items-center" aria-label="Main navigation">
           {navigation.map(({ name, icon: Icon }) => (
-            <button key={name} className="nav-button" aria-current={name === 'World' ? 'page' : undefined}
+            <button key={name} className="nav-button" aria-current={name === active ? 'page' : undefined}
               onClick={event => onNavigate(name, event.currentTarget)}>
               <Icon size={16} aria-hidden="true" /><span>{name}</span>
             </button>

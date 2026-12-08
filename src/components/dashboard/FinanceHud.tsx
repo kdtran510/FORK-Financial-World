@@ -2,6 +2,7 @@ import { ArrowUpRight, Flag, PiggyBank, Target, Wallet } from 'lucide-react'
 import { accounts, goals, quest, summary } from '../../data/mock'
 import { dollars, goalProgress, sandboxDollars } from '../../lib/finance'
 import { IconTile, Progress } from '../ui/display'
+import { AnimatedCurrency } from '../ui/AnimatedCurrency'
 import type { SandboxTotals } from '../../game/sandbox'
 import type { Dashboard } from './useMenu'
 
@@ -22,9 +23,19 @@ export function FinanceHud({ active, onOpen, onQuest, sandboxTotals, sandboxMont
           <Wallet size={17} /><span>Accounts</span><ArrowUpRight size={16} />
         </button>
         <div className="hud-content">
-          <div className="hud-wealth"><span>Net worth</span><strong>{format(sandboxTotals?.netWorth ?? summary.netWorth)}</strong></div>
+          <div className="hud-wealth">
+            <span>Net worth</span>
+            {sandboxTotals ? (
+              <AnimatedCurrency value={sandboxTotals.netWorth} />
+            ) : (
+              <strong>{dollars(summary.netWorth)}</strong>
+            )}
+          </div>
           <dl className="hud-balances">
-            <div><dt><IconTile icon={Wallet} tone="cyan" />Checking</dt><dd>{format(balances.checking)}</dd></div>
+            <div>
+              <dt><IconTile icon={Wallet} tone="cyan" />Checking</dt>
+              <dd>{sandboxTotals ? <AnimatedCurrency value={balances.checking} /> : format(balances.checking)}</dd>
+            </div>
             <div><dt><IconTile icon={PiggyBank} tone="gold" />Savings</dt><dd>{format(balances.savings)}</dd></div>
           </dl>
           <p className="hud-note">{sandboxTotals ? 'Sandbox accounts' : 'Fictional practice accounts'}</p>

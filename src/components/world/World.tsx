@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CarFront, House, Landmark, LocateFixed, Minus, Plus, Sprout, UserRound } from 'lucide-react'
 import { landmarks } from '../../data/mock'
 import type { LandmarkId } from '../../types/world'
+import type { SandboxRenderState } from '../../types/worldEffects'
 import type { CameraAction, CameraCommand, CameraFrame } from '../../rendering/Camera'
 import { PixelSky } from './PixelSky'
 
@@ -51,10 +52,11 @@ function useReducedMotion() {
   return reduced
 }
 
-export function World({ outfit, selected, transitionStartedAt, onSelect }: {
+export function World({ outfit, selected, transitionStartedAt, sandbox, onSelect }: {
   outfit: string
   selected: LandmarkId | null
   transitionStartedAt: number | null
+  sandbox?: SandboxRenderState
   onSelect: (id: LandmarkId, trigger: HTMLElement) => void
 }) {
   const [hovered, setHovered] = useState<LandmarkId | null>(null)
@@ -89,15 +91,15 @@ export function World({ outfit, selected, transitionStartedAt, onSelect }: {
   }
 
   return (
-    <section className="world-stage daylight-world" aria-label="Island explorer">
+    <section className={'world-stage daylight-world' + (selected ? ' is-inspecting' : '')} aria-label="Island explorer">
       <PixelSky transitionStartedAt={transitionStartedAt} still={still} />
       <div className="scene-fit" ref={canvasFrame} aria-hidden="true" />
       <div className={'scene-canvas' + (hovered ? ' is-hovering' : '')} onPointerLeave={() => setHovered(null)}>
         {unavailable ? <p className="scene-message">3D is unavailable. You can still open the landmark details.</p> :
           <SceneBoundary onError={() => setUnavailable(true)}>
             <Suspense fallback={<p className="scene-message" role="status">Loading island…</p>}>
-              <Scene outfit={outfit} active={hint || selected} command={command} frame={frame} still={still} transitionStartedAt={transitionStartedAt}
-                onHover={setHovered} onSelect={selectFromCanvas} />
+              <Scene outfit={outfit} active={hint || selected} focused={selected} command={command} frame={frame} still={still} transitionStartedAt={transitionStartedAt}
+                sandbox={sandbox} onHover={setHovered} onSelect={selectFromCanvas} />
             </Suspense>
           </SceneBoundary>}
       </div>

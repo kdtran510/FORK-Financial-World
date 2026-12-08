@@ -3,8 +3,10 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { DirectionalLight, Group, HemisphereLight } from 'three'
 import type { LandmarkId, WorldPoint } from '../types/world'
+import type { SandboxRenderState } from '../types/worldEffects'
 import { Camera, initialCameraPosition } from './Camera'
 import type { CameraCommand, CameraFrame } from './Camera'
+import { FloatingCallouts, SITE_ANCHORS } from './FloatingCallouts'
 import { Box } from './voxels/blocks'
 import { Oak, Player, SportsCar } from './voxels/Figures'
 import { Bank, Cottage } from './voxels/Structures'
@@ -14,22 +16,27 @@ import { sampleDaylight } from './daylight'
 type SceneProps = {
   outfit: string
   active: LandmarkId | null
+  focused: LandmarkId | null
   command: CameraCommand | null
   frame?: CameraFrame
   still: boolean
   transitionStartedAt: number | null
+  sandbox?: SandboxRenderState
   onHover: (id: LandmarkId | null) => void
   onSelect: (id: LandmarkId) => void
 }
 
 const noRaycast = () => {}
 
-function Site({ id, at, bounds, marker, active, still, onHover, onSelect, children }: {
+function Site({ id, at, bounds, marker, active, focused, owned, paidOff, still, onHover, onSelect, children }: {
   id: LandmarkId
   at: WorldPoint
   bounds: WorldPoint
   marker: number
   active: boolean
+  focused: boolean
+  owned?: boolean
+  paidOff?: boolean
   still: boolean
   onHover: SceneProps['onHover']
   onSelect: SceneProps['onSelect']
@@ -50,15 +57,17 @@ function Site({ id, at, bounds, marker, active, still, onHover, onSelect, childr
         <boxGeometry args={bounds} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
-      <group ref={indicator} position={[0, marker, 0]}>
-        <mesh raycast={noRaycast} rotation={[0, Math.PI / 4, 0]} scale={active ? 1.4 : 1}>
-          <octahedronGeometry args={[0.18]} />
-          <meshStandardMaterial color={active ? '#fff1b5' : '#ffce56'} emissive={active ? '#a08034' : '#935321'} emissiveIntensity={0.5} />
-        </mesh>
-      </group>
-      {active && <mesh position={[0, 0.026, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRaycast}>
+      {!focused && (
+        <group ref={indicator} position={[0, marker, 0]}>
+          <mesh raycast={noRaycast} rotation={[0, Math.PI / 4, 0]} scale={active ? 1.4 : 1}>
+            <octahedronGeometry args={[0.18]} />
+            <meshStandardMaterial color={active || paidOff ? '#fff1b5' : '#ffce56'} emissive={active || owned ? '#a08034' : '#935321'} emissiveIntensity={owned ? 0.7 : 0.5} />
+          </mesh>
+        </group>
+      )}
+      {(active || owned || focused) && <mesh position={[0, 0.026, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRaycast}>
         <ringGeometry args={[Math.min(bounds[0], bounds[2]) * 0.58, Math.min(bounds[0], bounds[2]) * 0.58 + 0.05, 32]} />
-        <meshBasicMaterial color="#ffe29d" transparent opacity={0.8} depthWrite={false} />
+        <meshBasicMaterial color={active || focused ? '#ffe29d' : paidOff ? '#f2c14e' : '#7ac892'} transparent opacity={active || focused ? 0.8 : 0.55} depthWrite={false} />
       </mesh>}
     </group>
   )
@@ -89,13 +98,13 @@ function Daylight({ transitionStartedAt, still }: Pick<SceneProps, 'transitionSt
   </>
 }
 
-export default function Scene({ outfit, active, command, frame, still, transitionStartedAt, onHover, onSelect }: SceneProps) {
+export default function Scene({ outfit, active, focused, command, frame, still, transitionStartedAt, sandbox, onHover, onSelect }: SceneProps) {
   const sites = [
-    { id: 'house', at: [-3.37, 0, -2.48], bounds: [3.16, 2.88, 2.65], marker: 3.23, node: <Cottage /> },
-    { id: 'car', at: [-3.24, 0, 0.95], bounds: [2.45, 0.92, 1.57], marker: 1.28, node: <SportsCar /> },
-    { id: 'bank', at: [3.02, 0, -2.63], bounds: [3.44, 2.65, 2.54], marker: 3.0, node: <Bank /> },
-    { id: 'tree', at: [3.63, 0, 2.44], bounds: [2.32, 3.30, 2.05], marker: 3.63, node: <Oak still={still} /> },
-    { id: 'player', at: [0.25, 0, 1.06], bounds: [0.90, 1.76, 0.74], marker: 2.05, node: <Player outfit={outfit} still={still} /> },
+    { id: 'house', ...SITE_ANCHORS.house, node: <Cottage /> },
+    { id: 'car', ...SITE_ANCHORS.car, node: <SportsCar /> },
+    { id: 'bank', ...SITE_ANCHORS.bank, node: <Bank /> },
+    { id: 'tree', ...SITE_ANCHORS.tree, node: <Oak still={still} /> },
+    { id: 'player', ...SITE_ANCHORS.player, node: <Player outfit={outfit} still={still} /> },
   ] satisfies { id: LandmarkId; at: WorldPoint; bounds: WorldPoint; marker: number; node: ReactNode }[]
 
   return <Canvas orthographic shadows dpr={[1, 1.5]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
@@ -109,7 +118,11 @@ export default function Scene({ outfit, active, command, frame, still, transitio
     </group>)}
     {sites.map(({ id, at, bounds, marker, node }) =>
       <Site key={id} id={id} at={at} bounds={bounds} marker={marker} active={active === id}
+        focused={focused === id}
+        owned={id === 'car' && Boolean(sandbox?.carOwned)}
+        paidOff={id === 'car' && Boolean(sandbox?.carPaidOff)}
         onHover={onHover} onSelect={onSelect} still={still}>{node}</Site>)}
-    <Camera command={command} frame={frame} />
+    <FloatingCallouts effects={sandbox?.effects ?? []} still={still} />
+    <Camera focus={focused} command={command} frame={frame} still={still} />
   </Canvas>
 }

@@ -1,0 +1,171 @@
+import { AlertTriangle, ArrowUpRight, BookOpen, CarFront, ChevronDown, ChevronUp, FastForward, RotateCcw, Sparkles, X } from 'lucide-react'
+import { summarizeSandbox } from '../../game/sandbox'
+import type { SandboxState } from '../../game/sandbox'
+import { getCashFlowBreakdown, signedMoney } from '../../game/sandboxEffects'
+import { sandboxDollars } from '../../lib/finance'
+import type { SandboxBanner } from '../../types/worldEffects'
+import { AnimatedCurrency } from '../ui/AnimatedCurrency'
+
+export function SimulateBar({
+  run,
+  advancing,
+  open,
+  banner,
+  onAdvance,
+  onToggle,
+  onOpenJournal,
+  onInspectCar,
+  onNewRun,
+  onDismissBanner,
+}: {
+  run: SandboxState
+  advancing: boolean
+  open: boolean
+  banner: SandboxBanner | null
+  onAdvance: () => void
+  onToggle: () => void
+  onOpenJournal: () => void
+  onInspectCar: () => void
+  onNewRun: () => void
+  onDismissBanner: () => void
+}) {
+  const totals = summarizeSandbox(run)
+  const flow = getCashFlowBreakdown(totals, run.profile)
+  const month = run.lastMonth
+  const carBadge = run.car ? (run.car.balance === 0 ? 'Car paid off' : 'Car financed') : null
+
+  const flowLabel = flow.shortfallAmount > 0
+    ? `Monthly shortfall of ${sandboxDollars(flow.shortfallAmount)}`
+    : `Monthly cash flow: ${signedMoney(totals.cashFlow)}, living ${sandboxDollars(flow.livingAmount)}${flow.carMonthlyTotal > 0 ? `, car ${sandboxDollars(flow.carMonthlyTotal)}` : ''}`
+
+  return (
+    <section className={'simulate-bar' + (open ? ' is-open' : '')} aria-label="Sandbox simulation controls">
+      <div className="simulate-bar-top">
+        <div className="simulate-clock" role="status">
+          <strong>Age {totals.age}</strong>
+          <span>Mo {run.monthsElapsed}</span>
+        </div>
+
+        <button
+          type="button"
+          className={'advance-button' + (advancing ? ' is-advancing' : '')}
+          aria-disabled={advancing}
+          onClick={onAdvance}
+        >
+          {advancing && <span className="advance-progress" aria-hidden="true" />}
+          <FastForward size={15} aria-hidden="true" />
+          <span>{advancing ? 'Passing…' : 'Advance month'}</span>
+        </button>
+
+        <div className="simulate-bar-actions">
+          <button
+            type="button"
+            className="simulate-icon-btn simulate-toggle-btn"
+            aria-expanded={open}
+            onClick={onToggle}
+            title="Toggle simulation overview"
+          >
+            <span className={totals.cashFlow < 0 ? 'tone-clay' : 'tone-green'}>
+              {signedMoney(totals.cashFlow)}/mo
+            </span>
+            {open ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+          </button>
+          <button type="button" className="simulate-icon-btn" onClick={onOpenJournal} title="Open Field Journal" aria-label="Open Field Journal">
+            <BookOpen size={15} aria-hidden="true" />
+          </button>
+          <button type="button" className="simulate-icon-btn" onClick={onNewRun} title="New Sandbox setup" aria-label="New Sandbox setup">
+            <RotateCcw size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      {banner && (
+        <div className={`simulate-toast is-${banner.tone}`} role="status">
+          {banner.tone === 'negative' ? <AlertTriangle size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+          <span>{banner.text}</span>
+          <button type="button" className="simulate-toast-close" aria-label="Dismiss notification" onClick={onDismissBanner}>
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {open && (
+        <div className="simulate-popdown">
+          <div className="simulate-metrics">
+            <div className={'simulate-metric' + (totals.checking < 0 ? ' is-alert' : '')}>
+              <span className="simulate-metric-label">Checking</span>
+              <AnimatedCurrency value={totals.checking} showDelta />
+            </div>
+
+            <div className="simulate-metric">
+              <div className="simulate-metric-head">
+                <span className="simulate-metric-label">Net worth</span>
+                {carBadge && <span className={'simulate-badge' + (run.car?.balance === 0 ? ' is-gold' : '')}>{carBadge}</span>}
+              </div>
+              <AnimatedCurrency value={totals.netWorth} showDelta />
+            </div>
+
+            <div className="simulate-metric simulate-flow-metric">
+              <div className="simulate-flow-head">
+                <span className="simulate-metric-label">Monthly flow</span>
+                <AnimatedCurrency
+                  value={totals.cashFlow}
+                  format={signedMoney}
+                  suffix="/mo"
+                  className={totals.cashFlow < 0 ? 'is-shortfall' : 'is-surplus'}
+                />
+              </div>
+              <div className={'cashflow-meter' + (flow.shortfallAmount > 0 ? ' is-shortfall' : '')} role="img" aria-label={flowLabel}>
+                <span className="cashflow-seg is-living" style={{ width: `${flow.livingPct}%` }} />
+                {flow.carMonthlyTotal > 0 && <span className="cashflow-seg is-car" style={{ width: `${flow.carPct}%` }} />}
+                {flow.surplusPct > 0 && <span className="cashflow-seg is-surplus" style={{ width: `${flow.surplusPct}%` }} />}
+              </div>
+            </div>
+          </div>
+
+          <div className="simulate-breakdown">
+            <div className="cashflow-legend">
+              <span><i className="legend-dot is-income" />Income {sandboxDollars(totals.income)}</span>
+              <span><i className="legend-dot is-living" />Living {sandboxDollars(flow.livingAmount)}</span>
+              {flow.carMonthlyTotal > 0 && <span><i className="legend-dot is-car" />Car {sandboxDollars(flow.carMonthlyTotal)}</span>}
+              <span>
+                <i className={'legend-dot ' + (totals.cashFlow < 0 ? 'is-car' : 'is-surplus')} />
+                {totals.cashFlow < 0 ? `Shortfall ${sandboxDollars(-totals.cashFlow)}` : `Saved ${sandboxDollars(totals.cashFlow)}`}
+              </span>
+            </div>
+
+            {month ? (
+              <dl className="breakdown-grid">
+                <div><dt>Last month income</dt><dd>{sandboxDollars(month.income)}</dd></div>
+                <div><dt>Total expenses</dt><dd>{sandboxDollars(month.expenses)}</dd></div>
+                {month.carPayment > 0 && <div><dt>Loan payment</dt><dd>{sandboxDollars(month.carPayment)}</dd></div>}
+                {month.interest > 0 && <div><dt>Loan interest</dt><dd>{sandboxDollars(month.interest)}</dd></div>}
+                {month.carCosts > 0 && <div><dt>Car upkeep</dt><dd>{sandboxDollars(month.carCosts)}</dd></div>}
+                <div><dt>Total debt</dt><dd>{sandboxDollars(totals.debt)}</dd></div>
+              </dl>
+            ) : (
+              <p className="preview-copy">Advance your first month to record cash flow and interest details.</p>
+            )}
+          </div>
+
+          {!run.car && (
+            <button type="button" className="simulate-prompt" onClick={onInspectCar}>
+              <CarFront size={14} aria-hidden="true" />
+              <span>Inspect Trail GT on the island to compare Cash vs. Loan</span>
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </button>
+          )}
+
+          <div className="breakdown-actions">
+            <button type="button" className="text-button" onClick={onOpenJournal}>
+              Open Field Journal <ArrowUpRight size={14} aria-hidden="true" />
+            </button>
+            <button type="button" className="text-button" onClick={onNewRun}>
+              Change starting finances
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

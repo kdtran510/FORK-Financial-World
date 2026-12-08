@@ -1,40 +1,139 @@
 import { OrbitControls } from '@react-three/drei'
-import { useThree } from '@react-three/fiber'
-import { useLayoutEffect, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ComponentRef } from 'react'
 import { Spherical, Vector3 } from 'three'
 import type { OrthographicCamera } from 'three'
-import type { WorldPoint } from '../types/world'
+import type { LandmarkId } from '../types/world'
+import {
+  computeOverviewFit,
+  easeInOutCubic,
+  getCameraPose,
+  MAX_FOCUS_ZOOM_SCALE,
+  OVERVIEW_POSITION,
+  OVERVIEW_TARGET,
+} from './cameraFocus'
+import type { CameraPose } from './cameraFocus'
 
 export type CameraAction = 'left' | 'right' | 'in' | 'out' | 'reset'
 export type CameraCommand = { action: CameraAction }
 export type CameraFrame = { width: number; height: number }
 
-export const initialCameraPosition: WorldPoint = [16, 14, 18]
-const target: WorldPoint = [0, -0.45, 0]
+export const initialCameraPosition = OVERVIEW_POSITION
 
-export function Camera({ command, frame }: { command: CameraCommand | null; frame?: CameraFrame }) {
+type CameraTween = {
+  fromPos: Vector3
+  toPos: Vector3
+  fromTarget: Vector3
+  toTarget: Vector3
+  fromZoom: number
+  toZoom: number
+  startedAt: number
+  durationMs: number
+}
+
+export function Camera({
+  focus,
+  command,
+  frame,
+  still,
+}: {
+  focus: LandmarkId | null
+  command: CameraCommand | null
+  frame?: CameraFrame
+  still: boolean
+}) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const lastCommand = useRef<CameraCommand>(null)
+  const tween = useRef<CameraTween | null>(null)
+  const initialized = useRef(false)
+  const prevFocus = useRef<LandmarkId | null>(focus)
+
   const camera = useThree(state => state.camera) as OrthographicCamera
   const { width, height } = useThree(state => state.size)
-  const fit = Math.min((frame?.width ?? width) / 17, (frame?.height ?? height) / 12.3)
+  const invalidate = useThree(state => state.invalidate)
+
+  const fit = computeOverviewFit({ width, height }, frame)
+  const maxZoom = Math.max(1, fit * Math.max(1.8, MAX_FOCUS_ZOOM_SCALE * 1.35))
+
+  const applyPoseImmediate = useCallback((pose: CameraPose) => {
+    const orbit = controls.current
+    if (!orbit) return
+    camera.position.set(...pose.position)
+    orbit.target.set(...pose.target)
+    camera.zoom = pose.zoom
+    camera.updateProjectionMatrix()
+    orbit.update()
+    invalidate()
+  }, [camera, invalidate])
+
+  const startTweenTo = useCallback((pose: CameraPose, durationMs = 680) => {
+    const orbit = controls.current
+    if (!orbit) return
+    if (still) {
+      tween.current = null
+      applyPoseImmediate(pose)
+      return
+    }
+    tween.current = {
+      fromPos: camera.position.clone(),
+      toPos: new Vector3(...pose.position),
+      fromTarget: orbit.target.clone(),
+      toTarget: new Vector3(...pose.target),
+      fromZoom: camera.zoom,
+      toZoom: pose.zoom,
+      startedAt: performance.now(),
+      durationMs,
+    }
+  }, [applyPoseImmediate, camera, still])
 
   useLayoutEffect(() => {
     if (fit <= 0 || !controls.current) return
-    camera.position.set(...initialCameraPosition)
-    camera.zoom = fit
+    tween.current = null
+    const pose = getCameraPose(focus, { width, height }, frame)
+    applyPoseImmediate(pose)
+    if (!initialized.current) {
+      controls.current.saveState()
+      initialized.current = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyPoseImmediate, fit, frame, height, width])
+
+  useEffect(() => {
+    if (!initialized.current || prevFocus.current === focus || fit <= 0) return
+    prevFocus.current = focus
+    const pose = getCameraPose(focus, { width, height }, frame)
+    startTweenTo(pose, 680)
+  }, [fit, focus, frame, height, startTweenTo, width])
+
+  useFrame(() => {
+    const activeTween = tween.current
+    const orbit = controls.current
+    if (!activeTween || !orbit) return
+
+    const elapsed = performance.now() - activeTween.startedAt
+    const rawT = Math.min(1, elapsed / activeTween.durationMs)
+    const eased = easeInOutCubic(rawT)
+
+    camera.position.lerpVectors(activeTween.fromPos, activeTween.toPos, eased)
+    orbit.target.lerpVectors(activeTween.fromTarget, activeTween.toTarget, eased)
+    camera.zoom = activeTween.fromZoom + (activeTween.toZoom - activeTween.fromZoom) * eased
     camera.updateProjectionMatrix()
-    controls.current.update()
-    controls.current.saveState()
-  }, [camera, fit])
+    orbit.update()
+
+    if (rawT >= 1) {
+      tween.current = null
+    }
+  })
 
   useLayoutEffect(() => {
     const orbit = controls.current
     if (!orbit || !command || lastCommand.current === command) return
     lastCommand.current = command
+    tween.current = null
+
     if (command.action === 'reset') {
-      orbit.reset()
+      startTweenTo(getCameraPose(focus, { width, height }, frame), 480)
       return
     }
 
@@ -45,12 +144,24 @@ export function Camera({ command, frame }: { command: CameraCommand | null; fram
       camera.position.copy(orbit.target).add(offset.setFromSpherical(angle))
     } else {
       const scale = command.action === 'in' ? 1.2 : 1 / 1.2
-      camera.zoom = Math.max(fit * 0.72, Math.min(fit * 1.8, camera.zoom * scale))
+      camera.zoom = Math.max(fit * 0.72, Math.min(maxZoom, camera.zoom * scale))
       camera.updateProjectionMatrix()
     }
     orbit.update()
-  }, [camera, command, fit])
+    invalidate()
+  }, [camera, command, fit, focus, frame, height, invalidate, maxZoom, startTweenTo, width])
 
-  return <OrbitControls ref={controls} target={target} enablePan={false} enableDamping={false}
-    minPolarAngle={Math.PI * 0.20} maxPolarAngle={Math.PI * 0.42} minZoom={fit * 0.72} maxZoom={fit * 1.8} />
+  return (
+    <OrbitControls
+      ref={controls}
+      target={OVERVIEW_TARGET}
+      enablePan={false}
+      enableDamping={false}
+      minPolarAngle={Math.PI * 0.18}
+      maxPolarAngle={Math.PI * 0.44}
+      minZoom={fit * 0.72}
+      maxZoom={maxZoom}
+      onStart={() => { tween.current = null }}
+    />
+  )
 }
