@@ -1,6 +1,6 @@
 import { Component, Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { FocusEvent, ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, LocateFixed, Lock, Minus, Plus } from 'lucide-react'
+import { LocateFixed, Lock } from 'lucide-react'
 import { ASSET_EDUCATION } from '../../data/assetEducation'
 import { landmarks } from '../../data/mock'
 import type { LandmarkId } from '../../types/world'
@@ -23,10 +23,6 @@ const items = [
 ] as const
 
 const cameraButtons = [
-  { action: 'left', label: 'Rotate left', icon: ArrowLeft },
-  { action: 'right', label: 'Rotate right', icon: ArrowRight },
-  { action: 'in', label: 'Zoom in', icon: Plus },
-  { action: 'out', label: 'Zoom out', icon: Minus },
   { action: 'reset', label: 'Reset camera', icon: LocateFixed },
 ] as const
 
