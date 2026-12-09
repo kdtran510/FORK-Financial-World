@@ -3,71 +3,71 @@ import { dollars, summarize } from '../lib/finance.ts'
 import { literacy } from '../game/progression.ts'
 
 export const goals = [
-  { name: 'Emergency fund', saved: 7200, target: 12000 },
-  { name: 'Home down payment', saved: 3600, target: 6000 },
+  { name: 'Semester emergency fund', saved: 1200, target: 2000 },
+  { name: 'Post-grad move-in fund', saved: 900, target: 2500 },
 ]
-const unallocatedSavings = 1000
+const unallocatedSavings = 200
 
 export const accounts = {
-  checking: 2450,
+  checking: 1200,
   savings: goals.reduce((total, goal) => total + goal.saved, unallocatedSavings),
-  investments: 18750,
-  debt: 8000,
-  income: 4800,
-  expenses: 3650,
+  investments: 1250,
+  debt: 4500,
+  income: 1550,
+  expenses: 1180,
 }
 export const summary = summarize(accounts)
 
 export const activities = [
-  { name: 'Build a budget', xp: 100 },
-  { name: 'Separate needs and wants', xp: 100 },
-  { name: 'Emergency Ready', xp: 150 },
-  { name: 'First Budget', xp: 100 },
-  { name: 'Compound Curiosity', xp: 100 },
+  { name: 'Build a semester budget', xp: 100 },
+  { name: 'Compare dorm vs. off-campus', xp: 100 },
+  { name: 'Emergency ready', xp: 150 },
+  { name: 'Auto loan trade-offs', xp: 100 },
+  { name: 'Starter Roth IRA', xp: 100 },
 ]
 export const player = { name: 'Riley', ...literacy(activities) }
-export const quest = { name: 'The cost of the keys', prompt: 'Find three costs that come with owning a car.', xp: 50 }
+export const quest = { name: 'Campus commute check', prompt: 'Compare a used campus car against transit costs.', xp: 50 }
 
-export const trailGt = { value: 18000, fuel: 150, insurance: 125, upkeep: 75, depreciationRate: 0.10 }
+export const trailGt = { value: 8500, fuel: 95, insurance: 85, upkeep: 40, depreciationRate: 0.10 }
 export const landmarks: Record<LandmarkId, Landmark> = {
   house: {
-    name: 'Cedar Cottage', category: 'Housing',
-    stats: [['Example home price', dollars(240000)], ['Monthly housing budget', dollars(1450)], ['Down payment saved', dollars(goals[1].saved)]],
-    lesson: 'Upfront and recurring costs',
-    explanation: 'A down payment is due when you buy. Housing also brings regular expenses such as maintenance, utilities, and insurance.',
-    action: 'Explore Housing Costs',
+    name: 'Cedar Cottage', category: 'Student Housing',
+    stats: [['Campus dorm avg', dollars(760)], ['Shared apt avg', dollars(820)], ['Post-grad move-in saved', dollars(goals[1].saved)]],
+    lesson: 'Campus rent & post-grad planning',
+    explanation: 'Choosing between a dorm, shared apartment, or commuting shapes your semester budget—and prepares you for your first lease or home after graduation.',
+    action: 'Explore Housing Options',
   },
   car: {
-    name: 'Trail GT', category: 'Transportation',
+    name: 'Trail GT', category: 'Campus Commute',
     stats: [
-      ['Fictional value', dollars(trailGt.value)],
+      ['Used car value', dollars(trailGt.value)],
       ['Monthly ownership costs', dollars(trailGt.fuel + trailGt.insurance + trailGt.upkeep)],
-      ['Monthly fuel · insurance · upkeep', [trailGt.fuel, trailGt.insurance, trailGt.upkeep].map(dollars).join(' · ')],
+      ['Fuel · insurance · parking/upkeep', [trailGt.fuel, trailGt.insurance, trailGt.upkeep].map(dollars).join(' · ')],
       ['Yearly depreciation estimate', dollars(trailGt.value * trailGt.depreciationRate)],
     ],
-    lesson: 'Total cost of ownership',
-    explanation: 'Fuel, insurance, and upkeep come out of your budget each month. Depreciation is the estimated value the car loses over time.',
+    lesson: 'Total cost of owning a car in college',
+    explanation: 'Gas, student insurance, and campus parking come out of your paycheck every month alongside any auto loan payment.',
     action: 'Simulate Purchase',
   },
   bank: {
-    name: 'Fernwood Bank', category: 'Banking',
-    stats: [['Checking', dollars(accounts.checking)], ['Savings', dollars(accounts.savings)], ['Outstanding debt', dollars(accounts.debt)]],
-    lesson: 'Checking and savings',
-    explanation: 'Checking covers everyday spending. Setting money aside in savings helps you prepare for planned expenses and surprises.',
+    name: 'Fernwood Bank', category: 'Student Banking',
+    stats: [['Checking', dollars(accounts.checking)], ['Savings', dollars(accounts.savings)], ['Student debt', dollars(accounts.debt)]],
+    lesson: 'Checking, savings & student loans',
+    explanation: 'Checking handles tuition, books, and food; a separate savings buffer keeps semester surprises from turning into high-interest debt.',
     action: 'Plan a Transfer',
   },
   tree: {
-    name: 'Growth Oak', category: 'Investing',
-    stats: [['Investment balance', dollars(accounts.investments)], ['Example monthly contribution', dollars(250)]],
-    lesson: 'Compounding',
-    explanation: 'When earnings stay invested, they can earn returns too. Investments can also lose value along the way.',
+    name: 'Growth Oak', category: 'Starter Investing',
+    stats: [['Starter Roth IRA', dollars(accounts.investments)], ['Example student contribution', dollars(75)]],
+    lesson: 'Starting early in college',
+    explanation: 'Even $50–$100/month started at age 19 has decades to compound—turning small college habits into major post-grad wealth.',
     action: 'Explore Compounding',
   },
   player: {
-    name: player.name, category: 'Player profile',
+    name: player.name, category: 'Student Profile',
     stats: [['Financial literacy level', String(player.level)], ['Learning XP', String(player.xp)], ['Activities completed', String(activities.length)]],
-    lesson: 'Skills grow with practice',
-    explanation: 'FORK awards experience for learning activities. Your balance and net worth do not affect your level.',
+    lesson: 'Skills grow across semesters',
+    explanation: 'FORK awards experience for learning activities. Your bank balance or student loan size does not affect your literacy level.',
     action: 'View Learning History',
   },
 }

@@ -1,5 +1,5 @@
 import { sandboxDollars } from '../lib/finance.ts'
-import type { LandmarkId } from '../types/world.ts'
+import type { LandmarkId, UnlockableAssetId } from '../types/world.ts'
 import type { EffectTone, SandboxBanner, WorldEffect } from '../types/worldEffects.ts'
 import { summarizeSandbox } from './sandbox.ts'
 import type { CarPurchase, SandboxProfile, SandboxState, SandboxTotals } from './sandbox.ts'
@@ -96,7 +96,9 @@ export function createMonthEffects(previous: SandboxState, next: SandboxState, n
   }
 
   const netChange = cents(next.checking - previous.checking)
-  if (nextTotals.age > prevTotals.age) {
+  if (record?.graduated) {
+    push('player', 'Graduated!', 'Post-grad ready', 'milestone')
+  } else if (nextTotals.age > prevTotals.age) {
     push('player', `Age ${nextTotals.age}!`, netChange >= 0 ? signedMoney(netChange) : 'Shortfall', 'milestone')
   } else if (next.checking < 0) {
     push('player', signedMoney(netChange), 'Cash shortfall', 'negative')
@@ -105,7 +107,13 @@ export function createMonthEffects(previous: SandboxState, next: SandboxState, n
   }
 
   let banner: SandboxBanner | null = null
-  if (record?.carPaidOff) {
+  if (record?.graduated) {
+    banner = {
+      id: `month-${next.monthsElapsed}-grad-${now}`,
+      text: 'Milestone: You graduated! Launch your first post-grad job in Simulate or Field Journal.',
+      tone: 'milestone',
+    }
+  } else if (record?.carPaidOff) {
     banner = { id: `month-${next.monthsElapsed}-paid-${now}`, text: 'Milestone: Car loan paid off!', tone: 'milestone' }
   } else if (nextTotals.age > prevTotals.age) {
     banner = { id: `month-${next.monthsElapsed}-age-${now}`, text: `Happy birthday! You turned ${nextTotals.age}.`, tone: 'milestone' }
@@ -160,5 +168,73 @@ export function createCarPurchaseEffects(
     tone: 'milestone',
   }
 
+  return { effects, banner }
+}
+
+const ASSET_UNLOCK_COPY: Record<
+  Exclude<UnlockableAssetId, 'car'>,
+  { text: string; detail: string; bannerText: string }
+> = {
+  bank: {
+    text: 'Bank unlocked!',
+    detail: 'Checking & savings',
+    bannerText: 'Fernwood Bank unlocked — checking and savings are now active.',
+  },
+  tree: {
+    text: 'Investments open!',
+    detail: 'Growth Oak',
+    bannerText: 'Growth Oak unlocked — your investment account is now active.',
+  },
+  house: {
+    text: 'Home unlocked!',
+    detail: 'Cedar Cottage',
+    bannerText: 'Cedar Cottage unlocked — housing asset revealed on the island.',
+  },
+}
+
+export function createAssetUnlockEffects(
+  asset: Exclude<UnlockableAssetId, 'car'>,
+  now: number,
+): { effects: WorldEffect[]; banner: SandboxBanner } {
+  const copy = ASSET_UNLOCK_COPY[asset]
+  const effects: WorldEffect[] = [
+    {
+      id: `unlock-${asset}-${now}`,
+      landmark: asset,
+      text: copy.text,
+      detail: copy.detail,
+      tone: 'milestone',
+      delayMs: 0,
+      createdAt: now,
+    },
+  ]
+  const banner: SandboxBanner = {
+    id: `unlock-${asset}-banner-${now}`,
+    text: copy.bannerText,
+    tone: 'milestone',
+  }
+  return { effects, banner }
+}
+
+export function createPostGradLaunchEffects(
+  next: SandboxState,
+  now: number,
+): { effects: WorldEffect[]; banner: SandboxBanner } {
+  const effects: WorldEffect[] = [
+    {
+      id: `postgrad-launch-${now}`,
+      landmark: 'player',
+      text: 'First Job!',
+      detail: `${signedMoney(next.profile.income)}/mo`,
+      tone: 'milestone',
+      delayMs: 0,
+      createdAt: now,
+    },
+  ]
+  const banner: SandboxBanner = {
+    id: `postgrad-banner-${now}`,
+    text: `Post-grad career launched at ${sandboxDollars(next.profile.income)}/mo!`,
+    tone: 'milestone',
+  }
   return { effects, banner }
 }

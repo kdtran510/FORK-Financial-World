@@ -8,6 +8,7 @@ import type { LandmarkId } from '../types/world'
 import {
   computeOverviewFit,
   easeInOutCubic,
+  getArrivalPose,
   getCameraPose,
   MAX_FOCUS_ZOOM_SCALE,
   OVERVIEW_POSITION,
@@ -37,16 +38,22 @@ export function Camera({
   command,
   frame,
   still,
+  arrivalSwoop = false,
+  onDragStart,
 }: {
   focus: LandmarkId | null
   command: CameraCommand | null
   frame?: CameraFrame
   still: boolean
+  arrivalSwoop?: boolean
+  onDragStart?: () => void
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const lastCommand = useRef<CameraCommand>(null)
   const tween = useRef<CameraTween | null>(null)
   const initialized = useRef(false)
+  const swoopConsumed = useRef(false)
+  const isArrivalTween = useRef(false)
   const prevFocus = useRef<LandmarkId | null>(focus)
 
   const camera = useThree(state => state.camera) as OrthographicCamera
@@ -89,6 +96,19 @@ export function Camera({
 
   useLayoutEffect(() => {
     if (fit <= 0 || !controls.current) return
+    if (arrivalSwoop && !swoopConsumed.current && !still && !focus) {
+      swoopConsumed.current = true
+      applyPoseImmediate(getArrivalPose({ width, height }, frame))
+      controls.current.saveState()
+      initialized.current = true
+      isArrivalTween.current = true
+      startTweenTo(getCameraPose(null, { width, height }, frame), 950)
+      return
+    }
+    if (isArrivalTween.current && tween.current && !focus) {
+      tween.current.toZoom = getCameraPose(null, { width, height }, frame).zoom
+      return
+    }
     tween.current = null
     const pose = getCameraPose(focus, { width, height }, frame)
     applyPoseImmediate(pose)
@@ -97,11 +117,12 @@ export function Camera({
       initialized.current = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyPoseImmediate, fit, frame, height, width])
+  }, [applyPoseImmediate, arrivalSwoop, fit, frame, height, startTweenTo, still, width])
 
   useEffect(() => {
     if (!initialized.current || prevFocus.current === focus || fit <= 0) return
     prevFocus.current = focus
+    isArrivalTween.current = false
     const pose = getCameraPose(focus, { width, height }, frame)
     startTweenTo(pose, 680)
   }, [fit, focus, frame, height, startTweenTo, width])
@@ -123,6 +144,7 @@ export function Camera({
 
     if (rawT >= 1) {
       tween.current = null
+      isArrivalTween.current = false
     }
   })
 
@@ -131,6 +153,7 @@ export function Camera({
     if (!orbit || !command || lastCommand.current === command) return
     lastCommand.current = command
     tween.current = null
+    isArrivalTween.current = false
 
     if (command.action === 'reset') {
       startTweenTo(getCameraPose(focus, { width, height }, frame), 480)
@@ -161,7 +184,7 @@ export function Camera({
       maxPolarAngle={Math.PI * 0.44}
       minZoom={fit * 0.72}
       maxZoom={maxZoom}
-      onStart={() => { tween.current = null }}
+      onStart={() => { tween.current = null; isArrivalTween.current = false; onDragStart?.() }}
     />
   )
 }

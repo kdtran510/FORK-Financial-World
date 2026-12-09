@@ -1,0 +1,893 @@
+/* ==========================================================================
+   8-Bit Sandbox Onboarding Wizard, Live Student ID Card & 3-Stop Island Tour
+   ========================================================================== */
+
+.onboarding-screen {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 18px;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(22px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  background: #87b8e6;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.onboarding-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.onboarding-topbar {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.onboarding-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  border-image-source: url('../../../assets/textures/ui/pill-sky.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background: transparent;
+  backdrop-filter: blur(4px);
+  color: #2b3c4d;
+  font: 700 14.5px / 1 var(--font-sans);
+  filter: drop-shadow(0 2px 3px rgba(45, 62, 86, 0.12));
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.onboarding-back-btn:hover {
+  filter: brightness(1.04) drop-shadow(0 2px 3px rgba(45, 62, 86, 0.15));
+}
+
+.onboarding-back-btn:active {
+  transform: translateY(1px);
+}
+
+.onboarding-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.onboarding-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  border-image-source: url('../../../assets/textures/ui/pill-sky.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background: transparent;
+  backdrop-filter: blur(4px);
+  color: #2b3c4d;
+  font: 700 14px / 1 var(--font-sans);
+  filter: drop-shadow(0 2px 3px rgba(45, 62, 86, 0.12));
+  transition: filter 0.12s ease;
+}
+
+.onboarding-step-pill .step-num {
+  font-weight: 800;
+}
+
+.onboarding-step-pill[aria-current="step"] {
+  border-image-source: url('../../../assets/textures/ui/pill-gold.svg');
+  backdrop-filter: none;
+  color: #4c3018;
+  font-weight: 800;
+}
+
+.onboarding-content {
+  position: relative;
+  z-index: 1;
+  width: min(980px, 100%);
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: minmax(290px, 365px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(18px, 3vw, 34px);
+}
+
+/* ===== Live Pixel Student ID Card ===== */
+.id-card {
+  display: grid;
+  gap: 12px;
+  padding: 15px 15px 14px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/btn-cream-wood.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  color: #4c2e16;
+  filter: drop-shadow(0 6px 12px rgba(42, 24, 12, 0.16));
+}
+
+.id-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/plank-cedar.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  color: #ffffff;
+}
+
+.id-card-campus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.id-card-crest {
+  display: grid;
+  grid-template-columns: repeat(3, 5px);
+  grid-template-rows: repeat(3, 5px);
+  gap: 2px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.52);
+  flex-shrink: 0;
+}
+
+.id-card-crest i {
+  display: block;
+  background: #ffffff;
+}
+
+.id-card-crest i:nth-child(2) {
+  grid-column: 1 / -1;
+}
+
+.id-card-crest i:nth-child(n + 3) {
+  grid-column: 2;
+}
+
+.id-card-campus-copy {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.id-card-campus-copy strong {
+  font: 800 14.5px / 1 var(--font-sans);
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.id-card-campus-copy span {
+  font: 600 11.5px / 1.1 var(--font-sans);
+  color: #f2dec0;
+}
+
+.id-card-stamp {
+  flex-shrink: 0;
+  padding: 3px 7px;
+  border: 1.5px solid #c4a269;
+  background: #f2dfa8;
+  color: #4c3018;
+  font: 800 11px / 1 var(--font-sans);
+  letter-spacing: 0.05em;
+}
+
+.id-card-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.id-card-photo-col {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.id-card-photo-frame {
+  padding: 4px;
+  border: 2px solid #8ea9c7;
+  background: #edf5fc;
+}
+
+.id-portrait-svg {
+  display: block;
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+.id-card-class-badge {
+  padding: 3px 9px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/pill-gold.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 6px;
+  border-image-repeat: stretch;
+  color: #4c3018;
+  font: 800 12px / 1 var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.id-card-meta {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.id-card-row {
+  display: grid;
+  gap: 1px;
+}
+
+.id-card-row dt {
+  color: #7d5b37;
+  font: 700 11px / 1 var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.id-card-row dd {
+  margin: 0;
+  color: #36200d;
+  font: 700 14.5px / 1.15 var(--font-sans);
+}
+
+.id-card-finance {
+  display: grid;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/pill-parchment.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+}
+
+.id-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.id-stat {
+  display: grid;
+  gap: 2px;
+}
+
+.id-stat span {
+  color: #7d5b37;
+  font: 700 11px / 1 var(--font-sans);
+  text-transform: uppercase;
+}
+
+.id-stat strong {
+  color: #36200d;
+  font: 800 15px / 1.1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.id-stat strong.tone-green {
+  color: #367343;
+}
+
+.id-stat strong.tone-clay {
+  color: #b44d42;
+}
+
+.id-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 2px dashed #cfb687;
+}
+
+.id-barcode-svg {
+  display: block;
+  width: 98px;
+  height: 20px;
+  image-rendering: pixelated;
+}
+
+.id-card-seal {
+  color: #6e4628;
+  font: 800 11.5px / 1 var(--font-sans);
+  letter-spacing: 0.04em;
+}
+
+/* ===== Onboarding Wizard Board ===== */
+.onboarding-board {
+  padding: 18px 20px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/btn-cream-wood.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  color: #4c2e16;
+  filter: drop-shadow(0 6px 12px rgba(42, 24, 12, 0.16));
+}
+
+.onboarding-step-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.onboarding-panel-head h2 {
+  margin: 0;
+  color: #36200d;
+  font: 800 22px / 1.08 var(--font-sans);
+}
+
+.onboarding-panel-head p {
+  margin: 4px 0 0;
+  color: #6b4b28;
+  font: 600 14.5px / 1.3 var(--font-sans);
+}
+
+.onboarding-preset-list {
+  display: grid;
+  gap: 9px;
+}
+
+.onboarding-preset-btn {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 10px 13px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  border-image-source: url('../../../assets/textures/ui/pill-sky.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: #2b3c4d;
+  font-family: var(--font-sans);
+  text-align: left;
+  transition: filter 0.12s ease;
+}
+
+.onboarding-preset-btn:hover {
+  filter: brightness(1.03);
+}
+
+.onboarding-preset-btn[aria-pressed="true"] {
+  border-image-source: url('../../../assets/textures/ui/pill-gold.svg');
+  color: #4c3018;
+}
+
+.onboarding-preset-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.onboarding-preset-top strong {
+  font: 800 16.5px / 1 var(--font-sans);
+}
+
+.onboarding-preset-age {
+  font: 700 13px / 1 var(--font-sans);
+  color: #6b4b28;
+}
+
+.onboarding-preset-btn p {
+  margin: 0;
+  font: 600 13.5px / 1.2 var(--font-sans);
+  opacity: 0.88;
+}
+
+.onboarding-preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.onboarding-preset-chips span {
+  padding: 3px 7px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1.5px solid #c9b592;
+  font: 700 12.5px / 1 var(--font-sans);
+}
+
+.onboarding-preset-chips .tone-green {
+  color: #367343;
+}
+
+.onboarding-preset-chips .tone-clay {
+  color: #b44d42;
+}
+
+.onboarding-pill-sections {
+  display: grid;
+  gap: 11px;
+}
+
+.onboarding-field-group {
+  display: grid;
+  gap: 5px;
+}
+
+.onboarding-field-label {
+  color: #6b4b28;
+  font: 800 12.5px / 1 var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.onboarding-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.onboarding-choice-pill {
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  border-image-source: url('../../../assets/textures/ui/pill-sky.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: #2b3c4d;
+  font: 700 13.5px / 1 var(--font-sans);
+  transition: filter 0.1s ease;
+}
+
+.onboarding-choice-pill:hover {
+  filter: brightness(1.04);
+}
+
+.onboarding-choice-pill[aria-pressed="true"] {
+  border-image-source: url('../../../assets/textures/ui/pill-gold.svg');
+  color: #4c3018;
+  font-weight: 800;
+}
+
+.onboarding-text-field {
+  display: grid;
+  gap: 5px;
+}
+
+.onboarding-text-field input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 2px solid #b89355;
+  border-radius: 0;
+  background: #fffdf5;
+  color: #36200d;
+  font: 700 14.5px / 1.2 var(--font-sans);
+}
+
+.onboarding-text-field input:focus {
+  outline: 2px solid #6e4628;
+  outline-offset: 1px;
+}
+
+.onboarding-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.onboarding-review-tile {
+  display: grid;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/pill-parchment.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+}
+
+.onboarding-review-tile span {
+  color: #7d5b37;
+  font: 700 12px / 1 var(--font-sans);
+  text-transform: uppercase;
+}
+
+.onboarding-review-tile strong {
+  color: #36200d;
+  font: 800 18px / 1.1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.onboarding-review-tile strong.tone-green {
+  color: #367343;
+}
+
+.onboarding-review-tile strong.tone-clay {
+  color: #b44d42;
+}
+
+.onboarding-review-tile small {
+  color: #6b4b28;
+  font: 600 12.5px / 1.2 var(--font-sans);
+}
+
+.onboarding-customizer {
+  border: 1.5px solid #c9ab78;
+  background: #f5ead1;
+  padding: 8px 10px;
+}
+
+.onboarding-customizer summary {
+  cursor: pointer;
+  color: #5b3a1d;
+  font: 700 14px / 1.2 var(--font-sans);
+}
+
+.onboarding-customizer[open] summary {
+  margin-bottom: 10px;
+}
+
+.onboarding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.onboarding-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  border-image-source: url('../../../assets/textures/ui/pill-gold.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: #4c3018;
+  font: 800 15.5px / 1 var(--font-sans);
+  filter: drop-shadow(0 2px 3px rgba(68, 48, 22, 0.14));
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.onboarding-primary-btn:hover {
+  filter: brightness(1.04) drop-shadow(0 2px 3px rgba(68, 48, 22, 0.16));
+}
+
+.onboarding-primary-btn:active {
+  transform: translateY(1px);
+}
+
+.onboarding-primary-btn.is-compact {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.onboarding-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 2px solid transparent;
+  border-radius: 0;
+  border-image-source: url('../../../assets/textures/ui/pill-sky.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: #2b3c4d;
+  font: 700 14.5px / 1 var(--font-sans);
+  transition: transform 0.08s ease, filter 0.12s ease;
+}
+
+.onboarding-secondary-btn:hover {
+  filter: brightness(1.04);
+}
+
+.onboarding-secondary-btn:active {
+  transform: translateY(1px);
+}
+
+.onboarding-secondary-btn.is-compact {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 13.5px;
+}
+
+/* ===== Smooth Arrival Sky Veil ===== */
+.island-arrival-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  animation: island-arrival-fade 440ms ease-out forwards;
+}
+
+@keyframes island-arrival-fade {
+  from {
+    opacity: 0.92;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ===== Interactive 3-Stop Island Spotlight Tour ===== */
+.island-tour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+}
+
+.tour-beacon {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tour-beacon-box {
+  position: absolute;
+  border: 3px dashed #f2dfa8;
+  box-shadow: 0 0 0 2px rgba(76, 48, 22, 0.55);
+  animation: tour-beacon-pulse 1.5s ease-in-out infinite;
+}
+
+.tour-beacon.is-locked-slots .tour-beacon-box {
+  left: 50%;
+  bottom: 14px;
+  width: min(560px, calc(100vw - 32px));
+  height: 112px;
+  transform: translateX(-50%);
+}
+
+.tour-beacon.is-floating-signs .tour-beacon-box.is-left {
+  left: clamp(10px, 2.5vw, 38px);
+  top: 51%;
+  width: 188px;
+  height: 280px;
+  transform: translateY(-50%);
+}
+
+.tour-beacon.is-floating-signs .tour-beacon-box.is-right {
+  right: clamp(10px, 2.5vw, 38px);
+  top: 51%;
+  width: 158px;
+  height: 254px;
+  transform: translateY(-50%);
+}
+
+.tour-beacon.is-advance-month .tour-beacon-box {
+  left: 50%;
+  top: 62px;
+  width: min(500px, calc(100vw - 24px));
+  height: 50px;
+  transform: translateX(-50%);
+}
+
+@keyframes tour-beacon-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.tour-card {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(390px, calc(100vw - 28px));
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/btn-cream-wood.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  color: #4c2e16;
+  pointer-events: auto;
+  filter: drop-shadow(0 8px 16px rgba(42, 24, 12, 0.24));
+}
+
+.island-tour-layer[data-tour-stop="locked-slots"] .tour-card {
+  bottom: 138px;
+}
+
+.island-tour-layer[data-tour-stop="floating-signs"] .tour-card {
+  bottom: 128px;
+}
+
+.island-tour-layer[data-tour-stop="advance-month"] .tour-card {
+  top: 122px;
+}
+
+.tour-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/pill-gold.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 6px;
+  border-image-repeat: stretch;
+  color: #4c3018;
+  font: 800 12.5px / 1 var(--font-sans);
+}
+
+.tour-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1.5px solid #b89355;
+  border-radius: 0;
+  background: #f5ead1;
+  color: #5b3a1d;
+  font: 700 12.5px / 1 var(--font-sans);
+}
+
+.tour-skip-btn:hover {
+  background: #fff8e6;
+}
+
+.tour-title {
+  margin: 0;
+  color: #36200d;
+  font: 800 18px / 1.1 var(--font-sans);
+}
+
+.tour-body {
+  margin: 0;
+  color: #5a3c20;
+  font: 600 14.5px / 1.3 var(--font-sans);
+}
+
+.tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.tour-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.tour-dot {
+  width: 8px;
+  height: 8px;
+  background: #cfb687;
+  border: 1px solid #8a6a3f;
+}
+
+.tour-dot.is-active {
+  width: 18px;
+  background: #92613b;
+  border-color: #522f17;
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 860px) {
+  .onboarding-content {
+    width: min(500px, 100%);
+    grid-template-columns: 1fr;
+    align-self: start;
+  }
+
+  .id-portrait-svg {
+    width: 60px;
+    height: 60px;
+  }
+
+  .tour-beacon.is-floating-signs .tour-beacon-box.is-left,
+  .tour-beacon.is-floating-signs .tour-beacon-box.is-right {
+    display: none;
+  }
+
+  .island-tour-layer[data-tour-stop="advance-month"] .tour-card {
+    top: 196px;
+  }
+}
+
+@media (max-width: 520px) {
+  .onboarding-screen {
+    padding: 12px 12px 18px;
+    gap: 12px;
+  }
+
+  .onboarding-review-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .onboarding-step-pill {
+    padding: 0 8px;
+    font-size: 12.5px;
+  }
+
+  .island-tour-layer[data-tour-stop="locked-slots"] .tour-card,
+  .island-tour-layer[data-tour-stop="floating-signs"] .tour-card {
+    bottom: 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-arrival-veil,
+  .tour-beacon-box {
+    animation: none;
+  }
+
+  .island-arrival-veil {
+    display: none;
+  }
+
+  .onboarding-back-btn,
+  .onboarding-primary-btn,
+  .onboarding-secondary-btn {
+    transition: none;
+  }
+}

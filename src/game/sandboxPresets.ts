@@ -1,4 +1,4 @@
-import { accounts } from '../data/mock.ts'
+import { buildStudentProfile } from './collegeTimeline.ts'
 import type { SandboxProfile } from './sandbox.ts'
 
 export type SandboxPreset = {
@@ -11,51 +11,39 @@ export type SandboxPreset = {
 
 export const sandboxPresets: readonly SandboxPreset[] = [
   {
-    id: 'steady-saver',
-    name: 'Steady Saver',
-    tagline: 'Balanced budget with a healthy cushion',
+    id: 'campus-work-study',
+    name: 'Campus Work-Study',
+    tagline: 'Freshman · Dorm life, part-time campus job, modest loans',
     tone: 'green',
-    profile: {
-      age: 25,
-      checking: accounts.checking,
-      savings: accounts.savings,
-      investments: accounts.investments,
-      homeValue: 0,
-      existingDebt: accounts.debt,
-      income: accounts.income,
-      expenses: accounts.expenses,
-    },
+    profile: buildStudentProfile({
+      gradeYear: 'freshman',
+      schoolType: 'in_state',
+      degreeTrack: 'stem',
+      housingStyle: 'dorm',
+    }),
   },
   {
-    id: 'fresh-grad',
-    name: 'Fresh Grad',
-    tagline: 'First salary, modest savings, student loans',
+    id: 'commuter-student',
+    name: 'Commuter Student',
+    tagline: 'Freshman · Living at home, community college, low debt',
     tone: 'cyan',
-    profile: {
-      age: 23,
-      checking: 1600,
-      savings: 2200,
-      investments: 500,
-      homeValue: 0,
-      existingDebt: 14000,
-      income: 3700,
-      expenses: 3050,
-    },
+    profile: buildStudentProfile({
+      gradeYear: 'freshman',
+      schoolType: 'community',
+      degreeTrack: 'business',
+      housingStyle: 'commuter',
+    }),
   },
   {
-    id: 'cash-builder',
-    name: 'Cash Builder',
-    tagline: 'Higher cash on hand while tackling bigger debt',
+    id: 'off-campus-junior',
+    name: 'Off-Campus Junior',
+    tagline: 'Junior · Shared apartment, 24 mo to graduation',
     tone: 'gold',
-    profile: {
-      age: 29,
-      checking: 6200,
-      savings: 4500,
-      investments: 5400,
-      homeValue: 0,
-      existingDebt: 18500,
-      income: 5600,
-      expenses: 4100,
-    },
+    profile: buildStudentProfile({
+      gradeYear: 'junior',
+      schoolType: 'out_of_state',
+      degreeTrack: 'humanities',
+      housingStyle: 'shared_apt',
+    }),
   },
 ]

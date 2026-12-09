@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { startSandbox, quoteCarPurchase, buyCar, advanceSandboxMonth, summarizeSandbox } from '../src/game/sandbox.ts'
+import {
+  acquireHome,
+  advanceSandboxMonth,
+  buyCar,
+  isAssetUnlocked,
+  openBankAccount,
+  openInvestmentAccount,
+  quoteCarPurchase,
+  startSandbox,
+  summarizeSandbox,
+} from '../src/game/sandbox.ts'
 
 const profile = {
   age: 25, checking: 10000, savings: 5000, investments: 1000,
@@ -131,4 +141,139 @@ test('history records cash purchases and financed payoff milestones accurately',
   assert.equal(payoffMonth.history[0].carPaidOff, true)
   const later = advanceSandboxMonth(payoffMonth)
   assert.equal(later.history[1].carPaidOff, false)
+})
+
+test('startSandbox initializes all 4 unlockable assets as locked and buyCar unlocks only car', () => {
+  const initial = startSandbox(profile)
+  assert.deepEqual(initial.unlockedAssets, {
+    house: false,
+    car: false,
+    bank: false,
+    tree: false,
+  })
+  assert.equal(isAssetUnlocked(initial, 'house'), false)
+  assert.equal(isAssetUnlocked(initial, 'car'), false)
+  assert.equal(isAssetUnlocked(initial, 'bank'), false)
+  assert.equal(isAssetUnlocked(initial, 'tree'), false)
+
+  const bought = buyCar(initial, purchase)
+  assert.ok(bought)
+  assert.deepEqual(bought.unlockedAssets, {
+    house: false,
+    car: true,
+    bank: false,
+    tree: false,
+  })
+  assert.equal(initial.unlockedAssets.car, false)
+})
+
+test('openBankAccount unlocks bank immutably and returns null when already unlocked', () => {
+  const initial = startSandbox(profile)
+  const opened = openBankAccount(initial)
+  assert.ok(opened)
+  assert.equal(opened.unlockedAssets.bank, true)
+  assert.equal(opened.unlockedAssets.house, false)
+  assert.equal(opened.unlockedAssets.car, false)
+  assert.equal(opened.unlockedAssets.tree, false)
+  assert.equal(initial.unlockedAssets.bank, false)
+  assert.equal(openBankAccount(opened), null)
+})
+
+test('openInvestmentAccount unlocks tree, handles $0 or affordable contributions, and rejects invalid inputs', () => {
+  const initial = startSandbox(profile)
+
+  const openedZero = openInvestmentAccount(initial)
+  assert.ok(openedZero)
+  assert.equal(openedZero.unlockedAssets.tree, true)
+  assert.equal(openedZero.checking, initial.checking)
+  assert.equal(openedZero.profile.investments, initial.profile.investments)
+  assert.equal(initial.unlockedAssets.tree, false)
+  assert.equal(openInvestmentAccount(openedZero, 100), null)
+
+  const openedFunded = openInvestmentAccount(initial, 1500)
+  assert.ok(openedFunded)
+  assert.equal(openedFunded.unlockedAssets.tree, true)
+  assert.equal(openedFunded.checking, 8500)
+  assert.equal(openedFunded.profile.investments, 2500)
+  assert.equal(summarizeSandbox(openedFunded).netWorth, summarizeSandbox(initial).netWorth)
+
+  for (const invalid of [-1, Number.NaN, Number.POSITIVE_INFINITY, 10001]) {
+    assert.equal(openInvestmentAccount(initial, invalid), null)
+  }
+  assert.equal(initial.checking, 10000)
+  assert.equal(initial.profile.investments, 1000)
+})
+
+test('acquireHome unlocks house in milestone-only or priced mode, conserves net worth, and rejects invalid inputs', () => {
+  const initial = startSandbox(profile)
+
+  const milestoneOnly = acquireHome(initial)
+  assert.ok(milestoneOnly)
+  assert.equal(milestoneOnly.unlockedAssets.house, true)
+  assert.equal(milestoneOnly.checking, initial.checking)
+  assert.equal(milestoneOnly.profile.homeValue, initial.profile.homeValue)
+  assert.equal(milestoneOnly.profile.existingDebt, initial.profile.existingDebt)
+  assert.equal(initial.unlockedAssets.house, false)
+  assert.equal(acquireHome(milestoneOnly), null)
+
+  const boughtHome = acquireHome(initial, { price: 150000, downPayment: 5000 })
+  assert.ok(boughtHome)
+  assert.equal(boughtHome.unlockedAssets.house, true)
+  assert.equal(boughtHome.checking, 5000)
+  assert.equal(boughtHome.profile.homeValue, 150000)
+  assert.equal(boughtHome.profile.existingDebt, 147000)
+  assert.equal(summarizeSandbox(boughtHome).netWorth, summarizeSandbox(initial).netWorth)
+  assert.equal(acquireHome(boughtHome, { price: 150000, downPayment: 0 }), null)
+
+  for (const invalid of [
+    { downPayment: 100 },
+    { price: 0, downPayment: 0 },
+    { price: -1000, downPayment: 0 },
+    { price: Number.NaN, downPayment: 0 },
+    { price: 100000, downPayment: -1 },
+    { price: 5000, downPayment: 6000 },
+    { price: 100000, downPayment: 10001 },
+  ]) {
+    assert.equal(acquireHome(initial, invalid), null)
+  }
+  assert.equal(initial.unlockedAssets.house, false)
+})
+
+test('isAssetUnlocked returns true when sandbox state is null or landmark is player', () => {
+  for (const id of ['house', 'car', 'bank', 'tree', 'player']) {
+    assert.equal(isAssetUnlocked(null, id), true)
+  }
+
+  const initial = startSandbox(profile)
+  assert.equal(isAssetUnlocked(initial, 'player'), true)
+  assert.equal(isAssetUnlocked(initial, 'house'), false)
+  assert.equal(isAssetUnlocked(initial, 'car'), false)
+  assert.equal(isAssetUnlocked(initial, 'bank'), false)
+  assert.equal(isAssetUnlocked(initial, 'tree'), false)
+})
+
+test('acquireHome preserves existing homeValue and conserves net worth when homeValue > 0', () => {
+  const withHome = startSandbox({ ...profile, homeValue: 200000 })
+  const next = acquireHome(withHome, { price: 150000, downPayment: 5000 })
+  assert.ok(next)
+  assert.equal(next.unlockedAssets.house, true)
+  assert.equal(next.checking, 5000)
+  assert.equal(next.profile.homeValue, 350000)
+  assert.equal(next.profile.existingDebt, 147000)
+  assert.equal(summarizeSandbox(next).netWorth, summarizeSandbox(withHome).netWorth)
+})
+
+test('openInvestmentAccount allows $0 contribution during negative checking shortfall while rejecting positive unaffordable amounts', () => {
+  const shortfallStart = startSandbox({ ...profile, checking: 100, income: 500, expenses: 1000 })
+  const inShortfall = advanceSandboxMonth(shortfallStart)
+  assert.equal(inShortfall.checking, -400)
+
+  const openedZero = openInvestmentAccount(inShortfall, 0)
+  assert.ok(openedZero)
+  assert.equal(openedZero.unlockedAssets.tree, true)
+  assert.equal(openedZero.checking, -400)
+  assert.equal(openedZero.profile.investments, inShortfall.profile.investments)
+
+  assert.equal(openInvestmentAccount(inShortfall, 100), null)
+  assert.equal(openInvestmentAccount(shortfallStart, 150), null)
 })

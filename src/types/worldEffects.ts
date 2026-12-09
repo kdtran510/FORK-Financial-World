@@ -1,4 +1,4 @@
-import type { LandmarkId } from './world.ts'
+import type { LandmarkId, UnlockedAssets } from './world.ts'
 
 export type EffectTone = 'positive' | 'negative' | 'milestone'
 
@@ -23,5 +23,6 @@ export type SandboxRenderState = {
   carOwned: boolean
   carPaidOff: boolean
   shortfall: boolean
+  unlockedAssets: UnlockedAssets
   effects: WorldEffect[]
 }

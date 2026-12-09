@@ -1,0 +1,248 @@
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createServer } from 'vite'
+
+let server
+let IntroSequence
+let MainMenu
+let AssetShowcase
+let FinanceHud
+let App
+let sandbox
+let sandboxPresets
+
+before(async () => {
+  server = await createServer({
+    server: { middlewareMode: true, hmr: false, watch: null },
+    appType: 'custom',
+    optimizeDeps: { noDiscovery: true },
+  })
+  ;({ IntroSequence } = await server.ssrLoadModule('/src/components/intro/IntroSequence.tsx'))
+  ;({ MainMenu } = await server.ssrLoadModule('/src/components/intro/MainMenu.tsx'))
+  ;({ AssetShowcase } = await server.ssrLoadModule('/src/components/dashboard/AssetShowcase.tsx'))
+  ;({ FinanceHud } = await server.ssrLoadModule('/src/components/dashboard/FinanceHud.tsx'))
+  ;({ App } = await server.ssrLoadModule('/src/App.tsx'))
+  sandbox = await server.ssrLoadModule('/src/game/sandbox.ts')
+  ;({ sandboxPresets } = await server.ssrLoadModule('/src/game/sandboxPresets.ts'))
+})
+
+after(async () => {
+  if (server) {
+    await server.close()
+  }
+})
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function getButtonTagByMenuOption(html, id) {
+  const match = html.match(new RegExp(`<button\\b[^>]*data-menu-option="${escapeRegExp(id)}"[^>]*>`))
+  return match?.[0] ?? null
+}
+
+function makeShowcaseProps(overrides) {
+  return {
+    asset: 'car',
+    outfit: '#2f6f4e',
+    run: null,
+    showExplanation: false,
+    onOutfit: () => {},
+    onSelectAsset: () => {},
+    onClose: () => {},
+    onOpenSandbox: () => {},
+    onOpenJournal: () => {},
+    onBuyCar: () => {},
+    onOpenBank: () => {},
+    onOpenInvestments: () => {},
+    onAcquireHome: () => {},
+    ...overrides,
+  }
+}
+
+test('IntroSequence renders FORK intro logo, subtitle, and accessible Skip button', () => {
+  const html = renderToStaticMarkup(createElement(IntroSequence, { onComplete: () => {} }))
+
+  assert.match(html, /data-screen="intro"/)
+  assert.match(html, /class="[^"]*intro-crest[^"]*"/)
+  assert.match(html, /FORK/)
+  assert.match(html, /FERNWOOD ISLAND · FINANCIAL LITERACY/)
+  assert.match(html, /<button\b[^>]*aria-label="Skip introduction"[^>]*>Skip<\/button>/)
+})
+
+test('MainMenu renders title-menu with enabled Sandbox and disabled Story Mode, Options, Credits, and Quit', () => {
+  const html = renderToStaticMarkup(createElement(MainMenu, { onStartSandbox: () => {} }))
+
+  assert.match(html, /data-screen="main-menu"/)
+  assert.doesNotMatch(html, /class="[^"]*\bmain-menu\b[^"]*"/)
+
+  const sandboxBtn = getButtonTagByMenuOption(html, 'sandbox')
+  assert.ok(sandboxBtn, 'Expected Sandbox button')
+  assert.doesNotMatch(sandboxBtn, /\bdisabled\b/)
+  assert.doesNotMatch(sandboxBtn, /aria-disabled="true"/)
+  assert.match(html, /data-menu-option="sandbox"[\s\S]*?>Sandbox<\/span>/)
+
+  for (const [id, label] of [
+    ['story', 'Story Mode'],
+    ['options', 'Options'],
+    ['credits', 'Credits'],
+    ['quit', 'Quit'],
+  ]) {
+    const btn = getButtonTagByMenuOption(html, id)
+    assert.ok(btn, `Expected ${id} button`)
+    assert.match(btn, /\bdisabled(?:=""|(?=\s|>))/, `${id} button must have disabled attribute`)
+    assert.match(btn, /aria-disabled="true"/, `${id} button must have aria-disabled="true"`)
+    assert.match(html, new RegExp(`data-menu-option="${id}"[\\s\\S]*?>${escapeRegExp(label)}<\\/span>`))
+  }
+})
+
+test('AssetShowcase renders locked state and unlock CTAs for car, bank, tree, and house', () => {
+  const lockedRun = sandbox.startSandbox(sandboxPresets[0].profile)
+
+  const carHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'car', run: lockedRun })))
+  assert.match(carHtml, /is-locked/)
+  assert.match(carHtml, /Locked Vehicle Slot/)
+  assert.match(carHtml, /48-mo Loan/)
+  assert.match(carHtml, /60-mo Loan/)
+  assert.match(carHtml, /Pay Cash/)
+  assert.match(carHtml, /Buy Trail GT/)
+
+  const bankHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'bank', run: lockedRun })))
+  assert.match(bankHtml, /is-locked/)
+  assert.match(bankHtml, /Locked Banking Slot/)
+  assert.match(bankHtml, /Open Checking (&amp;|&) Savings Account/)
+
+  const treeHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'tree', run: lockedRun })))
+  assert.match(treeHtml, /is-locked/)
+  assert.match(treeHtml, /Locked Investment Slot/)
+  assert.match(treeHtml, /Open Investment Account/)
+
+  const houseHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'house', run: lockedRun })))
+  assert.match(houseHtml, /is-locked/)
+  assert.match(houseHtml, /Unlock Housing Plan/)
+  assert.match(houseHtml, /Acquire Cedar Cottage/)
+})
+
+test('AssetShowcase with showExplanation renders full educational summary, uses/options, and responsibilities', () => {
+  const lockedRun = sandbox.startSandbox(sandboxPresets[0].profile)
+
+  const carHtml = renderToStaticMarkup(
+    createElement(AssetShowcase, makeShowcaseProps({ asset: 'car', run: lockedRun, showExplanation: true })),
+  )
+  assert.match(carHtml, /data-explanation-asset="car"/)
+  assert.match(carHtml, /Uses (&amp;|&) Options/)
+  assert.match(carHtml, /Responsibilities (&amp;|&) Risks/)
+  assert.match(carHtml, /buying it in full upfront with cash/i)
+  assert.match(carHtml, /taking out an auto loan/i)
+
+  const treeHtml = renderToStaticMarkup(
+    createElement(AssetShowcase, makeShowcaseProps({ asset: 'tree', run: lockedRun, showExplanation: true })),
+  )
+  assert.match(treeHtml, /data-explanation-asset="tree"/)
+  assert.match(treeHtml, /Uses (&amp;|&) Options/)
+  assert.match(treeHtml, /Responsibilities (&amp;|&) Risks/)
+  assert.match(treeHtml, /Opening an investment account/i)
+  assert.match(treeHtml, /compound returns/i)
+  assert.match(treeHtml, /emergency cash cushion/i)
+})
+
+test('AssetShowcase reflects unlocked/owned status after acquiring each asset', () => {
+  const baseRun = sandbox.startSandbox(sandboxPresets[0].profile)
+
+  const carUnlockedRun = sandbox.buyCar(baseRun, {
+    price: 18000,
+    downPayment: 2000,
+    annualRate: 5,
+    termMonths: 48,
+    monthlyCosts: 350,
+  })
+  const carHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'car', run: carUnlockedRun })))
+  assert.match(carHtml, /is-unlocked/)
+  assert.match(carHtml, /Owned Trail GT/)
+  assert.doesNotMatch(carHtml, /Locked Vehicle Slot/)
+
+  const bankUnlockedRun = sandbox.openBankAccount(baseRun)
+  const bankHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'bank', run: bankUnlockedRun })))
+  assert.match(bankHtml, /is-unlocked/)
+  assert.doesNotMatch(bankHtml, /Locked Banking Slot/)
+  assert.doesNotMatch(bankHtml, /Open Checking (&amp;|&) Savings Account/)
+
+  const treeUnlockedRun = sandbox.openInvestmentAccount(baseRun, 250)
+  const treeHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'tree', run: treeUnlockedRun })))
+  assert.match(treeHtml, /is-unlocked/)
+  assert.doesNotMatch(treeHtml, /Locked Investment Slot/)
+  assert.doesNotMatch(treeHtml, /Open Investment Account/)
+
+  const houseUnlockedRun = sandbox.acquireHome(baseRun)
+  const houseHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'house', run: houseUnlockedRun })))
+  assert.match(houseHtml, /is-unlocked/)
+  assert.doesNotMatch(houseHtml, /Unlock Housing Plan/)
+  assert.doesNotMatch(houseHtml, /Acquire Cedar Cottage/)
+})
+
+test('App initial SSR render starts on intro screen rather than main menu or island', () => {
+  const html = renderToStaticMarkup(createElement(App))
+
+  assert.match(html, /data-screen="intro"/)
+  assert.doesNotMatch(html, /data-screen="main-menu"/)
+  assert.doesNotMatch(html, /data-screen="island"/)
+})
+
+test('FinanceHud renders crisp seasonal 2D GUI floating stat islands in sandbox and practice modes', () => {
+  const run = sandbox.startSandbox(sandboxPresets[0].profile)
+  const totals = sandbox.summarizeSandbox(run)
+
+  const winterHtml = renderToStaticMarkup(
+    createElement(FinanceHud, {
+      active: null,
+      season: 'winter',
+      sandboxTotals: totals,
+      sandboxMonth: 3,
+      onOpen: () => {},
+      onQuest: () => {},
+    }),
+  )
+
+  assert.match(winterHtml, /aria-label="Expand accounts"/)
+  assert.match(winterHtml, /aria-label="Expand progress"/)
+  assert.match(winterHtml, /data-season="winter"/)
+  assert.match(winterHtml, /stat-snow-cap/)
+  assert.match(winterHtml, /stat-island-base is-accounts/)
+  assert.match(winterHtml, /stat-island-base is-progress/)
+  assert.match(winterHtml, /Net worth/)
+  assert.match(winterHtml, /Checking/)
+  assert.match(winterHtml, /Savings/)
+  assert.match(winterHtml, />Month</)
+  assert.match(winterHtml, />3</)
+  assert.match(winterHtml, /Age 18/)
+
+  const summerHtml = renderToStaticMarkup(
+    createElement(FinanceHud, {
+      active: null,
+      season: 'summer',
+      sandboxTotals: totals,
+      sandboxMonth: 0,
+      onOpen: () => {},
+      onQuest: () => {},
+    }),
+  )
+
+  assert.match(summerHtml, /data-season="summer"/)
+  assert.doesNotMatch(summerHtml, /stat-snow-cap/)
+  assert.match(summerHtml, />Start</)
+
+  const practiceHtml = renderToStaticMarkup(
+    createElement(FinanceHud, {
+      active: null,
+      season: 'autumn',
+      onOpen: () => {},
+      onQuest: () => {},
+    }),
+  )
+
+  assert.match(practiceHtml, /Daily quest/)
+  assert.match(practiceHtml, /Inspect the car/)
+  assert.doesNotMatch(practiceHtml, /<button\b(?:(?!<\/button>)[\s\S])*<button\b/)
+})

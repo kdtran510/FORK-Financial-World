@@ -1,18 +1,32 @@
 import { useEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { sampleDaylight } from '../../rendering/daylight'
+import { SEASONS } from '../../rendering/seasons'
+import type { SeasonId } from '../../rendering/seasons'
 import './pixel-sky.css'
 
 const stars = [[8, 23], [17, 43], [25, 16], [32, 34], [41, 22], [52, 12], [63, 31], [73, 18], [84, 40], [93, 22], [12, 63], [88, 67], [57, 49], [37, 64]]
+const birds = [0, 1, 2, 3]
+const skyFlakes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
-export function PixelSky({ transitionStartedAt, still }: { transitionStartedAt: number | null; still: boolean }) {
+export function PixelSky({
+  transitionStartedAt,
+  still,
+  season = 'summer',
+}: {
+  transitionStartedAt: number | null
+  still: boolean
+  season?: SeasonId
+}) {
   const sky = useRef<HTMLDivElement>(null)
+  const theme = SEASONS[season]
+
   useEffect(() => {
     let frame = 0
     const paint = () => {
       const element = sky.current
       if (!element) return
-      const light = sampleDaylight(transitionStartedAt, still, performance.now())
+      const light = sampleDaylight(transitionStartedAt, still, performance.now(), season)
       element.dataset.skyPhase = light.phase
       element.style.setProperty('--sky-top', light.top)
       element.style.setProperty('--sky-bottom', light.bottom)
@@ -27,14 +41,64 @@ export function PixelSky({ transitionStartedAt, still }: { transitionStartedAt: 
     }
     paint()
     return () => cancelAnimationFrame(frame)
-  }, [transitionStartedAt, still])
+  }, [transitionStartedAt, still, season])
 
-  return <div ref={sky} className="pixel-sky" data-sky-phase="day" aria-hidden="true">
-    <div className="pixel-sky-horizon" />
-    <div className="pixel-stars">{stars.map(([x, y], i) => <i key={i} className={i % 3 === 0 ? 'large' : ''} style={{ left: `${x}%`, top: `${y}%` }} />)}</div>
-    <div className="pixel-sun"><span /></div>
-    <div className="pixel-moon"><i /><i /><i /></div>
-    {[0, 1, 2, 3, 4].map(i => <div key={i} className={`pixel-cloud pixel-cloud-${i}`} style={{ '--cloud-index': i } as CSSProperties} />)}
-    <div className="pixel-sky-mist" />
-  </div>
+  const initialStyle = {
+    '--sky-top': theme.sky.top,
+    '--sky-bottom': theme.sky.bottom,
+    '--sky-horizon-from': theme.sky.horizonFrom,
+    '--sky-horizon-to': theme.sky.horizonTo,
+    '--sky-mist': theme.sky.mist,
+    '--sun-color': theme.sky.sun,
+    '--sun-core': theme.sky.sunCore,
+    '--cloud-top': theme.sky.cloudTop,
+    '--cloud-bottom': theme.sky.cloudBottom,
+    '--sunset-opacity': season === 'autumn' ? '0.35' : '0',
+  } as CSSProperties
+
+  return (
+    <div
+      ref={sky}
+      className="pixel-sky"
+      data-sky-phase="day"
+      data-season={season}
+      data-still={still ? 'true' : undefined}
+      style={initialStyle}
+      aria-hidden="true"
+    >
+      <div className="pixel-sky-horizon" />
+      <div className="pixel-stars">
+        {stars.map(([x, y], i) => (
+          <i key={i} className={i % 3 === 0 ? 'large' : ''} style={{ left: `${x}%`, top: `${y}%` }} />
+        ))}
+      </div>
+      <div className="pixel-sun"><span /></div>
+      <div className="pixel-moon"><i /><i /><i /></div>
+      {[0, 1, 2, 3, 4].map(i => (
+        <div
+          key={i}
+          className={`pixel-cloud pixel-cloud-${i}`}
+          style={{ '--cloud-index': i } as CSSProperties}
+        />
+      ))}
+      {theme.skyActors === 'birds' ? (
+        <div className="pixel-birds">
+          {birds.map(i => (
+            <div key={i} className={`pixel-bird pixel-bird-${i}`}>
+              <i className="wing-left" />
+              <i className="body" />
+              <i className="wing-right" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="pixel-sky-flakes">
+          {skyFlakes.map(i => (
+            <span key={i} className={`pixel-sky-flake pixel-sky-flake-${i}`} />
+          ))}
+        </div>
+      )}
+      <div className="pixel-sky-mist" />
+    </div>
+  )
 }

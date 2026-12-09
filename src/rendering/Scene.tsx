@@ -1,17 +1,26 @@
+import { Html } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
+import { NeutralToneMapping } from 'three'
 import type { DirectionalLight, Group, HemisphereLight } from 'three'
+import { ASSET_EDUCATION } from '../data/assetEducation'
+import { landmarks } from '../data/mock'
 import type { LandmarkId, WorldPoint } from '../types/world'
 import type { SandboxRenderState } from '../types/worldEffects'
 import { Camera, initialCameraPosition } from './Camera'
 import type { CameraCommand, CameraFrame } from './Camera'
 import { FloatingCallouts, SITE_ANCHORS } from './FloatingCallouts'
+import { PedestalIconBaker } from './PedestalIcons'
+import { SeasonalEffects } from './SeasonalEffects'
+import { sampleDaylight } from './daylight'
+import { SEASONS } from './seasons'
+import type { SeasonId } from './seasons'
 import { Box } from './voxels/blocks'
 import { Oak, Player, SportsCar } from './voxels/Figures'
+import { AssetPlaceholder } from './voxels/Placeholders'
 import { Bank, Cottage } from './voxels/Structures'
 import { Terrain } from './voxels/Terrain'
-import { sampleDaylight } from './daylight'
 
 type SceneProps = {
   outfit: string
@@ -20,26 +29,57 @@ type SceneProps = {
   command: CameraCommand | null
   frame?: CameraFrame
   still: boolean
+  arrivalSwoop?: boolean
   transitionStartedAt: number | null
+  season?: SeasonId
   sandbox?: SandboxRenderState
+  canvasHoverPrompt?: LandmarkId | null
   onHover: (id: LandmarkId | null) => void
+  onPromptPointerEnter?: () => void
+  onPromptPointerLeave?: () => void
   onSelect: (id: LandmarkId) => void
+  onLearnMore: (id: LandmarkId) => void
+  onPedestalSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
+  onDragStart?: () => void
 }
 
 const noRaycast = () => {}
 
-function Site({ id, at, bounds, marker, active, focused, owned, paidOff, still, onHover, onSelect, children }: {
+function Site({
+  id,
+  at,
+  bounds,
+  marker,
+  active,
+  focused,
+  unlocked,
+  showHoverPrompt,
+  owned,
+  paidOff,
+  still,
+  onHover,
+  onPromptPointerEnter,
+  onPromptPointerLeave,
+  onSelect,
+  onLearnMore,
+  children,
+}: {
   id: LandmarkId
   at: WorldPoint
   bounds: WorldPoint
   marker: number
   active: boolean
   focused: boolean
+  unlocked: boolean
+  showHoverPrompt: boolean
   owned?: boolean
   paidOff?: boolean
   still: boolean
   onHover: SceneProps['onHover']
+  onPromptPointerEnter?: SceneProps['onPromptPointerEnter']
+  onPromptPointerLeave?: SceneProps['onPromptPointerLeave']
   onSelect: SceneProps['onSelect']
+  onLearnMore: SceneProps['onLearnMore']
   children: ReactNode
 }) {
   const indicator = useRef<Group>(null)
@@ -61,25 +101,123 @@ function Site({ id, at, bounds, marker, active, focused, owned, paidOff, still, 
         <group ref={indicator} position={[0, marker, 0]}>
           <mesh raycast={noRaycast} rotation={[0, Math.PI / 4, 0]} scale={active ? 1.4 : 1}>
             <octahedronGeometry args={[0.18]} />
-            <meshStandardMaterial color={active || paidOff ? '#fff1b5' : '#ffce56'} emissive={active || owned ? '#a08034' : '#935321'} emissiveIntensity={owned ? 0.7 : 0.5} />
+            <meshStandardMaterial
+              color={
+                !unlocked
+                  ? (active ? '#b8d4ff' : '#8fa3bf')
+                  : (active || paidOff ? '#fff1b5' : '#ffce56')
+              }
+              emissive={
+                !unlocked
+                  ? (active ? '#4f6d9e' : '#2d3f5e')
+                  : (active || owned ? '#a08034' : '#935321')
+              }
+              emissiveIntensity={!unlocked ? (active ? 0.55 : 0.32) : (owned ? 0.7 : 0.5)}
+            />
           </mesh>
         </group>
       )}
+      {showHoverPrompt && (
+        <Html position={[0, marker + 0.55, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'auto' }}>
+          <div
+            data-testid="placeholder-hover-card"
+            className="hover-preview-card"
+            onPointerEnter={event => {
+              event.stopPropagation()
+              onPromptPointerEnter?.()
+            }}
+            onPointerLeave={event => {
+              event.stopPropagation()
+              onPromptPointerLeave?.()
+            }}
+            onPointerMove={event => event.stopPropagation()}
+            onPointerOver={event => event.stopPropagation()}
+            onPointerDown={event => event.stopPropagation()}
+          >
+            <div className="hover-preview-head">
+              <strong>{landmarks[id].name}</strong>
+              <span className="hover-preview-badge">Locked</span>
+            </div>
+            <p className="hover-preview-summary">{ASSET_EDUCATION[id].hoverSummary}</p>
+            <button
+              type="button"
+              className="text-button hover-preview-cta"
+              aria-label={`Learn more about ${landmarks[id].name}`}
+              onPointerDown={event => event.stopPropagation()}
+              onClick={event => {
+                event.stopPropagation()
+                onLearnMore(id)
+              }}
+            >
+              Learn More
+            </button>
+          </div>
+        </Html>
+      )}
       {(active || owned || focused) && <mesh position={[0, 0.026, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRaycast}>
         <ringGeometry args={[Math.min(bounds[0], bounds[2]) * 0.58, Math.min(bounds[0], bounds[2]) * 0.58 + 0.05, 32]} />
-        <meshBasicMaterial color={active || focused ? '#ffe29d' : paidOff ? '#f2c14e' : '#7ac892'} transparent opacity={active || focused ? 0.8 : 0.55} depthWrite={false} />
+        <meshBasicMaterial
+          color={
+            active || focused
+              ? (unlocked ? '#ffe29d' : '#b8d4ff')
+              : paidOff
+                ? '#f2c14e'
+                : '#7ac892'
+          }
+          transparent
+          opacity={active || focused ? 0.8 : 0.55}
+          depthWrite={false}
+        />
       </mesh>}
     </group>
   )
 }
 
-const clouds: WorldPoint[] = [[-7.9, 0.35, -1.6], [0.70, 0.80, -7.45], [7.1, -0.9, 5.0]]
+const cloudSeeds: { at: WorldPoint; speed: number }[] = [
+  { at: [-7.9, 0.35, -1.6], speed: 0.14 },
+  { at: [0.70, 0.80, -7.45], speed: 0.10 },
+  { at: [7.1, -0.9, 5.0], speed: 0.16 },
+]
 
-function Daylight({ transitionStartedAt, still }: Pick<SceneProps, 'transitionStartedAt' | 'still'>) {
+function DriftingClouds({ season, still }: { season: SeasonId; still: boolean }) {
+  const cloudRefs = useRef<(Group | null)[]>([])
+  const cloudTop = SEASONS[season].sky.cloudTop
+  const cloudBottom = SEASONS[season].sky.cloudBottom
+
+  useFrame(({ clock }) => {
+    if (still) return
+    const t = clock.elapsedTime
+    cloudSeeds.forEach((seed, i) => {
+      const group = cloudRefs.current[i]
+      if (!group) return
+      const span = 21
+      const shifted = ((seed.at[0] + 10.5 + t * seed.speed) % span + span) % span - 10.5
+      group.position.x = shifted
+      group.position.y = seed.at[1] + Math.sin(t * 0.55 + i * 1.7) * 0.08
+    })
+  })
+
+  return (
+    <>
+      {cloudSeeds.map((seed, i) => (
+        <group
+          key={i}
+          ref={el => { cloudRefs.current[i] = el }}
+          position={seed.at}
+        >
+          <Box at={[0, 0, 0]} size={[1.75, 0.18, 0.59]} color={cloudBottom} />
+          <Box at={[-0.16, 0.11, -0.11]} size={[0.99, 0.20, 0.66]} color={cloudTop} />
+        </group>
+      ))}
+    </>
+  )
+}
+
+function Daylight({ transitionStartedAt, still, season }: { transitionStartedAt: number | null; still: boolean; season: SeasonId }) {
   const ambient = useRef<HemisphereLight>(null)
   const sun = useRef<DirectionalLight>(null)
   useFrame(() => {
-    const light = sampleDaylight(transitionStartedAt, still, performance.now())
+    const light = sampleDaylight(transitionStartedAt, still, performance.now(), season)
     if (ambient.current) {
       ambient.current.intensity = light.ambient
       ambient.current.color.set(light.top)
@@ -91,38 +229,98 @@ function Daylight({ transitionStartedAt, still }: Pick<SceneProps, 'transitionSt
     }
   })
   return <>
-    <hemisphereLight ref={ambient} args={['#b9ddff', '#86a6bc', 2.1]} />
-    <directionalLight ref={sun} color="#fff1d6" intensity={2.7} position={[-4, 11, 7]} castShadow
-      shadow-mapSize={[1024, 1024]} shadow-camera-left={-10} shadow-camera-right={10}
-      shadow-camera-top={10} shadow-camera-bottom={-10} shadow-normalBias={0.035} />
+    <hemisphereLight ref={ambient} args={['#cce7ff', '#a8c6d6', 2.4]} />
+    <directionalLight
+      ref={sun}
+      color="#fff6e0"
+      intensity={2.6}
+      position={[6, 15, 11]}
+      castShadow
+      shadow-mapSize={[2048, 2048]}
+      shadow-camera-left={-10.5}
+      shadow-camera-right={10.5}
+      shadow-camera-top={10.5}
+      shadow-camera-bottom={-10.5}
+      shadow-bias={-0.0004}
+      shadow-normalBias={0.025}
+      shadow-radius={2.5}
+    />
+    <directionalLight
+      color={season === 'autumn' ? '#ffe8cf' : '#e6f3ff'}
+      intensity={0.95}
+      position={[-9, 8, 6]}
+    />
   </>
 }
 
-export default function Scene({ outfit, active, focused, command, frame, still, transitionStartedAt, sandbox, onHover, onSelect }: SceneProps) {
-  const sites = [
-    { id: 'house', ...SITE_ANCHORS.house, node: <Cottage /> },
-    { id: 'car', ...SITE_ANCHORS.car, node: <SportsCar /> },
-    { id: 'bank', ...SITE_ANCHORS.bank, node: <Bank /> },
-    { id: 'tree', ...SITE_ANCHORS.tree, node: <Oak still={still} /> },
-    { id: 'player', ...SITE_ANCHORS.player, node: <Player outfit={outfit} still={still} /> },
-  ] satisfies { id: LandmarkId; at: WorldPoint; bounds: WorldPoint; marker: number; node: ReactNode }[]
+export default function Scene({
+  outfit,
+  active,
+  focused,
+  command,
+  frame,
+  still,
+  arrivalSwoop,
+  transitionStartedAt,
+  season = 'summer',
+  sandbox,
+  canvasHoverPrompt,
+  onHover,
+  onPromptPointerEnter,
+  onPromptPointerLeave,
+  onSelect,
+  onLearnMore,
+  onPedestalSnapshots,
+  onDragStart,
+}: SceneProps) {
+  const isUnlocked = (id: LandmarkId): boolean =>
+    id === 'player' || !sandbox?.active || sandbox.unlockedAssets[id]
 
-  return <Canvas orthographic shadows dpr={[1, 1.5]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
-    gl={{ alpha: true, antialias: true }} frameloop={still ? 'demand' : 'always'}
+  const renderLandmarkNode = (id: LandmarkId, bounds: WorldPoint, unlocked: boolean): ReactNode => {
+    if (id === 'player') return <Player outfit={outfit} still={still} />
+    if (!unlocked) return <AssetPlaceholder id={id} hovered={active === id} bounds={bounds} />
+    if (id === 'house') return <Cottage season={season} />
+    if (id === 'car') return <SportsCar />
+    if (id === 'bank') return <Bank season={season} />
+    return <Oak still={still} season={season} />
+  }
+
+  const sites = (['house', 'car', 'bank', 'tree', 'player'] as const).map(id => {
+    const anchor = SITE_ANCHORS[id]
+    const unlocked = isUnlocked(id)
+    return {
+      id,
+      ...anchor,
+      unlocked,
+      showHoverPrompt: !still && canvasHoverPrompt === id && id !== 'player' && !unlocked,
+      node: renderLandmarkNode(id, anchor.bounds, unlocked),
+    }
+  })
+
+  return <Canvas orthographic shadows dpr={[1, 2]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
+    gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
-    <Daylight transitionStartedAt={transitionStartedAt} still={still} />
-    <Terrain />
-    {clouds.map((at, i) => <group key={i} position={at}>
-      <Box at={[0, 0, 0]} size={[1.75, 0.18, 0.59]} color="#c2e1f5" />
-      <Box at={[-0.16, 0.11, -0.11]} size={[0.99, 0.20, 0.66]} color="#ffffff" />
-    </group>)}
-    {sites.map(({ id, at, bounds, marker, node }) =>
+    <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} />
+    <Terrain season={season} />
+    <DriftingClouds season={season} still={still} />
+    <SeasonalEffects season={season} still={still} />
+    {sites.map(({ id, at, bounds, marker, unlocked, showHoverPrompt, node }) =>
       <Site key={id} id={id} at={at} bounds={bounds} marker={marker} active={active === id}
         focused={focused === id}
+        unlocked={unlocked}
+        showHoverPrompt={showHoverPrompt}
         owned={id === 'car' && Boolean(sandbox?.carOwned)}
         paidOff={id === 'car' && Boolean(sandbox?.carPaidOff)}
-        onHover={onHover} onSelect={onSelect} still={still}>{node}</Site>)}
+        onHover={onHover}
+        onPromptPointerEnter={onPromptPointerEnter}
+        onPromptPointerLeave={onPromptPointerLeave}
+        onSelect={onSelect}
+        onLearnMore={onLearnMore}
+        still={still}>{node}</Site>)}
     <FloatingCallouts effects={sandbox?.effects ?? []} still={still} />
-    <Camera focus={focused} command={command} frame={frame} still={still} />
+    {onPedestalSnapshots && (
+      <PedestalIconBaker season={season} outfit={outfit} onSnapshots={onPedestalSnapshots} />
+    )}
+    <Camera focus={focused} command={command} frame={frame} still={still} arrivalSwoop={arrivalSwoop} onDragStart={onDragStart} />
   </Canvas>
 }

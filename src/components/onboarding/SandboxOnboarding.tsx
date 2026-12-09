@@ -1,0 +1,411 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { ArrowLeft, ArrowRight, Compass, Sparkles } from 'lucide-react'
+import { ONBOARDING_STEPS } from '../../game/appFlow.ts'
+import type { OnboardingStepId } from '../../game/appFlow.ts'
+import {
+  buildStudentProfile,
+  DEGREE_TRACK_ORDER,
+  DEGREE_TRACKS,
+  GRADE_YEAR_ORDER,
+  GRADE_YEARS,
+  HOUSING_STYLE_ORDER,
+  HOUSING_STYLES,
+  SCHOOL_TYPE_ORDER,
+  SCHOOL_TYPES,
+} from '../../game/collegeTimeline.ts'
+import type { DegreeTrack, GradeYear, HousingStyle, SchoolType, StudentContext } from '../../game/collegeTimeline.ts'
+import { startSandbox, summarizeSandbox } from '../../game/sandbox.ts'
+import type { SandboxProfile } from '../../game/sandbox.ts'
+import { signedMoney } from '../../game/sandboxEffects.ts'
+import { sandboxPresets } from '../../game/sandboxPresets.ts'
+import { sandboxDollars } from '../../lib/finance.ts'
+import type { SeasonId } from '../../rendering/seasons.ts'
+import { PixelSky } from '../world/PixelSky.tsx'
+import { StudentIdCard } from './StudentIdCard.tsx'
+import './onboarding.css'
+
+type NumericProfileKey = Exclude<keyof SandboxProfile, 'student'>
+
+const profileLabels: Record<NumericProfileKey, string> = {
+  age: 'Starting age',
+  checking: 'Checking',
+  savings: 'Savings',
+  investments: 'Investments',
+  homeValue: 'Home value if owned',
+  existingDebt: 'Student / existing debt',
+  income: 'Monthly income',
+  expenses: 'Regular monthly expenses',
+}
+
+const defaultStudent: StudentContext = sandboxPresets[0].profile.student ?? {
+  gradeYear: 'freshman',
+  schoolType: 'in_state',
+  degreeTrack: 'stem',
+  housingStyle: 'dorm',
+}
+
+function isValidProfile(profile: SandboxProfile): boolean {
+  try {
+    summarizeSandbox(startSandbox(profile))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export type SandboxOnboardingProps = {
+  season: SeasonId
+  outfit: string
+  initialProfile?: SandboxProfile
+  backLabel?: string
+  onBack: () => void
+  onComplete: (profile: SandboxProfile) => void
+}
+
+export function SandboxOnboarding({
+  season,
+  outfit,
+  initialProfile,
+  backLabel = 'Main Menu',
+  onBack,
+  onComplete,
+}: SandboxOnboardingProps) {
+  const [step, setStep] = useState<OnboardingStepId>('path')
+  const [selectedPresetId, setSelectedPresetId] = useState<string>(
+    initialProfile ? 'custom' : sandboxPresets[0].id,
+  )
+  const [student, setStudent] = useState<StudentContext>(
+    initialProfile?.student ? { ...initialProfile.student } : { ...defaultStudent },
+  )
+  const [profile, setProfile] = useState<SandboxProfile>(
+    initialProfile ? { ...initialProfile } : { ...sandboxPresets[0].profile },
+  )
+  const [error, setError] = useState('')
+
+  function pickPreset(id: string, nextProfile: SandboxProfile) {
+    setSelectedPresetId(id)
+    if (nextProfile.student) setStudent({ ...nextProfile.student })
+    setProfile({ ...nextProfile })
+    setError('')
+  }
+
+  function updateStudent(patch: Partial<StudentContext>) {
+    const nextStudent = { ...student, ...patch }
+    setStudent(nextStudent)
+    setSelectedPresetId('custom')
+    setProfile(buildStudentProfile(nextStudent))
+    setError('')
+  }
+
+  function updateField(key: NumericProfileKey, raw: string) {
+    const value = raw === '' ? 0 : Number(raw)
+    setSelectedPresetId('custom')
+    setProfile(current => ({ ...current, [key]: value, student }))
+    setError('')
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const normalized: SandboxProfile = {
+      ...profile,
+      student: { ...student, schoolName: student.schoolName?.trim() || undefined },
+    }
+    if (!isValidProfile(normalized)) {
+      setError('Enter a whole starting age and non-negative monetary amounts.')
+      return
+    }
+    onComplete(normalized)
+  }
+
+  const cashTotal = Math.max(0, profile.checking) + Math.max(0, profile.savings)
+  const monthlyFlow = profile.income - profile.expenses
+
+  return (
+    <main className="onboarding-screen" data-screen="onboarding" aria-label="Sandbox onboarding setup">
+      <div className="onboarding-backdrop" aria-hidden="true">
+        <PixelSky transitionStartedAt={null} still={false} season={season} />
+      </div>
+
+      <header className="onboarding-topbar">
+        <button type="button" className="onboarding-back-btn" onClick={onBack}>
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>{backLabel}</span>
+        </button>
+
+        <nav className="onboarding-stepper" aria-label="Onboarding steps">
+          {ONBOARDING_STEPS.map(item => (
+            <button
+              key={item.id}
+              type="button"
+              className="onboarding-step-pill"
+              aria-current={step === item.id ? 'step' : undefined}
+              onClick={() => {
+                setError('')
+                setStep(item.id)
+              }}
+            >
+              <span className="step-num">{item.number}.</span>
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <div className="onboarding-content">
+        <StudentIdCard student={student} profile={profile} outfit={outfit} />
+
+        <section className="onboarding-board" aria-label="Student profile setup">
+          {step === 'path' && (
+            <div className="onboarding-step-panel">
+              <div className="onboarding-panel-head">
+                <h2>Pick your starting path</h2>
+                <p>Start with an archetype or customize your exact campus life next. Watch your Student ID update live.</p>
+              </div>
+
+              <div className="onboarding-preset-list" role="group" aria-label="Starter paths">
+                {sandboxPresets.map(preset => {
+                  const active = selectedPresetId === preset.id
+                  const cash = preset.profile.checking + preset.profile.savings
+                  const flow = preset.profile.income - preset.profile.expenses
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className="onboarding-preset-btn"
+                      aria-pressed={active}
+                      onClick={() => pickPreset(preset.id, preset.profile)}
+                    >
+                      <div className="onboarding-preset-top">
+                        <strong>{preset.name}</strong>
+                        <span className="onboarding-preset-age">Age {preset.profile.age}</span>
+                      </div>
+                      <p>{preset.tagline}</p>
+                      <div className="onboarding-preset-chips">
+                        <span>Cash {sandboxDollars(cash)}</span>
+                        <span>Debt {sandboxDollars(preset.profile.existingDebt)}</span>
+                        <span className={flow >= 0 ? 'tone-green' : 'tone-clay'}>
+                          {signedMoney(flow)}/mo
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="onboarding-actions">
+                <button
+                  type="button"
+                  className="onboarding-primary-btn"
+                  onClick={() => setStep('campus')}
+                >
+                  <span>Customize Campus</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="onboarding-secondary-btn"
+                  onClick={() => setStep('launch')}
+                >
+                  <span>Skip to Launch</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 'campus' && (
+            <div className="onboarding-step-panel">
+              <div className="onboarding-panel-head">
+                <h2>Build your campus profile</h2>
+                <p>Every choice calibrates your student budget, loan load, and post-graduation outlook.</p>
+              </div>
+
+              <div className="onboarding-pill-sections">
+                <div className="onboarding-field-group">
+                  <span className="onboarding-field-label">Grade year</span>
+                  <div className="onboarding-pill-row" role="group" aria-label="Grade year">
+                    {GRADE_YEAR_ORDER.map(grade => (
+                      <button
+                        key={grade}
+                        type="button"
+                        className="onboarding-choice-pill"
+                        aria-pressed={student.gradeYear === grade}
+                        onClick={() => updateStudent({ gradeYear: grade as GradeYear })}
+                      >
+                        {GRADE_YEARS[grade].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="onboarding-field-group">
+                  <span className="onboarding-field-label">School type</span>
+                  <div className="onboarding-pill-row" role="group" aria-label="School type">
+                    {SCHOOL_TYPE_ORDER.map(type => (
+                      <button
+                        key={type}
+                        type="button"
+                        className="onboarding-choice-pill"
+                        aria-pressed={student.schoolType === type}
+                        onClick={() => updateStudent({ schoolType: type as SchoolType })}
+                      >
+                        {SCHOOL_TYPES[type].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="onboarding-field-group">
+                  <span className="onboarding-field-label">Degree / major</span>
+                  <div className="onboarding-pill-row" role="group" aria-label="Degree or major">
+                    {DEGREE_TRACK_ORDER.map(track => (
+                      <button
+                        key={track}
+                        type="button"
+                        className="onboarding-choice-pill"
+                        aria-pressed={student.degreeTrack === track}
+                        onClick={() => updateStudent({ degreeTrack: track as DegreeTrack })}
+                      >
+                        {DEGREE_TRACKS[track].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="onboarding-field-group">
+                  <span className="onboarding-field-label">Housing</span>
+                  <div className="onboarding-pill-row" role="group" aria-label="Housing">
+                    {HOUSING_STYLE_ORDER.map(style => (
+                      <button
+                        key={style}
+                        type="button"
+                        className="onboarding-choice-pill"
+                        aria-pressed={student.housingStyle === style}
+                        onClick={() => updateStudent({ housingStyle: style as HousingStyle })}
+                      >
+                        {HOUSING_STYLES[style].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="onboarding-text-field">
+                  <span className="onboarding-field-label">School name (optional)</span>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    placeholder="e.g. Fernwood State"
+                    value={student.schoolName ?? ''}
+                    onChange={event =>
+                      setStudent(current => ({ ...current, schoolName: event.target.value }))
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="onboarding-actions">
+                <button
+                  type="button"
+                  className="onboarding-secondary-btn"
+                  onClick={() => setStep('path')}
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                  <span>Back</span>
+                </button>
+                <button
+                  type="button"
+                  className="onboarding-primary-btn"
+                  onClick={() => setStep('launch')}
+                >
+                  <span>Review &amp; Launch</span>
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step === 'launch' && (
+            <form className="onboarding-step-panel" onSubmit={handleSubmit}>
+              <div className="onboarding-panel-head">
+                <h2>Ready to land on Fernwood Island</h2>
+                <p>Review your starting finances below, or tweak individual figures before arrival.</p>
+              </div>
+
+              <div className="onboarding-review-grid">
+                <div className="onboarding-review-tile">
+                  <span>Starting cash</span>
+                  <strong>{sandboxDollars(cashTotal)}</strong>
+                  <small>
+                    Checking {sandboxDollars(profile.checking)} · Savings {sandboxDollars(profile.savings)}
+                  </small>
+                </div>
+                <div className="onboarding-review-tile">
+                  <span>Starter investments</span>
+                  <strong>{sandboxDollars(profile.investments)}</strong>
+                  <small>Growth Oak Roth seed</small>
+                </div>
+                <div className="onboarding-review-tile">
+                  <span>Student debt</span>
+                  <strong>{sandboxDollars(profile.existingDebt)}</strong>
+                  <small>{SCHOOL_TYPES[student.schoolType].label}</small>
+                </div>
+                <div className="onboarding-review-tile">
+                  <span>Monthly cash flow</span>
+                  <strong className={monthlyFlow >= 0 ? 'tone-green' : 'tone-clay'}>
+                    {signedMoney(monthlyFlow)}/mo
+                  </strong>
+                  <small>
+                    +{sandboxDollars(profile.income)} in · -{sandboxDollars(profile.expenses)} out
+                  </small>
+                </div>
+              </div>
+
+              <details className="onboarding-customizer">
+                <summary>Fine-tune exact budget numbers</summary>
+                <div className="sandbox-fields">
+                  {(Object.keys(profileLabels) as NumericProfileKey[]).map(key => (
+                    <label className="sandbox-field" key={key}>
+                      <span>{profileLabels[key]}</span>
+                      <input
+                        required
+                        name={key}
+                        type="number"
+                        min="0"
+                        max={key === 'age' ? 120 : 1_000_000_000}
+                        step={key === 'age' ? 1 : 0.01}
+                        value={Number.isFinite(profile[key]) ? profile[key] : 0}
+                        onChange={event => updateField(key, event.target.value)}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </details>
+
+              {error && (
+                <p className="sandbox-alert" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <div className="onboarding-actions">
+                <button
+                  type="button"
+                  className="onboarding-secondary-btn"
+                  onClick={() => setStep('campus')}
+                >
+                  <ArrowLeft size={15} aria-hidden="true" />
+                  <span>Back</span>
+                </button>
+                <button type="submit" className="onboarding-primary-btn is-launch">
+                  <Sparkles size={16} aria-hidden="true" />
+                  <span>Land on Fernwood Island</span>
+                  <Compass size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
+    </main>
+  )
+}

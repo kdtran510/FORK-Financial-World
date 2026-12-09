@@ -1,4 +1,4 @@
-import { BookOpen, Compass, FlaskConical, Store, UserRound } from 'lucide-react'
+import { BookOpen, Compass, FlaskConical, Store } from 'lucide-react'
 import { player } from '../../data/mock'
 import { Progress } from '../ui/display'
 
@@ -36,13 +36,18 @@ export function Shell({ active = 'World', onNavigate, onProfile }: {
           ))}
         </nav>
         <div className="player-menu flex items-center">
-          <div className="xp-block">
-            <div className="flex items-center justify-between gap-3">
-              <strong>LVL {player.level}</strong><span>{player.earned}/{player.xpPerLevel} XP</span>
-            </div>
+          <button
+            type="button"
+            className="level-pill"
+            aria-label="Open player profile"
+            onClick={event => onProfile(event.currentTarget)}
+          >
+            <strong>LVL {player.level}</strong>
+          </button>
+          <div className="xp-pill">
+            <span className="xp-readout">{player.earned}/{player.xpPerLevel} XP</span>
             <Progress value={player.earned / player.xpPerLevel * 100} label="XP to next level" tone="gold" />
           </div>
-          <button className="profile-button" aria-label="Open player profile" onClick={event => onProfile(event.currentTarget)}><UserRound size={19} /></button>
         </div>
       </div>
     </header>

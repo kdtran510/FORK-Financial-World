@@ -1,20 +1,25 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, CarFront, House, Landmark, LocateFixed, Minus, Plus, Sprout, UserRound } from 'lucide-react'
+import { Component, Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import type { FocusEvent, ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, LocateFixed, Lock, Minus, Plus } from 'lucide-react'
+import { ASSET_EDUCATION } from '../../data/assetEducation'
 import { landmarks } from '../../data/mock'
 import type { LandmarkId } from '../../types/world'
 import type { SandboxRenderState } from '../../types/worldEffects'
 import type { CameraAction, CameraCommand, CameraFrame } from '../../rendering/Camera'
+import type { SeasonId } from '../../rendering/seasons'
+import { PixelPedestalIcon } from './PixelPedestalIcons'
 import { PixelSky } from './PixelSky'
 
 const Scene = lazy(() => import('../../rendering/Scene'))
 
+const HOVER_DISMISS_MS = 250
+
 const items = [
-  { id: 'house', label: 'House', icon: House },
-  { id: 'car', label: 'Car', icon: CarFront },
-  { id: 'bank', label: 'Bank', icon: Landmark },
-  { id: 'tree', label: 'Investments', icon: Sprout },
-  { id: 'player', label: 'Player', icon: UserRound },
+  { id: 'house', label: 'House' },
+  { id: 'car', label: 'Car' },
+  { id: 'bank', label: 'Bank' },
+  { id: 'tree', label: 'Investments' },
+  { id: 'player', label: 'Player' },
 ] as const
 
 const cameraButtons = [
@@ -24,6 +29,9 @@ const cameraButtons = [
   { action: 'out', label: 'Zoom out', icon: Minus },
   { action: 'reset', label: 'Reset camera', icon: LocateFixed },
 ] as const
+
+type HoverSource = 'canvas' | 'dock' | 'focus'
+type HoverState = { id: LandmarkId; source: HoverSource } | null
 
 class SceneBoundary extends Component<{ children: ReactNode; onError: () => void }, { unavailable: boolean }> {
   state = { unavailable: false }
@@ -52,22 +60,81 @@ function useReducedMotion() {
   return reduced
 }
 
-export function World({ outfit, selected, transitionStartedAt, sandbox, onSelect }: {
+export function World({
+  outfit,
+  selected,
+  transitionStartedAt,
+  season = 'summer',
+  arrivalSwoop = false,
+  sandbox,
+  onWebglUnavailable,
+  onSelect,
+  onLearnMore,
+}: {
   outfit: string
   selected: LandmarkId | null
   transitionStartedAt: number | null
+  season?: SeasonId
+  arrivalSwoop?: boolean
   sandbox?: SandboxRenderState
+  onWebglUnavailable?: () => void
   onSelect: (id: LandmarkId, trigger: HTMLElement) => void
+  onLearnMore: (id: LandmarkId, trigger?: HTMLElement) => void
 }) {
-  const [hovered, setHovered] = useState<LandmarkId | null>(null)
-  const [focused, setFocused] = useState<LandmarkId | null>(null)
+  const [hoverState, setHoverState] = useState<HoverState>(null)
   const [command, setCommand] = useState<CameraCommand | null>(null)
   const [frame, setFrame] = useState<CameraFrame>()
+  const [pedestalSnapshots, setPedestalSnapshots] = useState<Partial<Record<LandmarkId, string>>>({})
   const [unavailable, setUnavailable] = useState(() => !window.WebGL2RenderingContext)
   const canvasFrame = useRef<HTMLDivElement>(null)
+  const dockRef = useRef<HTMLDivElement>(null)
+  const hoverTimeoutRef = useRef<number | null>(null)
+  const promptHoveredRef = useRef(false)
   const buttons = useRef<Partial<Record<LandmarkId, HTMLButtonElement | null>>>({})
   const still = useReducedMotion()
-  const hint = hovered || focused
+  const webglOk = !unavailable
+  const canvasPromptEnabled = webglOk && !still
+  const hint = hoverState?.id ?? null
+
+  const clearHoverTimeout = useCallback(() => {
+    if (hoverTimeoutRef.current !== null) {
+      window.clearTimeout(hoverTimeoutRef.current)
+      hoverTimeoutRef.current = null
+    }
+  }, [])
+
+  const clearHoverNow = useCallback(() => {
+    promptHoveredRef.current = false
+    clearHoverTimeout()
+    setHoverState(null)
+  }, [clearHoverTimeout])
+
+  const activateHover = useCallback((id: LandmarkId, source: HoverSource) => {
+    promptHoveredRef.current = false
+    clearHoverTimeout()
+    setHoverState({ id, source })
+  }, [clearHoverTimeout])
+
+  const scheduleDismiss = useCallback((from: 'canvas' | 'dock') => {
+    if (from === 'canvas' && promptHoveredRef.current) return
+    clearHoverTimeout()
+    hoverTimeoutRef.current = window.setTimeout(() => {
+      hoverTimeoutRef.current = null
+      setHoverState(current => {
+        if (!current) return null
+        if (from === 'canvas') return current.source === 'canvas' ? null : current
+        return current.source === 'dock' || (current.source === 'canvas' && !canvasPromptEnabled) ? null : current
+      })
+    }, HOVER_DISMISS_MS)
+  }, [canvasPromptEnabled, clearHoverTimeout])
+
+  useEffect(() => {
+    return () => clearHoverTimeout()
+  }, [clearHoverTimeout])
+
+  useEffect(() => {
+    if (unavailable) onWebglUnavailable?.()
+  }, [unavailable, onWebglUnavailable])
 
   useEffect(() => {
     const element = canvasFrame.current
@@ -80,47 +147,197 @@ export function World({ outfit, selected, transitionStartedAt, sandbox, onSelect
     return () => observer.disconnect()
   }, [])
 
+  const handleCanvasHover = useCallback((id: LandmarkId | null) => {
+    if (id) {
+      activateHover(id, 'canvas')
+    } else {
+      scheduleDismiss('canvas')
+    }
+  }, [activateHover, scheduleDismiss])
+
+  const handlePromptPointerEnter = useCallback(() => {
+    promptHoveredRef.current = true
+    clearHoverTimeout()
+  }, [clearHoverTimeout])
+
+  const handlePromptPointerLeave = useCallback(() => {
+    promptHoveredRef.current = false
+    scheduleDismiss('canvas')
+  }, [scheduleDismiss])
+
+  const handleDockBlur = useCallback((event: FocusEvent<HTMLElement>) => {
+    if (!dockRef.current?.contains(event.relatedTarget as Node | null)) {
+      setHoverState(current => (current?.source === 'focus' ? null : current))
+    }
+  }, [])
+
   function selectFromCanvas(id: LandmarkId) {
+    clearHoverNow()
     const trigger = buttons.current[id]
     if (trigger) onSelect(id, trigger)
   }
 
+  function handleSceneLearnMore(id: LandmarkId) {
+    clearHoverNow()
+    onLearnMore(id, buttons.current[id] ?? undefined)
+  }
+
   function moveCamera(action: CameraAction) {
-    setHovered(null)
+    clearHoverNow()
     setCommand({ action })
+  }
+
+  const showDockHoverCard = Boolean(hoverState && (hoverState.source !== 'canvas' || !canvasPromptEnabled))
+  const hoverId = hoverState?.id ?? null
+  const isHoverLocked = Boolean(
+    hoverId && hoverId !== 'player' && sandbox?.active && !sandbox.unlockedAssets[hoverId],
+  )
+
+  function renderDockHoverCard() {
+    if (!showDockHoverCard || !hoverId) return null
+    if (isHoverLocked) {
+      return (
+        <div
+          className="hover-card hover-preview-card is-locked"
+          data-testid="placeholder-hover-card"
+          role="region"
+          aria-label={`${landmarks[hoverId].name} preview`}
+          onMouseEnter={clearHoverTimeout}
+          onMouseLeave={() => scheduleDismiss('dock')}
+          onBlur={handleDockBlur}
+        >
+          <div className="hover-preview-head">
+            <strong>{landmarks[hoverId].name}</strong>
+            <span className="hover-preview-badge">Locked</span>
+          </div>
+          <p className="hover-preview-summary">{ASSET_EDUCATION[hoverId].hoverSummary}</p>
+          <button
+            type="button"
+            className="text-button hover-preview-cta"
+            aria-label={`Learn more about ${landmarks[hoverId].name}`}
+            onClick={() => {
+              clearHoverNow()
+              onLearnMore(hoverId, buttons.current[hoverId] ?? undefined)
+            }}
+          >
+            Learn More
+          </button>
+        </div>
+      )
+    }
+    return (
+      <div
+        className="hover-card"
+        role="tooltip"
+        onMouseEnter={clearHoverTimeout}
+        onMouseLeave={() => scheduleDismiss('dock')}
+      >
+        <strong>{landmarks[hoverId].name}</strong>
+        <span>{landmarks[hoverId].category}</span>
+      </div>
+    )
   }
 
   return (
     <section className={'world-stage daylight-world' + (selected ? ' is-inspecting' : '')} aria-label="Island explorer">
-      <PixelSky transitionStartedAt={transitionStartedAt} still={still} />
+      <PixelSky transitionStartedAt={transitionStartedAt} still={still} season={season} />
       <div className="scene-fit" ref={canvasFrame} aria-hidden="true" />
-      <div className={'scene-canvas' + (hovered ? ' is-hovering' : '')} onPointerLeave={() => setHovered(null)}>
+      <div
+        className={'scene-canvas' + (hoverState?.source === 'canvas' ? ' is-hovering' : '')}
+        onPointerLeave={() => scheduleDismiss('canvas')}
+      >
         {unavailable ? <p className="scene-message">3D is unavailable. You can still open the landmark details.</p> :
           <SceneBoundary onError={() => setUnavailable(true)}>
             <Suspense fallback={<p className="scene-message" role="status">Loading island…</p>}>
-              <Scene outfit={outfit} active={hint || selected} focused={selected} command={command} frame={frame} still={still} transitionStartedAt={transitionStartedAt}
-                sandbox={sandbox} onHover={setHovered} onSelect={selectFromCanvas} />
+              <Scene
+                outfit={outfit}
+                active={hint || selected}
+                focused={selected}
+                command={command}
+                frame={frame}
+                still={still}
+                arrivalSwoop={arrivalSwoop}
+                transitionStartedAt={transitionStartedAt}
+                season={season}
+                sandbox={sandbox}
+                onPedestalSnapshots={setPedestalSnapshots}
+                canvasHoverPrompt={hoverState?.source === 'canvas' && canvasPromptEnabled ? hoverState.id : null}
+                onHover={handleCanvasHover}
+                onPromptPointerEnter={handlePromptPointerEnter}
+                onPromptPointerLeave={handlePromptPointerLeave}
+                onSelect={selectFromCanvas}
+                onLearnMore={handleSceneLearnMore}
+                onDragStart={clearHoverNow}
+              />
             </Suspense>
           </SceneBoundary>}
       </div>
-      <div className="world-dock">
-        {hint && <div className="hover-card" role="tooltip">
-          <strong>{landmarks[hint].name}</strong><span>{landmarks[hint].category}</span>
-        </div>}
+      <div className="world-dock" ref={dockRef}>
         <nav className="landmark-menu" aria-label="Island landmarks">
-          {items.map(({ id, label, icon: Icon }) => <button key={id} title={landmarks[id].name} data-landmark={id}
-            aria-pressed={selected === id}
-            ref={button => { buttons.current[id] = button }}
-            onFocus={() => setFocused(id)} onBlur={() => setFocused(null)}
-            onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)}
-            onClick={event => onSelect(id, event.currentTarget)}>
-            <Icon size={18} aria-hidden="true" />{label}
-          </button>)}
+          {items.map(({ id, label }) => {
+            const locked = id !== 'player' && Boolean(sandbox?.active && !sandbox.unlockedAssets[id])
+            return (
+              <Fragment key={id}>
+                <button
+                  type="button"
+                  className="landmark-tile"
+                  title={locked ? `${landmarks[id].name} (Locked)` : landmarks[id].name}
+                  data-landmark={id}
+                  data-locked={locked ? 'true' : undefined}
+                  aria-pressed={selected === id}
+                  ref={button => { buttons.current[id] = button }}
+                  onFocus={() => activateHover(id, 'focus')}
+                  onBlur={handleDockBlur}
+                  onMouseEnter={() => activateHover(id, 'dock')}
+                  onMouseLeave={() => scheduleDismiss('dock')}
+                  onClick={event => {
+                    clearHoverNow()
+                    onSelect(id, event.currentTarget)
+                  }}
+                >
+                  <span className="landmark-pedestal" aria-hidden="true">
+                    {pedestalSnapshots[id] ? (
+                      <img
+                        className={'pedestal-img' + (locked ? ' is-locked' : '')}
+                        src={pedestalSnapshots[id]}
+                        alt=""
+                        width={92}
+                        height={84}
+                        draggable={false}
+                      />
+                    ) : (
+                      <PixelPedestalIcon id={id} season={season} locked={locked} />
+                    )}
+                  </span>
+                  <span className="landmark-plate">
+                    <span>{label}</span>
+                  </span>
+                  {locked && (
+                    <span className="landmark-lock-badge" aria-label="Locked">
+                      <Lock size={11} aria-hidden="true" />
+                    </span>
+                  )}
+                </button>
+                {hoverState?.id === id && showDockHoverCard && renderDockHoverCard()}
+              </Fragment>
+            )
+          })}
         </nav>
         <div className="camera-dock">
           <div className="camera-controls" role="group" aria-label="Camera controls">
-            {cameraButtons.map(({ action, label, icon: Icon }) => <button key={action} className="camera-button"
-              title={label} aria-label={label} onClick={() => moveCamera(action)} disabled={unavailable}><Icon size={16} /></button>)}
+            {cameraButtons.map(({ action, label, icon: Icon }) => (
+              <button
+                key={action}
+                type="button"
+                className="camera-button"
+                title={label}
+                aria-label={label}
+                onClick={() => moveCamera(action)}
+                disabled={unavailable}
+              >
+                <Icon size={16} />
+              </button>
+            ))}
           </div>
           <p className="control-hint">Drag to rotate <span>·</span> Scroll to zoom</p>
         </div>

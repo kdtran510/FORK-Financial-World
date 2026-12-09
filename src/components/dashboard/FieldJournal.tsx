@@ -1,9 +1,16 @@
-import { useState } from 'react'
-import { BookOpen, CarFront, House, Sparkles, Sprout, Wallet } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { BookOpen, Briefcase, CarFront, GraduationCap, House, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
+import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { accounts, player, summary, trailGt } from '../../data/mock'
+import { DEGREE_TRACKS, getAcademicStatus, getPostGradOffer, SCHOOL_TYPES } from '../../game/collegeTimeline'
 import { startSandbox, summarizeSandbox } from '../../game/sandbox'
 import type { SandboxMonthRecord, SandboxState } from '../../game/sandbox'
-import { sandboxDollars as money } from '../../lib/finance'
+import type { FredSource } from '../../game/useFredBenchmarks'
+import { dollars, sandboxDollars as money } from '../../lib/finance'
+import type { FredDataset } from '../../lib/fredData'
+import { predictSandboxOutlook, rankSavingsRate } from '../../lib/macroAnalytics'
+import { Progress } from '../ui/display'
+import { VoxelFanChart } from '../ui/VoxelFanChart'
 import { LearningProgress } from './Finances'
 import { JournalArt } from './JournalArt'
 import type { JournalAssetId } from './JournalArt'
@@ -29,18 +36,28 @@ function JournalAssets({ run }: { run: SandboxState | null }) {
   const car = run?.car
   const homeValue = totals?.homeValue ?? 0
   const assetDetails: Record<JournalAssetId, { title: string; tag?: string; rows: [string, number][] }> = {
-    cash: { title: 'Cash', rows: [['Checking', funds.checking], ['Savings', funds.savings]] },
+    cash: {
+      title: 'Fernwood Bank',
+      tag: run ? (run.unlockedAssets.bank ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
+      rows: [['Checking', funds.checking], ['Savings', funds.savings]],
+    },
     car: {
-      title: 'Trail GT', tag: run ? (car ? 'Owned' : 'Not owned') : 'Practice example',
+      title: 'Trail GT',
+      tag: run ? (car ? 'Owned' : run.unlockedAssets.car ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
       rows: run && car && totals ? [
         ['Value', car.value], ['Loan left', car.balance], ['Monthly car costs', totals.expenses - run.profile.expenses],
       ] : [['Example value', trailGt.value], ['Example monthly costs', trailGt.fuel + trailGt.insurance + trailGt.upkeep]],
     },
     home: {
-      title: 'Cedar Cottage', tag: run ? (homeValue > 0 ? 'Owned home' : 'Not owned') : 'Practice example',
+      title: 'Cedar Cottage',
+      tag: run ? (homeValue > 0 ? 'Owned home' : run.unlockedAssets.house ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
       rows: homeValue > 0 ? [['Home value', homeValue]] : [['Example home value', 240000]],
     },
-    investments: { title: 'Growth Oak', rows: [['Investment balance', funds.investments]] },
+    investments: {
+      title: 'Growth Oak',
+      tag: run ? (run.unlockedAssets.tree ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
+      rows: [['Investment balance', funds.investments]],
+    },
   }
   const item = assetDetails[selected]
 
@@ -71,14 +88,34 @@ function JournalAssets({ run }: { run: SandboxState | null }) {
 }
 
 function Milestone({ month }: { month: SandboxMonthRecord }) {
-  if (!month.carPaidOff && !month.carPurchased) return null
+  if (!month.carPaidOff && !month.carPurchased && !month.graduated) return null
   return <div className="journal-milestone">
     <Sparkles size={18} aria-hidden="true" />
-    <div>{month.carPurchased && <p>First car purchased</p>}{month.carPaidOff && <p>Car loan paid off</p>}</div>
+    <div>
+      {month.graduated && <p>College Graduation!</p>}
+      {month.carPurchased && <p>First car purchased</p>}
+      {month.carPaidOff && <p>Car loan paid off</p>}
+    </div>
   </div>
 }
 
-function Journey({ run, onQuest }: { run: SandboxState | null; onQuest: (trigger: HTMLButtonElement) => void }) {
+function Journey({
+  run,
+  fred,
+  fredSource,
+  fredLoading,
+  onRefreshFred,
+  onLaunchPostGrad,
+  onQuest,
+}: {
+  run: SandboxState | null
+  fred: FredDataset
+  fredSource: FredSource
+  fredLoading: boolean
+  onRefreshFred?: () => void
+  onLaunchPostGrad?: () => void
+  onQuest: (trigger: HTMLButtonElement) => void
+}) {
   const [choice, setChoice] = useState<number | null>(null)
   const history = run?.history ?? []
   const latest = history.at(-1)
@@ -87,15 +124,64 @@ function Journey({ run, onQuest }: { run: SandboxState | null; onQuest: (trigger
   const recent = history.slice(-4)
   const visibleMonths = selected && !recent.includes(selected) ? [selected, ...recent] : recent
   const starting = run ? summarizeSandbox(startSandbox(run.profile)) : null
+  const currentTotals = run ? summarizeSandbox(run) : null
+  const savingsRatePct = currentTotals && currentTotals.income > 0
+    ? (currentTotals.cashFlow / currentTotals.income) * 100
+    : 0
+  const savingsRank = useMemo(
+    () => rankSavingsRate(savingsRatePct, fred),
+    [savingsRatePct, fred],
+  )
+  const forecast = useMemo(
+    () => (run ? predictSandboxOutlook(run, fred, 5, 300, 108) : null),
+    [run, fred],
+  )
+  const academic = run ? getAcademicStatus(run.monthsElapsed, run.profile.student) : null
+  const postGradOffer = run ? getPostGradOffer(run.profile.student) : null
 
   return <section aria-labelledby="journal-journey-heading">
-    <div className="journal-section-heading"><h3 id="journal-journey-heading">Journey</h3><p>Sandbox timeline</p></div>
+    <div className="journal-section-heading">
+      <h3 id="journal-journey-heading">Journey</h3>
+      <p>{academic ? `${academic.termLabel} · Sandbox timeline` : 'College timeline'}</p>
+    </div>
     {starting ? <>
+      {academic && run && (
+        <div className="fred-benchmark-box" style={{ marginBottom: 8 }}>
+          <div className="showcase-split-meta">
+            <span>
+              {run.profile.student
+                ? `${run.profile.student.schoolName || SCHOOL_TYPES[run.profile.student.schoolType].label} · ${DEGREE_TRACKS[run.profile.student.degreeTrack].label}`
+                : 'College Sandbox'}
+            </span>
+            <strong>{academic.isGraduated ? 'Graduated' : `${academic.monthsRemaining} mo to grad`}</strong>
+          </div>
+          <Progress value={academic.progressPct} label="Progress toward graduation" tone="gold" />
+        </div>
+      )}
+      {academic?.isGraduated && run && currentTotals && postGradOffer && (
+        <section className="graduation-card" aria-label="Graduation report card">
+          <div className="showcase-card-head">
+            <h4><GraduationCap size={16} aria-hidden="true" /> Graduation Report Card</h4>
+            <span className="showcase-pill">{run.postGradStarted ? 'Career active' : 'Ready for post-grad'}</span>
+          </div>
+          <Values rows={[
+            ['Graduation net worth', currentTotals.netWorth],
+            ['Student & car debt', currentTotals.debt],
+            ['Cash cushion', currentTotals.checking + currentTotals.savings],
+          ]} />
+          {!run.postGradStarted && onLaunchPostGrad && (
+            <button type="button" className="text-button setup-start-btn" onClick={onLaunchPostGrad}>
+              <Briefcase size={14} aria-hidden="true" />
+              Start First Post-Grad Job ({dollars(postGradOffer.income)}/mo)
+            </button>
+          )}
+        </section>
+      )}
       <div className="journal-trail" role="group" aria-label="Select a month">
         <button type="button" className="journal-button" aria-pressed={activeMonth === 0} onClick={() => setChoice(0)}>Start</button>
         {visibleMonths.map(month => <button key={month.month} type="button" className="journal-button" aria-pressed={activeMonth === month.month}
           onClick={() => setChoice(month === latest ? null : month.month)}>
-          {(month.carPurchased || month.carPaidOff) && <Sparkles size={15} aria-label="Milestone" />}
+          {(month.carPurchased || month.carPaidOff || month.graduated) && <Sparkles size={15} aria-label="Milestone" />}
           Month {month.month}{month === latest && <span className="journal-current">Latest</span>}
         </button>)}
       </div>
@@ -124,6 +210,54 @@ function Journey({ run, onQuest }: { run: SandboxState | null; onQuest: (trigger
           ]} />
         </>}
       </div>
+      {forecast && (
+        <section className="journal-forecast" aria-label="5-year net worth forecast">
+          <div className="showcase-card-head">
+            <h4>5-Year Net Worth Outlook (Today&apos;s $)</h4>
+            <span className="showcase-pill">{fredSource === 'live' ? 'Live FRED' : 'FRED Data'}</span>
+          </div>
+          <VoxelFanChart points={forecast.realPoints} baselineLabel="Cash-only path (real)" tone="cyan" />
+          <div className="fan-percentile-grid">
+            <div><span>Downside (10%)</span><strong>{dollars(forecast.realFinalP10)}</strong></div>
+            <div><span>Median (50%)</span><strong>{dollars(forecast.realFinalP50)}</strong></div>
+            <div><span>Upside (90%)</span><strong>{dollars(forecast.realFinalP90)}</strong></div>
+          </div>
+          <div className="fred-benchmark-box">
+            <div className="showcase-split-meta">
+              <span>Your savings rate vs. US history (FRED)</span>
+              <strong>{savingsRatePct.toFixed(0)}% · {savingsRank.percentile}th %ile</strong>
+            </div>
+            <Progress value={savingsRank.percentile} label="US savings rate percentile" tone="cyan" />
+            <p className="journal-note">
+              {savingsRank.tier} (US historical median {savingsRank.usMedian.toFixed(1)}%, z = {savingsRank.zScore >= 0 ? '+' : ''}{savingsRank.zScore}).
+            </p>
+          </div>
+          <p className="journal-note">
+            {forecast.projectedDebtFreeMonth !== null
+              ? `Your car loan pays off in ${forecast.projectedDebtFreeMonth} mo, freeing cash flow in later years.`
+              : forecast.endsInShortfall
+                ? 'Warning: current monthly burn projects a checking shortfall within 5 years.'
+                : `Adjusted for ${forecast.model.expectedInflationPct.toFixed(1)}% FRED CPI inflation & ${fred.series.fedFunds.latest.toFixed(1)}% Fed Funds.`}
+          </p>
+          <div className="fred-stamp">
+            <span>
+              As of {fred.asOf} · Rent CPI {fred.series.rentInflation.latest.toFixed(1)}% · Mortgage {fred.series.mortgage30.latest.toFixed(2)}% · Auto {fred.series.auto48.latest.toFixed(2)}%
+            </span>
+            {onRefreshFred && (
+              <button
+                type="button"
+                className="journal-button showcase-mini-btn"
+                onClick={onRefreshFred}
+                disabled={fredLoading}
+                aria-label="Refresh live FRED data"
+                title="Refresh live FRED data"
+              >
+                <RefreshCw size={12} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </section>
+      )}
     </> : <div className="journal-month"><h4>A new journey</h4><p>Start a Sandbox run from Simulate to record your first month here.</p></div>}
     <details className="journal-disclosure">
       <summary><BookOpen size={16} aria-hidden="true" /> Practice goals &amp; learning XP <span>Level {player.level}</span></summary>
@@ -132,14 +266,34 @@ function Journey({ run, onQuest }: { run: SandboxState | null; onQuest: (trigger
   </section>
 }
 
-export function FieldJournal({ page, run, onPage, onQuest }: {
-  page: Dashboard; run: SandboxState | null; onPage: (page: Dashboard) => void; onQuest: (trigger: HTMLButtonElement) => void
+export function FieldJournal({
+  page,
+  run,
+  fred = defaultFredDataset,
+  fredSource = 'snapshot',
+  fredLoading = false,
+  onRefreshFred,
+  onLaunchPostGrad,
+  onPage,
+  onQuest,
+}: {
+  page: Dashboard
+  run: SandboxState | null
+  fred?: FredDataset
+  fredSource?: FredSource
+  fredLoading?: boolean
+  onRefreshFred?: () => void
+  onLaunchPostGrad?: () => void
+  onPage: (page: Dashboard) => void
+  onQuest: (trigger: HTMLButtonElement) => void
 }) {
   return <div className="journal-content">
     <nav className="journal-nav" aria-label="Field Journal pages">
       <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Wallet size={17} aria-hidden="true" /> Assets</button>
       <button type="button" className="journal-button" aria-current={page === 'progress' ? 'page' : undefined} onClick={() => onPage('progress')}><BookOpen size={17} aria-hidden="true" /> Journey</button>
     </nav>
-    {page === 'accounts' ? <JournalAssets run={run} /> : <Journey run={run} onQuest={onQuest} />}
+    {page === 'accounts'
+      ? <JournalAssets run={run} />
+      : <Journey run={run} fred={fred} fredSource={fredSource} fredLoading={fredLoading} onRefreshFred={onRefreshFred} onLaunchPostGrad={onLaunchPostGrad} onQuest={onQuest} />}
   </div>
 }

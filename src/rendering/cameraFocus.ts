@@ -2,6 +2,9 @@ import type { LandmarkId, WorldPoint } from '../types/world.ts'
 
 export const OVERVIEW_POSITION: WorldPoint = [16, 14, 18]
 export const OVERVIEW_TARGET: WorldPoint = [0, -0.45, 0]
+export const ARRIVAL_POSITION: WorldPoint = [23, 21, 25]
+export const ARRIVAL_TARGET: WorldPoint = [0, 0.75, 0]
+export const ARRIVAL_ZOOM_FACTOR = 0.62
 export const LANDMARK_ORDER: readonly LandmarkId[] = ['house', 'car', 'bank', 'tree', 'player']
 export const MAX_FOCUS_ZOOM_SCALE = 2.75
 
@@ -38,7 +41,16 @@ export function easeInOutCubic(t: number): number {
 }
 
 export function computeOverviewFit(viewport: ViewportSize, frame?: ViewportSize): number {
-  return Math.min((frame?.width ?? viewport.width) / 17, (frame?.height ?? viewport.height) / 12.3)
+  return Math.min((frame?.width ?? viewport.width) / 17.4, (frame?.height ?? viewport.height) / 12.6)
+}
+
+export function getArrivalPose(viewport: ViewportSize, frame?: ViewportSize): CameraPose {
+  const fit = computeOverviewFit(viewport, frame)
+  return {
+    position: [...ARRIVAL_POSITION],
+    target: [...ARRIVAL_TARGET],
+    zoom: Math.max(1, fit * ARRIVAL_ZOOM_FACTOR),
+  }
 }
 
 function normalize(v: WorldPoint): WorldPoint {

@@ -1,21 +1,40 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { CheckCircle2, Sparkles } from 'lucide-react'
+import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { trailGt } from '../../data/mock'
+import {
+  buildStudentProfile,
+  DEGREE_TRACK_ORDER,
+  DEGREE_TRACKS,
+  getAcademicStatus,
+  getPostGradOffer,
+  GRADE_YEAR_ORDER,
+  GRADE_YEARS,
+  HOUSING_STYLE_ORDER,
+  HOUSING_STYLES,
+  SCHOOL_TYPE_ORDER,
+  SCHOOL_TYPES,
+} from '../../game/collegeTimeline'
+import type { DegreeTrack, GradeYear, HousingStyle, SchoolType, StudentContext } from '../../game/collegeTimeline'
 import { quoteCarPurchase, startSandbox, summarizeSandbox } from '../../game/sandbox'
 import type { CarPurchase, SandboxProfile, SandboxState } from '../../game/sandbox'
 import { getCashFlowBreakdown, signedMoney } from '../../game/sandboxEffects'
 import { sandboxPresets } from '../../game/sandboxPresets'
-import { sandboxDollars } from '../../lib/finance'
+import { dollars, sandboxDollars } from '../../lib/finance'
+import type { FredDataset } from '../../lib/fredData'
+import { compareAutoAprToFred, predictFredCalibratedGrowth } from '../../lib/macroAnalytics'
 import { Progress } from '../ui/display'
 
-const profileLabels: Record<keyof SandboxProfile, string> = {
+type NumericProfileKey = Exclude<keyof SandboxProfile, 'student'>
+
+const profileLabels: Record<NumericProfileKey, string> = {
   age: 'Starting age',
   checking: 'Checking',
   savings: 'Savings',
   investments: 'Investments',
   homeValue: 'Home value if owned',
-  existingDebt: 'Existing debt',
+  existingDebt: 'Student / existing debt',
   income: 'Monthly income',
   expenses: 'Regular monthly expenses',
 }
@@ -29,23 +48,42 @@ function safePreview(profile: SandboxProfile) {
   }
 }
 
+const defaultStudent: StudentContext = sandboxPresets[0].profile.student ?? {
+  gradeYear: 'freshman',
+  schoolType: 'in_state',
+  degreeTrack: 'stem',
+  housingStyle: 'dorm',
+}
+
 export function SandboxSetup({ onStart, onCancel }: { onStart: (profile: SandboxProfile) => void; onCancel?: () => void }) {
   const [selectedId, setSelectedId] = useState<string>(sandboxPresets[0].id)
+  const [student, setStudent] = useState<StudentContext>({ ...defaultStudent })
   const [profile, setProfile] = useState<SandboxProfile>({ ...sandboxPresets[0].profile })
   const [error, setError] = useState('')
 
   const preview = safePreview(profile)
+  const academic = getAcademicStatus(0, student)
+  const postGrad = getPostGradOffer(student)
 
   function pickPreset(id: string, nextProfile: SandboxProfile) {
     setSelectedId(id)
+    if (nextProfile.student) setStudent({ ...nextProfile.student })
     setProfile({ ...nextProfile })
     setError('')
   }
 
-  function updateField(key: keyof SandboxProfile, raw: string) {
+  function updateStudent(patch: Partial<StudentContext>) {
+    const nextStudent = { ...student, ...patch }
+    setStudent(nextStudent)
+    setSelectedId('custom')
+    setProfile(buildStudentProfile(nextStudent))
+    setError('')
+  }
+
+  function updateField(key: NumericProfileKey, raw: string) {
     const value = raw === '' ? 0 : Number(raw)
     setSelectedId('custom')
-    setProfile(current => ({ ...current, [key]: value }))
+    setProfile(current => ({ ...current, [key]: value, student }))
     setError('')
   }
 
@@ -55,12 +93,15 @@ export function SandboxSetup({ onStart, onCancel }: { onStart: (profile: Sandbox
       setError('Enter a whole starting age and non-negative monetary amounts.')
       return
     }
-    onStart(profile)
+    onStart({
+      ...profile,
+      student: { ...student, schoolName: student.schoolName?.trim() || undefined },
+    })
   }
 
   return (
     <form className="sandbox-form" onSubmit={submit}>
-      <p className="preview-copy">Pick a starting profile or customize your own numbers, then advance months on Fernwood Island.</p>
+      <p className="preview-copy">Set up your college student profile—pick a starter preset or choose your grade year, school, major, and housing.</p>
 
       <div className="preset-grid" role="group" aria-label="Starter profiles">
         {sandboxPresets.map(preset => {
@@ -92,11 +133,83 @@ export function SandboxSetup({ onStart, onCancel }: { onStart: (profile: Sandbox
         })}
       </div>
 
+      <section className="student-builder" aria-label="Student profile builder">
+        <div className="student-builder-row">
+          <span className="student-builder-label">Grade year</span>
+          <div className="student-pill-group" role="group" aria-label="Grade year">
+            {GRADE_YEAR_ORDER.map(grade => (
+              <button
+                key={grade}
+                type="button"
+                className="journal-button showcase-mini-btn"
+                aria-pressed={student.gradeYear === grade}
+                onClick={() => updateStudent({ gradeYear: grade as GradeYear })}
+              >
+                {GRADE_YEARS[grade].label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sandbox-fields">
+          <label className="sandbox-field">
+            <span>School type</span>
+            <select
+              value={student.schoolType}
+              onChange={event => updateStudent({ schoolType: event.target.value as SchoolType })}
+            >
+              {SCHOOL_TYPE_ORDER.map(type => (
+                <option key={type} value={type}>{SCHOOL_TYPES[type].label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="sandbox-field">
+            <span>Degree / major</span>
+            <select
+              value={student.degreeTrack}
+              onChange={event => updateStudent({ degreeTrack: event.target.value as DegreeTrack })}
+            >
+              {DEGREE_TRACK_ORDER.map(track => (
+                <option key={track} value={track}>{DEGREE_TRACKS[track].label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="sandbox-fields">
+          <label className="sandbox-field">
+            <span>School name (optional)</span>
+            <input
+              type="text"
+              maxLength={40}
+              placeholder="e.g. Fernwood State"
+              value={student.schoolName ?? ''}
+              onChange={event => setStudent(current => ({ ...current, schoolName: event.target.value }))}
+            />
+          </label>
+          <label className="sandbox-field">
+            <span>Housing</span>
+            <select
+              value={student.housingStyle}
+              onChange={event => updateStudent({ housingStyle: event.target.value as HousingStyle })}
+            >
+              {HOUSING_STYLE_ORDER.map(style => (
+                <option key={style} value={style}>{HOUSING_STYLES[style].label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
       {preview && (
         <div className="setup-preview" aria-live="polite">
           <div className="setup-preview-head">
-            <span>Starting net worth: <strong>{sandboxDollars(preview.totals.netWorth)}</strong></span>
+            <span>{academic.termLabel} · {academic.monthsRemaining} mo to grad</span>
             <span>Monthly flow: <strong className={preview.totals.cashFlow >= 0 ? 'tone-green' : 'tone-clay'}>{signedMoney(preview.totals.cashFlow)}/mo</strong></span>
+          </div>
+          <div className="setup-preview-head">
+            <span>Net worth: <strong>{sandboxDollars(preview.totals.netWorth)}</strong></span>
+            <span>Est. first job: <strong>{sandboxDollars(postGrad.income)}/mo</strong></span>
           </div>
           <div className={'cashflow-meter' + (preview.flow.shortfallAmount > 0 ? ' is-shortfall' : '')} aria-hidden="true">
             <span className="cashflow-seg is-living" style={{ width: `${preview.flow.livingPct}%` }} />
@@ -106,9 +219,9 @@ export function SandboxSetup({ onStart, onCancel }: { onStart: (profile: Sandbox
       )}
 
       <details className="sandbox-customizer">
-        <summary>Customize starting numbers</summary>
+        <summary>Customize exact starting numbers</summary>
         <div className="sandbox-fields">
-          {(Object.keys(profileLabels) as (keyof SandboxProfile)[]).map(key => (
+          {(Object.keys(profileLabels) as NumericProfileKey[]).map(key => (
             <label className="sandbox-field" key={key}>
               <span>{profileLabels[key]}</span>
               <input
@@ -145,14 +258,30 @@ export function SandboxSetup({ onStart, onCancel }: { onStart: (profile: Sandbox
 
 type DealMode = 'loan48' | 'loan60' | 'cash'
 
-export function SandboxCar({ run, onPurchase }: { run: SandboxState; onPurchase: (purchase: CarPurchase) => void }) {
-  const defaultDown = Math.min(2000, Math.max(0, Math.floor(run.checking / 250) * 250))
+export function SandboxCar({
+  run,
+  fred = defaultFredDataset,
+  onPurchase,
+}: {
+  run: SandboxState
+  fred?: FredDataset
+  onPurchase: (purchase: CarPurchase) => void
+}) {
+  const defaultDown = Math.min(1500, Math.max(0, Math.floor(run.checking / 250) * 250))
+  const defaultApr = Number(fred.series.auto48.latest.toFixed(2))
   const [mode, setMode] = useState<DealMode>('loan48')
   const [price, setPrice] = useState<number>(trailGt.value)
   const [downPayment, setDownPayment] = useState<number>(defaultDown)
-  const [annualRate, setAnnualRate] = useState<number>(5)
+  const [annualRate, setAnnualRate] = useState<number>(defaultApr)
   const [termMonths, setTermMonths] = useState<number>(48)
   const [monthlyCosts, setMonthlyCosts] = useState<number>(trailGt.fuel + trailGt.insurance + trailGt.upkeep)
+  const effectiveDown = mode === 'cash' ? price : downPayment
+  const oppCost = useMemo(
+    () => (!run.car && effectiveDown > 0
+      ? predictFredCalibratedGrowth({ principal: effectiveDown, monthlyContribution: 0, years: 5, fred, realDollars: true, simulations: 200, seed: 77 }).forecast
+      : null),
+    [run.car, effectiveDown, fred],
+  )
 
   const car = run.car
   if (car) {
@@ -188,11 +317,11 @@ export function SandboxCar({ run, onPurchase }: { run: SandboxState; onPurchase:
     setMode(nextMode)
     if (nextMode === 'loan48') {
       setTermMonths(48)
-      setAnnualRate(5)
+      setAnnualRate(defaultApr)
       setDownPayment(current => (current >= price ? Math.min(2000, price) : current))
     } else if (nextMode === 'loan60') {
       setTermMonths(60)
-      setAnnualRate(5.5)
+      setAnnualRate(Number((defaultApr + 0.4).toFixed(2)))
       setDownPayment(current => (current >= price ? Math.min(2000, price) : current))
     } else {
       setDownPayment(price)
@@ -201,7 +330,6 @@ export function SandboxCar({ run, onPurchase }: { run: SandboxState; onPurchase:
     }
   }
 
-  const effectiveDown = mode === 'cash' ? price : downPayment
   const draft: CarPurchase = {
     price,
     downPayment: effectiveDown,
@@ -217,6 +345,7 @@ export function SandboxCar({ run, onPurchase }: { run: SandboxState; onPurchase:
   const cashUsedPct = run.checking > 0 ? Math.min(100, Math.max(0, (effectiveDown / run.checking) * 100)) : 100
   const afterCashFlow = quote ? Math.round((currentTotals.cashFlow - quote.monthlyTotal) * 100) / 100 : currentTotals.cashFlow
   const downPct = price > 0 ? Math.round((effectiveDown / price) * 100) : 0
+  const aprBenchmark = mode !== 'cash' ? compareAutoAprToFred(annualRate, fred) : null
 
   return (
     <div className="lesson car-deal-explorer">
@@ -282,6 +411,14 @@ export function SandboxCar({ run, onPurchase }: { run: SandboxState; onPurchase:
                 ? `${sandboxDollars(quote.monthlyPayment)} loan + ${sandboxDollars(monthlyCosts)} upkeep = ${sandboxDollars(quote.monthlyTotal)}/mo`
                 : `${sandboxDollars(monthlyCosts)}/mo fuel, insurance & upkeep (no loan payment)`}
             </p>
+            {aprBenchmark && (
+              <p className="impact-sub">APR: {aprBenchmark.summary}.</p>
+            )}
+            {oppCost && (
+              <p className="impact-opp-cost">
+                5-yr real invested down payment: {dollars(oppCost.finalP10)}–{dollars(oppCost.finalP90)} (median {dollars(oppCost.finalP50)}).
+              </p>
+            )}
           </div>
         </section>
       ) : (

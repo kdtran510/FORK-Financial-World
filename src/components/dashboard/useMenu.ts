@@ -4,7 +4,7 @@ import type { Destination } from './Shell'
 
 export type Dashboard = 'accounts' | 'progress'
 export type MenuView =
-  | { asset: LandmarkId }
+  | { asset: LandmarkId; showExplanation?: boolean }
   | { destination: Exclude<Destination, 'World'> }
   | { dashboard: Dashboard }
 
@@ -26,28 +26,33 @@ export function useMenu() {
     return () => window.removeEventListener('keydown', onKey)
   }, [close, view])
 
-  function open(nextView: MenuView, trigger?: HTMLElement) {
+  const open = useCallback((nextView: MenuView, trigger?: HTMLElement) => {
     // A link inside an expanded panel keeps the original focus target.
     if (trigger) restoreFocus.current = trigger
     setView(nextView)
-  }
+  }, [])
 
-  function select(asset: LandmarkId, trigger?: HTMLElement) {
+  const select = useCallback((asset: LandmarkId, trigger?: HTMLElement) => {
     open({ asset }, trigger)
-  }
+  }, [open])
 
-  function openDashboard(dashboard: Dashboard, trigger?: HTMLButtonElement) {
+  const openExplanation = useCallback((asset: LandmarkId, trigger?: HTMLElement) => {
+    open({ asset, showExplanation: true }, trigger)
+  }, [open])
+
+  const openDashboard = useCallback((dashboard: Dashboard, trigger?: HTMLButtonElement) => {
     open({ dashboard }, trigger)
-  }
+  }, [open])
 
-  function navigate(destination: Destination, trigger?: HTMLButtonElement) {
+  const navigate = useCallback((destination: Destination, trigger?: HTMLButtonElement) => {
     if (destination === 'World') {
       setView(null)
       return
     }
     open({ destination }, trigger)
-  }
+  }, [open])
 
   const selectedLandmark = view && 'asset' in view ? view.asset : null
-  return { view, selectedLandmark, select, openDashboard, navigate, close }
+  const showExplanation = Boolean(view && 'asset' in view && view.showExplanation)
+  return { view, selectedLandmark, showExplanation, select, openExplanation, openDashboard, navigate, close }
 }

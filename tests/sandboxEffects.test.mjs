@@ -1,7 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { advanceSandboxMonth, buyCar, startSandbox, summarizeSandbox } from '../src/game/sandbox.ts'
-import { createCarPurchaseEffects, createMonthEffects, getCashFlowBreakdown } from '../src/game/sandboxEffects.ts'
+import {
+  createAssetUnlockEffects,
+  createCarPurchaseEffects,
+  createMonthEffects,
+  getCashFlowBreakdown,
+} from '../src/game/sandboxEffects.ts'
 import { sandboxPresets } from '../src/game/sandboxPresets.ts'
 
 test('all starter presets create valid sandbox runs with positive initial cash flow', () => {
@@ -132,4 +137,30 @@ test('createCarPurchaseEffects handles financed, zero-down, and cash purchases',
   assert.equal(cashFx.effects.length, 2)
   assert.equal(cashFx.effects[1].detail, 'Paid in cash')
   assert.match(cashFx.banner.text, /cash/i)
+})
+
+test('createAssetUnlockEffects emits callout and milestone banner for bank, tree, and house', () => {
+  const bankFx = createAssetUnlockEffects('bank', 1000)
+  assert.equal(bankFx.effects.length, 1)
+  assert.equal(bankFx.effects[0].landmark, 'bank')
+  assert.equal(bankFx.effects[0].tone, 'milestone')
+  assert.equal(bankFx.effects[0].createdAt, 1000)
+  assert.equal(bankFx.banner.tone, 'milestone')
+  assert.match(bankFx.banner.text, /bank/i)
+
+  const treeFx = createAssetUnlockEffects('tree', 2000)
+  assert.equal(treeFx.effects.length, 1)
+  assert.equal(treeFx.effects[0].landmark, 'tree')
+  assert.equal(treeFx.effects[0].tone, 'milestone')
+  assert.equal(treeFx.effects[0].createdAt, 2000)
+  assert.equal(treeFx.banner.tone, 'milestone')
+  assert.match(treeFx.banner.text, /investment|growth oak/i)
+
+  const houseFx = createAssetUnlockEffects('house', 3000)
+  assert.equal(houseFx.effects.length, 1)
+  assert.equal(houseFx.effects[0].landmark, 'house')
+  assert.equal(houseFx.effects[0].tone, 'milestone')
+  assert.equal(houseFx.effects[0].createdAt, 3000)
+  assert.equal(houseFx.banner.tone, 'milestone')
+  assert.match(houseFx.banner.text, /cedar cottage|housing/i)
 })

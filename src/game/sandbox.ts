@@ -1,3 +1,7 @@
+import type { LandmarkId, UnlockedAssets } from '../types/world.ts'
+import { getAcademicStatus, getPostGradOffer } from './collegeTimeline.ts'
+import type { StudentContext } from './collegeTimeline.ts'
+
 export type SandboxProfile = {
   age: number
   checking: number
@@ -7,6 +11,7 @@ export type SandboxProfile = {
   existingDebt: number
   income: number
   expenses: number
+  student?: StudentContext
 }
 
 export type CarPurchase = {
@@ -21,6 +26,8 @@ export type SandboxState = {
   profile: SandboxProfile
   monthsElapsed: number
   checking: number
+  unlockedAssets: UnlockedAssets
+  postGradStarted?: boolean
   car: null | {
     value: number
     monthlyCosts: number
@@ -48,6 +55,7 @@ export type SandboxMonthRecord = {
   carDebt: number
   carPurchased: boolean
   carPaidOff: boolean
+  graduated?: boolean
   summary: NonNullable<SandboxState['lastMonth']>
 }
 
@@ -55,16 +63,37 @@ const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 
 const validMoney = (amount: number) => Number.isFinite(amount) && amount >= 0
   && Number.isSafeInteger(Math.round(amount * 100))
 
+export function createLockedAssets(): UnlockedAssets {
+  return {
+    house: false,
+    car: false,
+    bank: false,
+    tree: false,
+  }
+}
+
 export function startSandbox(profile: SandboxProfile): SandboxState {
-  const { age, ...balances } = profile
+  const { age, student, ...balances } = profile
   if (!Number.isSafeInteger(age) || age < 0 || !Object.values(balances).every(validMoney)) {
     throw new RangeError('Starting age must be a whole number and monetary values must be finite and nonnegative.')
   }
-  const normalized = { ...profile }
+  const normalized: SandboxProfile = {
+    ...profile,
+    student: student ? { ...student } : undefined,
+  }
   for (const key of Object.keys(balances) as (keyof typeof balances)[]) {
     normalized[key] = cents(profile[key])
   }
-  return { profile: normalized, monthsElapsed: 0, checking: normalized.checking, car: null, lastMonth: null, history: [] }
+  return {
+    profile: normalized,
+    monthsElapsed: 0,
+    checking: normalized.checking,
+    unlockedAssets: createLockedAssets(),
+    postGradStarted: false,
+    car: null,
+    lastMonth: null,
+    history: [],
+  }
 }
 
 export function quoteCarPurchase(purchase: CarPurchase): {
@@ -92,10 +121,11 @@ export function quoteCarPurchase(purchase: CarPurchase): {
 
 export function buyCar(state: SandboxState, purchase: CarPurchase): SandboxState | null {
   const quote = quoteCarPurchase(purchase)
-  if (!quote || state.car || cents(purchase.downPayment) > state.checking) return null
+  if (!quote || state.car || state.unlockedAssets.car || cents(purchase.downPayment) > state.checking) return null
   return {
     ...state,
     checking: cents(state.checking - cents(purchase.downPayment)),
+    unlockedAssets: { ...state.unlockedAssets, car: true },
     car: {
       value: cents(purchase.price),
       monthlyCosts: cents(purchase.monthlyCosts),
@@ -105,6 +135,71 @@ export function buyCar(state: SandboxState, purchase: CarPurchase): SandboxState
       monthsRemaining: quote.amountFinanced > 0 ? purchase.termMonths : 0,
     },
   }
+}
+
+export function openBankAccount(state: SandboxState): SandboxState | null {
+  if (state.unlockedAssets.bank) return null
+  return {
+    ...state,
+    unlockedAssets: { ...state.unlockedAssets, bank: true },
+  }
+}
+
+export function openInvestmentAccount(state: SandboxState, initialContribution = 0): SandboxState | null {
+  if (state.unlockedAssets.tree || !validMoney(initialContribution)) return null
+  const contribution = cents(initialContribution)
+  if (contribution > 0 && contribution > state.checking) return null
+  const investments = cents(state.profile.investments + contribution)
+  if (!validMoney(investments)) return null
+  return {
+    ...state,
+    checking: cents(state.checking - contribution),
+    profile: { ...state.profile, investments },
+    unlockedAssets: { ...state.unlockedAssets, tree: true },
+  }
+}
+
+export function acquireHome(
+  state: SandboxState,
+  options?: { price?: number; downPayment?: number },
+): SandboxState | null {
+  if (state.unlockedAssets.house) return null
+
+  if (options?.price === undefined) {
+    if (options?.downPayment !== undefined) return null
+    return {
+      ...state,
+      unlockedAssets: { ...state.unlockedAssets, house: true },
+    }
+  }
+
+  if (!validMoney(options.price) || cents(options.price) === 0) return null
+  const price = cents(options.price)
+  const rawDownPayment = options.downPayment ?? 0
+  if (!validMoney(rawDownPayment)) return null
+  const downPayment = cents(rawDownPayment)
+  if (downPayment > price || downPayment > state.checking) return null
+
+  const financed = cents(price - downPayment)
+  const homeValue = cents(state.profile.homeValue + price)
+  const existingDebt = cents(state.profile.existingDebt + financed)
+  if (!validMoney(homeValue) || !validMoney(existingDebt)) return null
+
+  return {
+    ...state,
+    checking: cents(state.checking - downPayment),
+    profile: {
+      ...state.profile,
+      homeValue,
+      existingDebt,
+    },
+    unlockedAssets: { ...state.unlockedAssets, house: true },
+  }
+}
+
+export function isAssetUnlocked(state: SandboxState | null, id: LandmarkId): boolean {
+  if (id === 'player' || state === null) return true
+  return state.unlockedAssets[id]
 }
 
 function nextCarPayment(car: SandboxState['car']) {
@@ -139,6 +234,9 @@ export function advanceSandboxMonth(state: SandboxState): SandboxState {
   const summary = next.lastMonth!
   const totals = summarizeSandbox(next)
   const carOwnedPreviously = state.history.some((item) => item.carPurchased || item.carDebt > 0)
+  const prevAcademic = getAcademicStatus(state.monthsElapsed, state.profile.student)
+  const nextAcademic = getAcademicStatus(next.monthsElapsed, next.profile.student)
+  const graduated = !prevAcademic.isGraduated && nextAcademic.isGraduated
   const record: SandboxMonthRecord = {
     month: next.monthsElapsed,
     age: totals.age,
@@ -147,9 +245,25 @@ export function advanceSandboxMonth(state: SandboxState): SandboxState {
     carDebt: totals.carDebt,
     carPurchased: totals.carValue > 0 && !carOwnedPreviously,
     carPaidOff: (state.car?.balance ?? 0) > 0 && totals.carDebt === 0,
+    ...(graduated ? { graduated: true } : {}),
     summary: { ...summary },
   }
   return { ...next, history: [...state.history, record] }
+}
+
+export function launchPostGradCareer(state: SandboxState): SandboxState | null {
+  const status = getAcademicStatus(state.monthsElapsed, state.profile.student)
+  if (!status.isGraduated || state.postGradStarted) return null
+  const offer = getPostGradOffer(state.profile.student)
+  return {
+    ...state,
+    postGradStarted: true,
+    profile: {
+      ...state.profile,
+      income: cents(offer.income),
+      expenses: cents(offer.expenses),
+    },
+  }
 }
 
 export function summarizeSandbox(state: SandboxState) {

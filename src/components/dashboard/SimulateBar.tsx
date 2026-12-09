@@ -1,13 +1,29 @@
-import { AlertTriangle, ArrowUpRight, BookOpen, CarFront, ChevronDown, ChevronUp, FastForward, RotateCcw, Sparkles, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Briefcase,
+  CarFront,
+  Flower2,
+  Leaf,
+  Play,
+  Snowflake,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react'
+import { DEGREE_TRACKS, getAcademicStatus } from '../../game/collegeTimeline'
 import { summarizeSandbox } from '../../game/sandbox'
 import type { SandboxState } from '../../game/sandbox'
 import { getCashFlowBreakdown, signedMoney } from '../../game/sandboxEffects'
 import { sandboxDollars } from '../../lib/finance'
+import { SEASONS, getSeasonForMonth } from '../../rendering/seasons'
+import type { SeasonId } from '../../rendering/seasons'
 import type { SandboxBanner } from '../../types/worldEffects'
 import { AnimatedCurrency } from '../ui/AnimatedCurrency'
 
 export function SimulateBar({
   run,
+  season,
   advancing,
   open,
   banner,
@@ -16,9 +32,11 @@ export function SimulateBar({
   onOpenJournal,
   onInspectCar,
   onNewRun,
+  onLaunchPostGrad,
   onDismissBanner,
 }: {
   run: SandboxState
+  season?: SeasonId
   advancing: boolean
   open: boolean
   banner: SandboxBanner | null
@@ -27,23 +45,44 @@ export function SimulateBar({
   onOpenJournal: () => void
   onInspectCar: () => void
   onNewRun: () => void
+  onLaunchPostGrad?: () => void
   onDismissBanner: () => void
 }) {
   const totals = summarizeSandbox(run)
   const flow = getCashFlowBreakdown(totals, run.profile)
   const month = run.lastMonth
+  const academic = getAcademicStatus(run.monthsElapsed, run.profile.student)
+  const activeSeason = season ?? getSeasonForMonth(run.monthsElapsed)
+  const seasonMeta = SEASONS[activeSeason]
+  const SeasonIcon = activeSeason === 'autumn'
+    ? Leaf
+    : activeSeason === 'winter'
+      ? Snowflake
+      : activeSeason === 'spring'
+        ? Flower2
+        : Sun
   const carBadge = run.car ? (run.car.balance === 0 ? 'Car paid off' : 'Car financed') : null
+  const studentInfo = run.profile.student
 
   const flowLabel = flow.shortfallAmount > 0
     ? `Monthly shortfall of ${sandboxDollars(flow.shortfallAmount)}`
     : `Monthly cash flow: ${signedMoney(totals.cashFlow)}, living ${sandboxDollars(flow.livingAmount)}${flow.carMonthlyTotal > 0 ? `, car ${sandboxDollars(flow.carMonthlyTotal)}` : ''}`
 
   return (
-    <section className={'simulate-bar' + (open ? ' is-open' : '')} aria-label="Sandbox simulation controls">
+    <section className={'simulate-bar' + (open ? ' is-open' : '')} data-season={activeSeason} aria-label="Sandbox simulation controls">
       <div className="simulate-bar-top">
-        <div className="simulate-clock" role="status">
-          <strong>Age {totals.age}</strong>
-          <span>Mo {run.monthsElapsed}</span>
+        <div
+          className={`simulate-clock is-${activeSeason}`}
+          data-season={activeSeason}
+          role="status"
+          title={`Age ${totals.age} · Month ${run.monthsElapsed} · ${seasonMeta.label}`}
+        >
+          <strong>{academic.shortLabel}</strong>
+          <span className="clock-meta">Mo {run.monthsElapsed} ·</span>
+          <span className={`season-chip is-${activeSeason}`} data-season={activeSeason}>
+            <SeasonIcon size={11} aria-hidden="true" />
+            <span>{seasonMeta.label}</span>
+          </span>
         </div>
 
         <button
@@ -53,30 +92,21 @@ export function SimulateBar({
           onClick={onAdvance}
         >
           {advancing && <span className="advance-progress" aria-hidden="true" />}
-          <FastForward size={15} aria-hidden="true" />
+          <Play size={13} fill="currentColor" aria-hidden="true" />
           <span>{advancing ? 'Passing…' : 'Advance month'}</span>
         </button>
 
-        <div className="simulate-bar-actions">
-          <button
-            type="button"
-            className="simulate-icon-btn simulate-toggle-btn"
-            aria-expanded={open}
-            onClick={onToggle}
-            title="Toggle simulation overview"
-          >
-            <span className={totals.cashFlow < 0 ? 'tone-clay' : 'tone-green'}>
-              {signedMoney(totals.cashFlow)}/mo
-            </span>
-            {open ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
-          </button>
-          <button type="button" className="simulate-icon-btn" onClick={onOpenJournal} title="Open Field Journal" aria-label="Open Field Journal">
-            <BookOpen size={15} aria-hidden="true" />
-          </button>
-          <button type="button" className="simulate-icon-btn" onClick={onNewRun} title="New Sandbox setup" aria-label="New Sandbox setup">
-            <RotateCcw size={15} aria-hidden="true" />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="simulate-flow-pill simulate-toggle-btn"
+          aria-expanded={open}
+          onClick={onToggle}
+          title="Toggle simulation overview"
+        >
+          <span className={totals.cashFlow < 0 ? 'tone-clay' : 'tone-green'}>
+            {signedMoney(totals.cashFlow)}/mo
+          </span>
+        </button>
       </div>
 
       {banner && (
@@ -91,6 +121,18 @@ export function SimulateBar({
 
       {open && (
         <div className="simulate-popdown">
+          <div className="simulate-college-strip">
+            <span>
+              {academic.termLabel} · Age {totals.age}
+              {studentInfo ? ` · ${studentInfo.schoolName || DEGREE_TRACKS[studentInfo.degreeTrack].label}` : ''}
+            </span>
+            <strong>
+              {academic.isGraduated
+                ? (run.postGradStarted ? 'Post-grad career active' : 'Graduated!')
+                : `${academic.monthsRemaining} mo to grad`}
+            </strong>
+          </div>
+
           <div className="simulate-metrics">
             <div className={'simulate-metric' + (totals.checking < 0 ? ' is-alert' : '')}>
               <span className="simulate-metric-label">Checking</span>
@@ -141,12 +183,19 @@ export function SimulateBar({
                 {month.carPayment > 0 && <div><dt>Loan payment</dt><dd>{sandboxDollars(month.carPayment)}</dd></div>}
                 {month.interest > 0 && <div><dt>Loan interest</dt><dd>{sandboxDollars(month.interest)}</dd></div>}
                 {month.carCosts > 0 && <div><dt>Car upkeep</dt><dd>{sandboxDollars(month.carCosts)}</dd></div>}
-                <div><dt>Total debt</dt><dd>{sandboxDollars(totals.debt)}</dd></div>
+                <div><dt>Student &amp; other debt</dt><dd>{sandboxDollars(totals.debt)}</dd></div>
               </dl>
             ) : (
-              <p className="preview-copy">Advance your first month to record cash flow and interest details.</p>
+              <p className="preview-copy">Advance your first month to track semester cash flow and graduation progress.</p>
             )}
           </div>
+
+          {academic.isGraduated && !run.postGradStarted && onLaunchPostGrad && (
+            <button type="button" className="text-button setup-start-btn" onClick={onLaunchPostGrad}>
+              <Briefcase size={14} aria-hidden="true" />
+              Accept First Post-Grad Job
+            </button>
+          )}
 
           {!run.car && (
             <button type="button" className="simulate-prompt" onClick={onInspectCar}>
@@ -161,7 +210,7 @@ export function SimulateBar({
               Open Field Journal <ArrowUpRight size={14} aria-hidden="true" />
             </button>
             <button type="button" className="text-button" onClick={onNewRun}>
-              Change starting finances
+              Change student setup
             </button>
           </div>
         </div>

@@ -1,22 +1,71 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, InstancedMesh, Object3D } from 'three'
 
+import type { SeasonId } from '../seasons'
 import type { WorldPoint } from '../../types/world'
+import { getVoxelTexture } from './textures'
+import type { VoxelTextureKind } from './textures'
 
-type Block = { at: WorldPoint; size: WorldPoint; color: string }
+export type Block = { at: WorldPoint; size: WorldPoint; color: string }
 
-export function Box({ at, size, color }: Block) {
-  return <mesh position={at} castShadow receiveShadow>
-    <boxGeometry args={size} />
-    <meshStandardMaterial color={color} roughness={0.94} />
-  </mesh>
+export type BoxProps = Block & {
+  texture?: VoxelTextureKind
+  season?: SeasonId
+  emissive?: string
+  emissiveIntensity?: number
+  roughness?: number
+}
+
+export function Box({
+  at,
+  size,
+  color,
+  texture,
+  season,
+  emissive,
+  emissiveIntensity,
+  roughness = 0.84,
+}: BoxProps) {
+  const map = useMemo(
+    () => (texture ? getVoxelTexture(texture, season) : undefined),
+    [texture, season],
+  )
+
+  return (
+    <mesh position={at} castShadow receiveShadow>
+      <boxGeometry args={size} />
+      <meshStandardMaterial
+        key={texture ? `${texture}-${season ?? 'summer'}` : 'flat'}
+        color={color}
+        map={map}
+        emissive={emissive}
+        emissiveIntensity={emissive ? (emissiveIntensity ?? 0.5) : 0}
+        roughness={roughness}
+      />
+    </mesh>
+  )
 }
 
 // Repeated terrain blocks share one geometry, with a transform and color per block.
-export function BlockField({ blocks }: { blocks: Block[] }) {
+export function BlockField({
+  blocks,
+  texture,
+  season,
+  roughness = 0.86,
+}: {
+  blocks: Block[]
+  texture?: VoxelTextureKind
+  season?: SeasonId
+  roughness?: number
+}) {
   const mesh = useRef<InstancedMesh>(null)
+  const map = useMemo(
+    () => (texture ? getVoxelTexture(texture, season) : undefined),
+    [texture, season],
+  )
+
   useLayoutEffect(() => {
-    if (!mesh.current) return
+    if (!mesh.current || blocks.length === 0) return
     const instance = new Object3D()
     const color = new Color()
     blocks.forEach(({ at, size, color: shade }, index) => {
@@ -31,8 +80,16 @@ export function BlockField({ blocks }: { blocks: Block[] }) {
     mesh.current.computeBoundingSphere()
   }, [blocks])
 
-  return <instancedMesh ref={mesh} args={[undefined, undefined, blocks.length]} castShadow receiveShadow>
-    <boxGeometry />
-    <meshStandardMaterial roughness={0.94} />
-  </instancedMesh>
+  if (blocks.length === 0) return null
+
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, blocks.length]} castShadow receiveShadow>
+      <boxGeometry />
+      <meshStandardMaterial
+        key={texture ? `${texture}-${season ?? 'summer'}` : 'flat'}
+        map={map}
+        roughness={roughness}
+      />
+    </instancedMesh>
+  )
 }
