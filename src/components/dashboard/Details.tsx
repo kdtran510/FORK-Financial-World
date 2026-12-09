@@ -3,16 +3,25 @@ import { LogOut, X } from 'lucide-react'
 import type { SandboxProfile, SandboxState } from '../../game/sandbox'
 import type { FredSource } from '../../game/useFredBenchmarks'
 import type { FredDataset } from '../../lib/fredData'
+import type { SeasonId } from '../../rendering/seasons'
+import type { CarListing } from '../../types/vehicle'
+import type { LandmarkId } from '../../types/world'
+import { CarMarketplace } from './CarMarketplace'
 import { FieldJournal } from './FieldJournal'
 import { SandboxSetup } from './Sandbox'
 import { previews } from './Shell'
 import type { Dashboard, MenuView } from './useMenu'
 
-export function Details({ view, onClose, onQuest, run, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onOpenJournal, onStartSandbox, onReturnToMenu }: {
+export function Details({ view, onClose, onQuest, run, season = 'summer', pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
   view: Exclude<MenuView, { asset: unknown }>
   onClose: () => void
   onQuest: (trigger: HTMLButtonElement) => void
   run: SandboxState | null
+  season?: SeasonId
+  pedestalSnapshots?: Partial<Record<LandmarkId, string>>
+  onInspectLandmark?: (id: LandmarkId) => void
+  selectedCarListing?: CarListing | null
+  onSelectCarListing?: (listing: CarListing) => void
   fred?: FredDataset
   fredSource?: FredSource
   fredLoading?: boolean
@@ -20,19 +29,29 @@ export function Details({ view, onClose, onQuest, run, fred, fredSource, fredLoa
   onLaunchPostGrad?: () => void
   onOpenJournal: (page: Dashboard) => void
   onStartSandbox: (profile: SandboxProfile) => void
+  onOpenSetup?: () => void
   onReturnToMenu?: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const destination = 'destination' in view ? view.destination : null
   const dashboard = 'dashboard' in view ? view.dashboard : null
   const sandboxPanel = destination === 'Simulate'
-  const title = dashboard ? 'Field Journal' : sandboxPanel ? 'Student Sandbox' : destination
-  const category = destination && !sandboxPanel ? 'Coming soon' : sandboxPanel ? 'College setup' : null
+  const marketplacePanel = destination === 'Marketplace'
+  const title = dashboard ? 'Field Journal' : sandboxPanel ? 'Student Sandbox' : marketplacePanel ? 'Car Marketplace' : destination
+  const category = sandboxPanel ? 'College setup' : marketplacePanel ? 'Vehicle dealership' : destination ? 'Coming soon' : null
 
   useEffect(() => { heading.current?.focus() }, [view])
 
   return (
-    <section className={'detail-panel' + (dashboard ? ' field-journal' : '') + (sandboxPanel ? ' detail-panel-setup' : '')} aria-labelledby="detail-heading">
+    <section
+      className={
+        'detail-panel'
+        + (dashboard ? ' field-journal' : '')
+        + (sandboxPanel ? ' detail-panel-setup' : '')
+        + (marketplacePanel ? ' detail-panel-marketplace' : '')
+      }
+      aria-labelledby="detail-heading"
+    >
       <div className="detail-top">
         <div>
           {category && <p className="eyebrow">{category}</p>}
@@ -46,17 +65,29 @@ export function Details({ view, onClose, onQuest, run, fred, fredSource, fredLoa
             key={dashboard}
             page={dashboard}
             run={run}
+            season={season}
+            pedestalSnapshots={pedestalSnapshots}
             fred={fred}
             fredSource={fredSource}
             fredLoading={fredLoading}
             onRefreshFred={onRefreshFred}
             onLaunchPostGrad={onLaunchPostGrad}
             onPage={onOpenJournal}
+            onInspectLandmark={onInspectLandmark}
             onQuest={onQuest}
           />
         )}
         {sandboxPanel && <SandboxSetup onStart={onStartSandbox} onCancel={run ? onClose : undefined} />}
-        {destination && destination !== 'Simulate' && <p className="preview-copy">{previews[destination]}</p>}
+        {marketplacePanel && (
+          <CarMarketplace
+            run={run}
+            season={season}
+            selectedListing={selectedCarListing}
+            onSelectForDeal={listing => onSelectCarListing?.(listing)}
+            onStartSandbox={() => onOpenSetup?.()}
+          />
+        )}
+        {destination && !sandboxPanel && !marketplacePanel && <p className="preview-copy">{previews[destination]}</p>}
         {onReturnToMenu && (
           <div className="detail-menu-return">
             <button type="button" className="text-button" onClick={onReturnToMenu}>

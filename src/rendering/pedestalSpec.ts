@@ -1,3 +1,4 @@
+import type { CarVisualSpec } from '../types/vehicle.ts'
 import type { LandmarkId, WorldPoint } from '../types/world.ts'
 import { SEASONS } from './seasons.ts'
 import type { SeasonId } from './seasons.ts'
@@ -32,8 +33,17 @@ export const PEDESTAL_LANDMARK_SPECS: Record<LandmarkId, PedestalLandmarkSpec> =
   player: { scale: 1.02, position: [0, 0, 0.05], rotationY: 0 },
 }
 
-export function getPedestalCacheKey(id: LandmarkId, season: SeasonId, outfit: string): string {
-  return id === 'player' ? `player:${season}:${outfit}` : `${id}:${season}`
+export function getPedestalCacheKey(
+  id: LandmarkId,
+  season: SeasonId,
+  outfit: string,
+  carVisual?: CarVisualSpec,
+): string {
+  if (id === 'player') return `player:${season}:${outfit}`
+  if (id === 'car' && carVisual) {
+    return `car:${season}:${carVisual.bodyStyle}:${carVisual.paint}:${carVisual.trim ?? 'standard'}`
+  }
+  return `${id}:${season}`
 }
 
 export type MiniIslandTexture = 'grass' | 'snow' | 'path' | 'earth' | 'stone' | 'bark' | 'foliage'

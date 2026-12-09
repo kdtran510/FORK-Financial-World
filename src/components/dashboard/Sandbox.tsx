@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { CheckCircle2, Sparkles } from 'lucide-react'
+import { ArrowUpRight, CheckCircle2, RefreshCw, Sparkles, Store } from 'lucide-react'
 import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { trailGt } from '../../data/mock'
 import {
@@ -24,7 +24,11 @@ import { sandboxPresets } from '../../game/sandboxPresets'
 import { dollars, sandboxDollars } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
 import { compareAutoAprToFred, predictFredCalibratedGrowth } from '../../lib/macroAnalytics'
+import type { SeasonId } from '../../rendering/seasons'
+import type { CarListing, CarVisualSpec } from '../../types/vehicle'
+import { DEFAULT_CAR_VISUAL } from '../../types/vehicle'
 import { Progress } from '../ui/display'
+import { VoxelCarPreview } from './VoxelCarPreview'
 
 type NumericProfileKey = Exclude<keyof SandboxProfile, 'student'>
 
@@ -95,7 +99,11 @@ export function SandboxSetup({ onStart, onCancel }: { onStart: (profile: Sandbox
     }
     onStart({
       ...profile,
-      student: { ...student, schoolName: student.schoolName?.trim() || undefined },
+      student: {
+        ...student,
+        playerName: student.playerName?.trim() || undefined,
+        schoolName: student.schoolName?.trim() || undefined,
+      },
     })
   }
 
@@ -261,30 +269,56 @@ type DealMode = 'loan48' | 'loan60' | 'cash'
 export function SandboxCar({
   run,
   fred = defaultFredDataset,
+  season = 'summer',
+  selectedListing,
   onPurchase,
+  onTradeIn,
+  onOpenMarketplace,
+  onClearSelectedListing,
 }: {
   run: SandboxState
   fred?: FredDataset
+  season?: SeasonId
+  selectedListing?: CarListing | null
   onPurchase: (purchase: CarPurchase) => void
+  onTradeIn?: (purchase: CarPurchase) => void
+  onOpenMarketplace?: () => void
+  onClearSelectedListing?: () => void
 }) {
-  const defaultDown = Math.min(1500, Math.max(0, Math.floor(run.checking / 250) * 250))
+  const initialPrice = selectedListing?.avgPrice ?? trailGt.value
+  const initialCosts = selectedListing?.monthlyCosts ?? (trailGt.fuel + trailGt.insurance + trailGt.upkeep)
+  const initialDown = Math.min(initialPrice, Math.max(0, Math.floor(Math.min(run.checking, initialPrice * 0.2) / 250) * 250))
   const defaultApr = Number(fred.series.auto48.latest.toFixed(2))
   const [mode, setMode] = useState<DealMode>('loan48')
-  const [price, setPrice] = useState<number>(trailGt.value)
-  const [downPayment, setDownPayment] = useState<number>(defaultDown)
+  const [price, setPrice] = useState<number>(initialPrice)
+  const [downPayment, setDownPayment] = useState<number>(Math.min(1500, initialDown || Math.floor(run.checking / 250) * 250))
   const [annualRate, setAnnualRate] = useState<number>(defaultApr)
   const [termMonths, setTermMonths] = useState<number>(48)
-  const [monthlyCosts, setMonthlyCosts] = useState<number>(trailGt.fuel + trailGt.insurance + trailGt.upkeep)
+  const [monthlyCosts, setMonthlyCosts] = useState<number>(initialCosts)
+
+  useEffect(() => {
+    if (!selectedListing) return
+    setPrice(selectedListing.avgPrice)
+    setMonthlyCosts(selectedListing.monthlyCosts)
+    const targetDown = Math.min(
+      selectedListing.avgPrice,
+      Math.max(0, Math.round((selectedListing.avgPrice * 0.15) / 250) * 250),
+    )
+    setDownPayment(targetDown)
+  }, [selectedListing])
+
   const effectiveDown = mode === 'cash' ? price : downPayment
+  const isTradeIn = Boolean(run.car && selectedListing)
   const oppCost = useMemo(
-    () => (!run.car && effectiveDown > 0
+    () => ((!run.car || isTradeIn) && effectiveDown > 0
       ? predictFredCalibratedGrowth({ principal: effectiveDown, monthlyContribution: 0, years: 5, fred, realDollars: true, simulations: 200, seed: 77 }).forecast
       : null),
-    [run.car, effectiveDown, fred],
+    [run.car, isTradeIn, effectiveDown, fred],
   )
 
   const car = run.car
-  if (car) {
+  if (car && !selectedListing) {
+    const ownedName = car.name ?? 'Trail GT'
     const paidAmount = Math.max(0, car.value - car.balance)
     const paidPct = car.value > 0 ? Math.min(100, Math.round((paidAmount / car.value) * 100)) : 100
     const paidOff = car.balance === 0
@@ -292,11 +326,16 @@ export function SandboxCar({
     return (
       <div className="lesson car-owned-card" aria-label="Your car">
         <div className="car-owned-head">
-          <h3><CheckCircle2 size={15} aria-hidden="true" /> Owned Trail GT</h3>
+          <h3><CheckCircle2 size={15} aria-hidden="true" /> Owned {ownedName}</h3>
           <span className={'simulate-badge' + (paidOff ? ' is-gold' : '')}>
             {paidOff ? 'Paid off!' : `${car.monthsRemaining} mo left`}
           </span>
         </div>
+        {car.visual && (
+          <div className="car-deal-preview-mini">
+            <VoxelCarPreview visual={car.visual} season={season} compact />
+          </div>
+        )}
         <div className="car-payoff-bar">
           <div className="car-payoff-meta">
             <span>Loan payoff progress</span>
@@ -309,6 +348,13 @@ export function SandboxCar({
           <div><dt>Remaining car debt</dt><dd>{sandboxDollars(car.balance)}</dd></div>
           <div><dt>Monthly ownership costs</dt><dd>{sandboxDollars(car.monthlyCosts)}</dd></div>
         </dl>
+        {onOpenMarketplace && (
+          <button type="button" className="text-button deal-marketplace-btn" onClick={onOpenMarketplace}>
+            <Store size={14} aria-hidden="true" />
+            <span>Shop / Trade In Car</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </button>
+        )}
       </div>
     )
   }
@@ -330,27 +376,71 @@ export function SandboxCar({
     }
   }
 
+  const activeName = selectedListing?.displayName ?? 'Trail GT'
+  const activeVisual: CarVisualSpec = selectedListing
+    ? {
+        bodyStyle: selectedListing.bodyStyle,
+        paint: selectedListing.defaultPaint,
+        accent: '#f5e9dc',
+        trim: selectedListing.trim ?? 'standard',
+      }
+    : DEFAULT_CAR_VISUAL
+
   const draft: CarPurchase = {
     price,
     downPayment: effectiveDown,
     annualRate: mode === 'cash' ? 0 : annualRate,
     termMonths: mode === 'cash' ? 0 : termMonths,
     monthlyCosts,
+    name: activeName,
+    visual: activeVisual,
   }
   const quote = quoteCarPurchase(draft)
   const currentTotals = summarizeSandbox(run)
-  const shortfallAmount = Math.max(0, Math.round((effectiveDown - run.checking) * 100) / 100)
+  const tradeInEquity = isTradeIn && car ? Math.round((car.value - car.balance) * 100) / 100 : 0
+  const netCashDue = Math.round((effectiveDown - tradeInEquity) * 100) / 100
+  const cashBack = netCashDue < 0 ? Math.abs(netCashDue) : 0
+  const effectiveCashRequired = Math.max(0, netCashDue)
+  const shortfallAmount = Math.max(0, Math.round((effectiveCashRequired - run.checking) * 100) / 100)
   const shortfall = shortfallAmount > 0
-  const remainingChecking = Math.round((run.checking - effectiveDown) * 100) / 100
-  const cashUsedPct = run.checking > 0 ? Math.min(100, Math.max(0, (effectiveDown / run.checking) * 100)) : 100
-  const afterCashFlow = quote ? Math.round((currentTotals.cashFlow - quote.monthlyTotal) * 100) / 100 : currentTotals.cashFlow
+  const remainingChecking = Math.round((run.checking - netCashDue) * 100) / 100
+  const cashUsedPct = run.checking > 0 ? Math.min(100, Math.max(0, (effectiveCashRequired / run.checking) * 100)) : 100
+  const oldMonthlyCar = isTradeIn && car ? car.monthlyPayment + car.monthlyCosts : 0
+  const afterCashFlow = quote ? Math.round((currentTotals.cashFlow + oldMonthlyCar - quote.monthlyTotal) * 100) / 100 : currentTotals.cashFlow
   const downPct = price > 0 ? Math.round((effectiveDown / price) * 100) : 0
   const aprBenchmark = mode !== 'cash' ? compareAutoAprToFred(annualRate, fred) : null
 
   return (
     <div className="lesson car-deal-explorer">
-      <h3>Compare Cash vs. Loan</h3>
-      <p>Pick a payment option and adjust your down payment to see how it affects your cash and monthly budget.</p>
+      <div className="car-deal-selected-bar">
+        <VoxelCarPreview visual={activeVisual} season={season} compact />
+        <div className="car-deal-selected-meta">
+          <span className="car-deal-selected-kicker">
+            {isTradeIn ? 'Trade-In Replacement' : 'Selected Vehicle'}
+          </span>
+          <strong>{activeName}</strong>
+          <div className="car-deal-selected-actions">
+            {onOpenMarketplace && (
+              <button type="button" className="journal-button showcase-mini-btn" onClick={onOpenMarketplace}>
+                <Store size={12} aria-hidden="true" />
+                Change Car
+              </button>
+            )}
+            {selectedListing && onClearSelectedListing && (
+              <button type="button" className="journal-button showcase-mini-btn" onClick={onClearSelectedListing}>
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <h3>{isTradeIn ? 'Trade-In vs. Loan Comparison' : 'Compare Cash vs. Loan'}</h3>
+      <p>
+        {isTradeIn
+          ? `Apply ${sandboxDollars(tradeInEquity)} trade-in equity from your ${car?.name ?? 'Trail GT'} toward ${activeName}.`
+          : 'Pick a payment option and adjust your down payment to see how it affects your cash and monthly budget.'}
+      </p>
 
       <div className="deal-modes" role="group" aria-label="Payment option">
         <button type="button" className="journal-button" aria-pressed={mode === 'loan48'} onClick={() => selectMode('loan48')}>
@@ -386,8 +476,10 @@ export function SandboxCar({
         <section className="deal-impact" aria-label="Purchase preview" aria-live="polite">
           <div className="impact-block">
             <div className="impact-row">
-              <span>Upfront cash due</span>
-              <strong>{sandboxDollars(effectiveDown)}</strong>
+              <span>{isTradeIn ? (cashBack > 0 ? 'Cash back to checking' : 'Net cash due at signing') : 'Upfront cash due'}</span>
+              <strong className={cashBack > 0 ? 'tone-green' : undefined}>
+                {cashBack > 0 ? `+${sandboxDollars(cashBack)}` : sandboxDollars(effectiveCashRequired)}
+              </strong>
             </div>
             <div className={'cashflow-meter' + (shortfall ? ' is-shortfall' : '')} aria-hidden="true">
               <span className={'cashflow-seg ' + (shortfall ? 'is-car' : 'is-living')} style={{ width: `${cashUsedPct}%` }} />
@@ -395,7 +487,7 @@ export function SandboxCar({
             <p className={shortfall ? 'sandbox-alert' : 'impact-sub'}>
               {shortfall
                 ? `Checking is short by ${sandboxDollars(shortfallAmount)}.`
-                : `${sandboxDollars(remainingChecking)} left in checking after purchase.`}
+                : `${sandboxDollars(remainingChecking)} in checking after ${isTradeIn ? 'swap' : 'purchase'}.`}
             </p>
           </div>
 
@@ -462,9 +554,10 @@ export function SandboxCar({
         className="text-button deal-buy-btn"
         type="button"
         disabled={!quote || shortfall}
-        onClick={() => onPurchase(draft)}
+        onClick={() => (isTradeIn && onTradeIn ? onTradeIn(draft) : onPurchase(draft))}
       >
-        Buy Trail GT
+        {isTradeIn && <RefreshCw size={14} aria-hidden="true" />}
+        <span>{isTradeIn ? `Trade In for ${activeName}` : `Buy ${activeName}`}</span>
       </button>
     </div>
   )

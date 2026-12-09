@@ -9,6 +9,8 @@ let IntroSequence
 let MainMenu
 let AssetShowcase
 let FinanceHud
+let FieldJournal
+let JournalArt
 let App
 let sandbox
 let sandboxPresets
@@ -23,6 +25,8 @@ before(async () => {
   ;({ MainMenu } = await server.ssrLoadModule('/src/components/intro/MainMenu.tsx'))
   ;({ AssetShowcase } = await server.ssrLoadModule('/src/components/dashboard/AssetShowcase.tsx'))
   ;({ FinanceHud } = await server.ssrLoadModule('/src/components/dashboard/FinanceHud.tsx'))
+  ;({ FieldJournal } = await server.ssrLoadModule('/src/components/dashboard/FieldJournal.tsx'))
+  ;({ JournalArt } = await server.ssrLoadModule('/src/components/dashboard/JournalArt.tsx'))
   ;({ App } = await server.ssrLoadModule('/src/App.tsx'))
   sandbox = await server.ssrLoadModule('/src/game/sandbox.ts')
   ;({ sandboxPresets } = await server.ssrLoadModule('/src/game/sandboxPresets.ts'))
@@ -146,6 +150,20 @@ test('AssetShowcase with showExplanation renders full educational summary, uses/
   assert.match(treeHtml, /Opening an investment account/i)
   assert.match(treeHtml, /compound returns/i)
   assert.match(treeHtml, /emergency cash cushion/i)
+
+  const namedRun = sandbox.startSandbox({
+    ...sandboxPresets[0].profile,
+    student: {
+      ...sandboxPresets[0].profile.student,
+      playerName: 'Alex',
+    },
+  })
+  const playerHtml = renderToStaticMarkup(
+    createElement(AssetShowcase, makeShowcaseProps({ asset: 'player', run: namedRun, showExplanation: true })),
+  )
+  assert.match(playerHtml, /aria-label="Alex financial explanation"/)
+  assert.match(playerHtml, /<h3>Alex<\/h3>/)
+  assert.doesNotMatch(playerHtml, /Riley/)
 })
 
 test('AssetShowcase reflects unlocked/owned status after acquiring each asset', () => {
@@ -245,4 +263,46 @@ test('FinanceHud renders crisp seasonal 2D GUI floating stat islands in sandbox 
   assert.match(practiceHtml, /Daily quest/)
   assert.match(practiceHtml, /Inspect the car/)
   assert.doesNotMatch(practiceHtml, /<button\b(?:(?!<\/button>)[\s\S])*<button\b/)
+})
+
+test('FieldJournal and JournalArt render seasonal effects, custom car visual/snapshot, and lock states', () => {
+  const lockedHtml = renderToStaticMarkup(
+    createElement(JournalArt, {
+      asset: 'home',
+      season: 'winter',
+      locked: true,
+      snapshot: 'data:image/png;base64,AAA',
+      label: 'Cedar Cottage',
+    }),
+  )
+  assert.match(lockedHtml, /data-season="winter"/)
+  assert.match(lockedHtml, /data-locked="true"/)
+  assert.match(lockedHtml, /journal-diorama-weather is-winter/)
+  assert.match(lockedHtml, /class="journal-live-sprite is-locked"/)
+  assert.match(lockedHtml, />Locked</)
+
+  const bmwRun = sandbox.buyCar(sandbox.startSandbox(sandboxPresets[0].profile), {
+    price: 27400,
+    downPayment: 1500,
+    annualRate: 5,
+    termMonths: 48,
+    monthlyCosts: 360,
+    name: '2020 BMW 330i',
+    visual: { bodyStyle: 'sedan', paint: '#2e74c7', trim: 'standard' },
+  })
+  const journalHtml = renderToStaticMarkup(
+    createElement(FieldJournal, {
+      page: 'accounts',
+      run: bmwRun,
+      season: 'autumn',
+      onPage: () => {},
+      onInspectLandmark: () => {},
+      onQuest: () => {},
+    }),
+  )
+  assert.match(journalHtml, /2020 BMW 330i/)
+  assert.match(journalHtml, /data-season="autumn"/)
+  assert.match(journalHtml, /journal-pixel-bird/)
+  assert.match(journalHtml, /data-body-style="sedan"/)
+  assert.match(journalHtml, /Inspect on Island/)
 })

@@ -112,3 +112,41 @@ export function getCameraPose(
 
   return { position, target, zoom }
 }
+
+export type CutsceneShotId = 'character' | 'island-wide' | 'bank-home' | 'car-tree' | 'hero-overview'
+
+export function getCutscenePose(
+  shot: CutsceneShotId,
+  viewport: ViewportSize,
+  frame?: ViewportSize,
+): CameraPose {
+  const fit = computeOverviewFit(viewport, frame)
+  switch (shot) {
+    case 'character':
+      return {
+        position: [6.8, 5.8, 12.2],
+        target: [0.25, 0.45, 1.06],
+        zoom: Math.max(1, fit * 2.15),
+      }
+    case 'island-wide':
+      return {
+        position: [19.5, 16.5, 16.5],
+        target: [0, -0.8, 0],
+        zoom: Math.max(1, fit * 0.94),
+      }
+    case 'bank-home':
+      return {
+        position: [11.5, 9.6, 13.5],
+        target: [-0.2, 0.4, -2.5],
+        zoom: Math.max(1, fit * 1.48),
+      }
+    case 'car-tree':
+      return {
+        position: [10.5, 9.0, 15.0],
+        target: [0.1, 0.2, 1.5],
+        zoom: Math.max(1, fit * 1.44),
+      }
+    case 'hero-overview':
+      return getCameraPose(null, viewport, frame)
+  }
+}

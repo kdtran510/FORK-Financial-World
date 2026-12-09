@@ -10,11 +10,12 @@ import {
   easeInOutCubic,
   getArrivalPose,
   getCameraPose,
+  getCutscenePose,
   MAX_FOCUS_ZOOM_SCALE,
   OVERVIEW_POSITION,
   OVERVIEW_TARGET,
 } from './cameraFocus'
-import type { CameraPose } from './cameraFocus'
+import type { CameraPose, CutsceneShotId } from './cameraFocus'
 
 export type CameraAction = 'left' | 'right' | 'in' | 'out' | 'reset'
 export type CameraCommand = { action: CameraAction }
@@ -39,6 +40,7 @@ export function Camera({
   frame,
   still,
   arrivalSwoop = false,
+  cutsceneShot = null,
   onDragStart,
 }: {
   focus: LandmarkId | null
@@ -46,6 +48,7 @@ export function Camera({
   frame?: CameraFrame
   still: boolean
   arrivalSwoop?: boolean
+  cutsceneShot?: CutsceneShotId | null
   onDragStart?: () => void
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
@@ -55,6 +58,7 @@ export function Camera({
   const swoopConsumed = useRef(false)
   const isArrivalTween = useRef(false)
   const prevFocus = useRef<LandmarkId | null>(focus)
+  const prevCutsceneShot = useRef<CutsceneShotId | null>(cutsceneShot)
 
   const camera = useThree(state => state.camera) as OrthographicCamera
   const { width, height } = useThree(state => state.size)
@@ -96,6 +100,33 @@ export function Camera({
 
   useLayoutEffect(() => {
     if (fit <= 0 || !controls.current) return
+    if (cutsceneShot && !initialized.current) {
+      swoopConsumed.current = true
+      initialized.current = true
+      if (still) {
+        applyPoseImmediate(getCutscenePose(cutsceneShot, { width, height }, frame))
+      } else {
+        applyPoseImmediate(getArrivalPose({ width, height }, frame))
+        isArrivalTween.current = true
+        startTweenTo(getCutscenePose(cutsceneShot, { width, height }, frame), 1200)
+      }
+      controls.current.saveState()
+      return
+    }
+    if (cutsceneShot) {
+      if (prevCutsceneShot.current === cutsceneShot) {
+        const targetPose = getCutscenePose(cutsceneShot, { width, height }, frame)
+        if (tween.current) {
+          tween.current.toZoom = targetPose.zoom
+        } else {
+          applyPoseImmediate(targetPose)
+        }
+      }
+      return
+    }
+    if (prevCutsceneShot.current !== null) {
+      return
+    }
     if (arrivalSwoop && !swoopConsumed.current && !still && !focus) {
       swoopConsumed.current = true
       applyPoseImmediate(getArrivalPose({ width, height }, frame))
@@ -117,15 +148,28 @@ export function Camera({
       initialized.current = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [applyPoseImmediate, arrivalSwoop, fit, frame, height, startTweenTo, still, width])
+  }, [applyPoseImmediate, arrivalSwoop, cutsceneShot, fit, frame, height, startTweenTo, still, width])
 
   useEffect(() => {
-    if (!initialized.current || prevFocus.current === focus || fit <= 0) return
+    if (!initialized.current || fit <= 0) return
+    if (prevCutsceneShot.current === cutsceneShot) return
+    const wasCutscene = prevCutsceneShot.current !== null
+    prevCutsceneShot.current = cutsceneShot
+    isArrivalTween.current = false
+    if (cutsceneShot) {
+      startTweenTo(getCutscenePose(cutsceneShot, { width, height }, frame), 1150)
+    } else if (wasCutscene) {
+      startTweenTo(getCameraPose(focus, { width, height }, frame), 720)
+    }
+  }, [cutsceneShot, fit, focus, frame, height, startTweenTo, width])
+
+  useEffect(() => {
+    if (!initialized.current || prevFocus.current === focus || fit <= 0 || cutsceneShot) return
     prevFocus.current = focus
     isArrivalTween.current = false
     const pose = getCameraPose(focus, { width, height }, frame)
     startTweenTo(pose, 680)
-  }, [fit, focus, frame, height, startTweenTo, width])
+  }, [cutsceneShot, fit, focus, frame, height, startTweenTo, width])
 
   useFrame(() => {
     const activeTween = tween.current
@@ -178,6 +222,7 @@ export function Camera({
     <OrbitControls
       ref={controls}
       target={OVERVIEW_TARGET}
+      enabled={!cutsceneShot}
       enablePan={false}
       enableDamping={false}
       minPolarAngle={Math.PI * 0.18}

@@ -131,19 +131,23 @@ export function createMonthEffects(previous: SandboxState, next: SandboxState, n
 export function createCarPurchaseEffects(
   previous: SandboxState,
   next: SandboxState,
-  _purchase: CarPurchase,
+  purchase: CarPurchase,
   now: number,
 ): { effects: WorldEffect[]; banner: SandboxBanner } {
-  const downPaid = cents(previous.checking - next.checking)
+  const cashDelta = cents(next.checking - previous.checking)
+  const isTradeIn = previous.car !== null
+  const carName = next.car?.name ?? purchase.name?.trim() ?? 'Trail GT'
   const effects: WorldEffect[] = []
 
-  if (downPaid > 0) {
+  if (cashDelta !== 0) {
     effects.push({
       id: `car-buy-bank-${now}`,
       landmark: 'bank',
-      text: signedMoney(-downPaid),
-      detail: 'Down payment',
-      tone: 'negative',
+      text: signedMoney(cashDelta),
+      detail: isTradeIn
+        ? cashDelta > 0 ? 'Trade-in credit' : 'Trade-in cash due'
+        : 'Down payment',
+      tone: cashDelta > 0 ? 'positive' : 'negative',
       delayMs: 0,
       createdAt: now,
     })
@@ -153,18 +157,24 @@ export function createCarPurchaseEffects(
   effects.push({
     id: `car-buy-car-${now}`,
     landmark: 'car',
-    text: 'Trail GT owned!',
-    detail: financed ? 'Financed' : 'Paid in cash',
+    text: isTradeIn ? `${carName} parked!` : `${carName} owned!`,
+    detail: isTradeIn
+      ? (financed ? 'Traded in · Financed' : 'Traded in · Paid cash')
+      : (financed ? 'Financed' : 'Paid in cash'),
     tone: 'milestone',
-    delayMs: downPaid > 0 ? 220 : 0,
+    delayMs: cashDelta !== 0 ? 220 : 0,
     createdAt: now,
   })
 
   const banner: SandboxBanner = {
     id: `car-${now}`,
-    text: financed
-      ? `Trail GT financed — ${sandboxDollars(next.car!.monthlyPayment)}/mo loan + upkeep.`
-      : 'Trail GT bought outright with cash!',
+    text: isTradeIn
+      ? financed
+        ? `Traded in for ${carName} — ${sandboxDollars(next.car!.monthlyPayment)}/mo loan + upkeep.`
+        : `Traded in for ${carName} — owned outright!`
+      : financed
+        ? `${carName} financed — ${sandboxDollars(next.car!.monthlyPayment)}/mo loan + upkeep.`
+        : `${carName} bought outright with cash!`,
     tone: 'milestone',
   }
 

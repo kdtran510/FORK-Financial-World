@@ -6,6 +6,7 @@ import { landmarks } from '../../data/mock'
 import type { LandmarkId } from '../../types/world'
 import type { SandboxRenderState } from '../../types/worldEffects'
 import type { CameraAction, CameraCommand, CameraFrame } from '../../rendering/Camera'
+import type { CutsceneShotId } from '../../rendering/cameraFocus'
 import type { SeasonId } from '../../rendering/seasons'
 import { PixelPedestalIcon } from './PixelPedestalIcons'
 import { PixelSky } from './PixelSky'
@@ -62,8 +63,10 @@ export function World({
   transitionStartedAt,
   season = 'summer',
   arrivalSwoop = false,
+  cutsceneShot = null,
   sandbox,
   onWebglUnavailable,
+  onPedestalSnapshots,
   onSelect,
   onLearnMore,
 }: {
@@ -72,8 +75,10 @@ export function World({
   transitionStartedAt: number | null
   season?: SeasonId
   arrivalSwoop?: boolean
+  cutsceneShot?: CutsceneShotId | null
   sandbox?: SandboxRenderState
   onWebglUnavailable?: () => void
+  onPedestalSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
   onSelect: (id: LandmarkId, trigger: HTMLElement) => void
   onLearnMore: (id: LandmarkId, trigger?: HTMLElement) => void
 }) {
@@ -91,6 +96,11 @@ export function World({
   const webglOk = !unavailable
   const canvasPromptEnabled = webglOk && !still
   const hint = hoverState?.id ?? null
+
+  const handlePedestalSnapshots = useCallback((next: Partial<Record<LandmarkId, string>>) => {
+    setPedestalSnapshots(next)
+    onPedestalSnapshots?.(next)
+  }, [onPedestalSnapshots])
 
   const clearHoverTimeout = useCallback(() => {
     if (hoverTimeoutRef.current !== null) {
@@ -189,6 +199,13 @@ export function World({
     hoverId && hoverId !== 'player' && sandbox?.active && !sandbox.unlockedAssets[hoverId],
   )
 
+  const resolveLandmarkName = (id: LandmarkId) =>
+    id === 'car' && sandbox?.carName
+      ? sandbox.carName
+      : id === 'player' && sandbox?.playerName
+        ? sandbox.playerName
+        : landmarks[id].name
+
   function renderDockHoverCard() {
     if (!showDockHoverCard || !hoverId) return null
     if (isHoverLocked) {
@@ -221,6 +238,7 @@ export function World({
         </div>
       )
     }
+    const hoverTitle = resolveLandmarkName(hoverId)
     return (
       <div
         className="hover-card"
@@ -228,7 +246,7 @@ export function World({
         onMouseEnter={clearHoverTimeout}
         onMouseLeave={() => scheduleDismiss('dock')}
       >
-        <strong>{landmarks[hoverId].name}</strong>
+        <strong>{hoverTitle}</strong>
         <span>{landmarks[hoverId].category}</span>
       </div>
     )
@@ -253,10 +271,11 @@ export function World({
                 frame={frame}
                 still={still}
                 arrivalSwoop={arrivalSwoop}
+                cutsceneShot={cutsceneShot}
                 transitionStartedAt={transitionStartedAt}
                 season={season}
                 sandbox={sandbox}
-                onPedestalSnapshots={setPedestalSnapshots}
+                onPedestalSnapshots={handlePedestalSnapshots}
                 canvasHoverPrompt={hoverState?.source === 'canvas' && canvasPromptEnabled ? hoverState.id : null}
                 onHover={handleCanvasHover}
                 onPromptPointerEnter={handlePromptPointerEnter}
@@ -272,12 +291,13 @@ export function World({
         <nav className="landmark-menu" aria-label="Island landmarks">
           {items.map(({ id, label }) => {
             const locked = id !== 'player' && Boolean(sandbox?.active && !sandbox.unlockedAssets[id])
+            const landmarkName = resolveLandmarkName(id)
             return (
               <Fragment key={id}>
                 <button
                   type="button"
                   className="landmark-tile"
-                  title={locked ? `${landmarks[id].name} (Locked)` : landmarks[id].name}
+                  title={locked ? `${landmarkName} (Locked)` : landmarkName}
                   data-landmark={id}
                   data-locked={locked ? 'true' : undefined}
                   aria-pressed={selected === id}

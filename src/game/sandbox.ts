@@ -1,3 +1,4 @@
+import type { CarVisualSpec } from '../types/vehicle.ts'
 import type { LandmarkId, UnlockedAssets } from '../types/world.ts'
 import { getAcademicStatus, getPostGradOffer } from './collegeTimeline.ts'
 import type { StudentContext } from './collegeTimeline.ts'
@@ -20,6 +21,8 @@ export type CarPurchase = {
   annualRate: number
   termMonths: number
   monthlyCosts: number
+  name?: string
+  visual?: CarVisualSpec
 }
 
 export type SandboxState = {
@@ -29,6 +32,8 @@ export type SandboxState = {
   unlockedAssets: UnlockedAssets
   postGradStarted?: boolean
   car: null | {
+    name?: string
+    visual?: CarVisualSpec
     value: number
     monthlyCosts: number
     balance: number
@@ -127,6 +132,32 @@ export function buyCar(state: SandboxState, purchase: CarPurchase): SandboxState
     checking: cents(state.checking - cents(purchase.downPayment)),
     unlockedAssets: { ...state.unlockedAssets, car: true },
     car: {
+      name: purchase.name?.trim() || 'Trail GT',
+      visual: purchase.visual ? { ...purchase.visual } : undefined,
+      value: cents(purchase.price),
+      monthlyCosts: cents(purchase.monthlyCosts),
+      balance: quote.amountFinanced,
+      monthlyPayment: quote.monthlyPayment,
+      annualRate: purchase.annualRate,
+      monthsRemaining: quote.amountFinanced > 0 ? purchase.termMonths : 0,
+    },
+  }
+}
+
+export function tradeInCar(state: SandboxState, purchase: CarPurchase): SandboxState | null {
+  if (!state.car) return null
+  const quote = quoteCarPurchase(purchase)
+  if (!quote) return null
+  const tradeInEquity = cents(state.car.value - state.car.balance)
+  const nextChecking = cents(state.checking + tradeInEquity - cents(purchase.downPayment))
+  if (nextChecking < 0 || !validMoney(nextChecking)) return null
+  return {
+    ...state,
+    checking: nextChecking,
+    unlockedAssets: { ...state.unlockedAssets, car: true },
+    car: {
+      name: purchase.name?.trim() || 'Trail GT',
+      visual: purchase.visual ? { ...purchase.visual } : undefined,
       value: cents(purchase.price),
       monthlyCosts: cents(purchase.monthlyCosts),
       balance: quote.amountFinanced,

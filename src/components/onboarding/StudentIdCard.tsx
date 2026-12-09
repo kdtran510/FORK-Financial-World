@@ -1,6 +1,7 @@
 import {
   DEGREE_TRACKS,
   getAcademicStatus,
+  getPlayerDisplayName,
   getPostGradOffer,
   GRADE_YEARS,
   HOUSING_STYLES,
@@ -103,6 +104,8 @@ export function StudentIdCard({ student, profile, outfit }: StudentIdCardProps) 
   const stats = safeCardStats(profile)
   const displayAge = Number.isFinite(profile.age) && profile.age > 0 ? Math.floor(profile.age) : GRADE_YEARS[student.gradeYear].startAge
 
+  const playerName = getPlayerDisplayName(student)
+
   return (
     <aside className="id-card" aria-label="Live student ID card preview">
       <div className="id-card-header">
@@ -133,7 +136,7 @@ export function StudentIdCard({ student, profile, outfit }: StudentIdCardProps) 
         <dl className="id-card-meta">
           <div className="id-card-row">
             <dt>Student</dt>
-            <dd>Riley · Age {displayAge}</dd>
+            <dd>{playerName} · Age {displayAge}</dd>
           </div>
           <div className="id-card-row">
             <dt>Major</dt>

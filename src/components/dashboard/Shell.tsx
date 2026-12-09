@@ -1,5 +1,6 @@
 import { BookOpen, Compass, FlaskConical, Store } from 'lucide-react'
 import { player } from '../../data/mock'
+import { AudioControl } from '../ui/AudioControl.tsx'
 import { Progress } from '../ui/display'
 
 const navigation = [
@@ -48,6 +49,7 @@ export function Shell({ active = 'World', onNavigate, onProfile }: {
             <span className="xp-readout">{player.earned}/{player.xpPerLevel} XP</span>
             <Progress value={player.earned / player.xpPerLevel * 100} label="XP to next level" tone="gold" />
           </div>
+          <AudioControl />
         </div>
       </div>
     </header>

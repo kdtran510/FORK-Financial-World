@@ -10,6 +10,7 @@ import type { LandmarkId, WorldPoint } from '../types/world'
 import type { SandboxRenderState } from '../types/worldEffects'
 import { Camera, initialCameraPosition } from './Camera'
 import type { CameraCommand, CameraFrame } from './Camera'
+import type { CutsceneShotId } from './cameraFocus'
 import { FloatingCallouts, SITE_ANCHORS } from './FloatingCallouts'
 import { PedestalIconBaker } from './PedestalIcons'
 import { SeasonalEffects } from './SeasonalEffects'
@@ -30,6 +31,7 @@ type SceneProps = {
   frame?: CameraFrame
   still: boolean
   arrivalSwoop?: boolean
+  cutsceneShot?: CutsceneShotId | null
   transitionStartedAt: number | null
   season?: SeasonId
   sandbox?: SandboxRenderState
@@ -261,6 +263,7 @@ export default function Scene({
   frame,
   still,
   arrivalSwoop,
+  cutsceneShot,
   transitionStartedAt,
   season = 'summer',
   sandbox,
@@ -280,7 +283,7 @@ export default function Scene({
     if (id === 'player') return <Player outfit={outfit} still={still} />
     if (!unlocked) return <AssetPlaceholder id={id} hovered={active === id} bounds={bounds} />
     if (id === 'house') return <Cottage season={season} />
-    if (id === 'car') return <SportsCar />
+    if (id === 'car') return <SportsCar visual={sandbox?.carVisual} />
     if (id === 'bank') return <Bank season={season} />
     return <Oak still={still} season={season} />
   }
@@ -319,8 +322,16 @@ export default function Scene({
         still={still}>{node}</Site>)}
     <FloatingCallouts effects={sandbox?.effects ?? []} still={still} />
     {onPedestalSnapshots && (
-      <PedestalIconBaker season={season} outfit={outfit} onSnapshots={onPedestalSnapshots} />
+      <PedestalIconBaker season={season} outfit={outfit} carVisual={sandbox?.carVisual} onSnapshots={onPedestalSnapshots} />
     )}
-    <Camera focus={focused} command={command} frame={frame} still={still} arrivalSwoop={arrivalSwoop} onDragStart={onDragStart} />
+    <Camera
+      focus={focused}
+      command={command}
+      frame={frame}
+      still={still}
+      arrivalSwoop={arrivalSwoop}
+      cutsceneShot={cutsceneShot}
+      onDragStart={onDragStart}
+    />
   </Canvas>
 }

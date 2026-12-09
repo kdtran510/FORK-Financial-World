@@ -21,6 +21,7 @@ import { signedMoney } from '../../game/sandboxEffects.ts'
 import { sandboxPresets } from '../../game/sandboxPresets.ts'
 import { sandboxDollars } from '../../lib/finance.ts'
 import type { SeasonId } from '../../rendering/seasons.ts'
+import { AudioControl } from '../ui/AudioControl.tsx'
 import { PixelSky } from '../world/PixelSky.tsx'
 import { StudentIdCard } from './StudentIdCard.tsx'
 import './onboarding.css'
@@ -85,8 +86,15 @@ export function SandboxOnboarding({
 
   function pickPreset(id: string, nextProfile: SandboxProfile) {
     setSelectedPresetId(id)
-    if (nextProfile.student) setStudent({ ...nextProfile.student })
-    setProfile({ ...nextProfile })
+    const preservedName = student.playerName
+    const nextStudent: StudentContext = nextProfile.student
+      ? { ...nextProfile.student, playerName: preservedName }
+      : { ...defaultStudent, playerName: preservedName }
+    setStudent(nextStudent)
+    setProfile({
+      ...nextProfile,
+      student: { ...nextStudent, playerName: preservedName?.trim() || undefined },
+    })
     setError('')
   }
 
@@ -95,6 +103,17 @@ export function SandboxOnboarding({
     setStudent(nextStudent)
     setSelectedPresetId('custom')
     setProfile(buildStudentProfile(nextStudent))
+    setError('')
+  }
+
+  function updatePlayerName(rawName: string) {
+    setStudent(current => ({ ...current, playerName: rawName }))
+    setProfile(current => ({
+      ...current,
+      student: current.student
+        ? { ...current.student, playerName: rawName.trim() || undefined }
+        : { ...student, playerName: rawName.trim() || undefined },
+    }))
     setError('')
   }
 
@@ -109,7 +128,11 @@ export function SandboxOnboarding({
     event.preventDefault()
     const normalized: SandboxProfile = {
       ...profile,
-      student: { ...student, schoolName: student.schoolName?.trim() || undefined },
+      student: {
+        ...student,
+        playerName: student.playerName?.trim() || undefined,
+        schoolName: student.schoolName?.trim() || undefined,
+      },
     }
     if (!isValidProfile(normalized)) {
       setError('Enter a whole starting age and non-negative monetary amounts.')
@@ -128,28 +151,32 @@ export function SandboxOnboarding({
       </div>
 
       <header className="onboarding-topbar">
-        <button type="button" className="onboarding-back-btn" onClick={onBack}>
+        <button type="button" className="onboarding-back-btn" data-sfx="back" onClick={onBack}>
           <ArrowLeft size={15} aria-hidden="true" />
           <span>{backLabel}</span>
         </button>
 
-        <nav className="onboarding-stepper" aria-label="Onboarding steps">
-          {ONBOARDING_STEPS.map(item => (
-            <button
-              key={item.id}
-              type="button"
-              className="onboarding-step-pill"
-              aria-current={step === item.id ? 'step' : undefined}
-              onClick={() => {
-                setError('')
-                setStep(item.id)
-              }}
-            >
-              <span className="step-num">{item.number}.</span>
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
+        <div className="onboarding-topbar-tools">
+          <nav className="onboarding-stepper" aria-label="Onboarding steps">
+            {ONBOARDING_STEPS.map(item => (
+              <button
+                key={item.id}
+                type="button"
+                className="onboarding-step-pill"
+                data-sfx="tab"
+                aria-current={step === item.id ? 'step' : undefined}
+                onClick={() => {
+                  setError('')
+                  setStep(item.id)
+                }}
+              >
+                <span className="step-num">{item.number}.</span>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+          <AudioControl />
+        </div>
       </header>
 
       <div className="onboarding-content">
@@ -160,8 +187,19 @@ export function SandboxOnboarding({
             <div className="onboarding-step-panel">
               <div className="onboarding-panel-head">
                 <h2>Pick your starting path</h2>
-                <p>Start with an archetype or customize your exact campus life next. Watch your Student ID update live.</p>
+                <p>Enter your name, pick a starter archetype, or customize your campus life. Watch your Student ID update live.</p>
               </div>
+
+              <label className="onboarding-text-field">
+                <span className="onboarding-field-label">Your name</span>
+                <input
+                  type="text"
+                  maxLength={24}
+                  placeholder="e.g. Alex (defaults to Riley)"
+                  value={student.playerName ?? ''}
+                  onChange={event => updatePlayerName(event.target.value)}
+                />
+              </label>
 
               <div className="onboarding-preset-list" role="group" aria-label="Starter paths">
                 {sandboxPresets.map(preset => {
@@ -288,6 +326,17 @@ export function SandboxOnboarding({
                     ))}
                   </div>
                 </div>
+
+                <label className="onboarding-text-field">
+                  <span className="onboarding-field-label">Your name</span>
+                  <input
+                    type="text"
+                    maxLength={24}
+                    placeholder="e.g. Alex (defaults to Riley)"
+                    value={student.playerName ?? ''}
+                    onChange={event => updatePlayerName(event.target.value)}
+                  />
+                </label>
 
                 <label className="onboarding-text-field">
                   <span className="onboarding-field-label">School name (optional)</span>

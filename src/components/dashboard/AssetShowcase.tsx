@@ -22,6 +22,7 @@ import { accounts, activities, goals, landmarks, player, trailGt } from '../../d
 import {
   DEGREE_TRACKS,
   getAcademicStatus,
+  getPlayerDisplayName,
   HOUSING_STYLE_ORDER,
   HOUSING_STYLES,
   SCHOOL_TYPES,
@@ -34,6 +35,8 @@ import { dollars, estimateHousingMonthly, goalProgress, sandboxDollars } from '.
 import type { FredDataset } from '../../lib/fredData'
 import { predictFredCalibratedGrowth, predictRealCashPower } from '../../lib/macroAnalytics'
 import { LANDMARK_ORDER } from '../../rendering/cameraFocus'
+import type { SeasonId } from '../../rendering/seasons'
+import type { CarListing } from '../../types/vehicle'
 import type { LandmarkId } from '../../types/world'
 import { AnimatedCurrency } from '../ui/AnimatedCurrency'
 import { VoxelFanChart } from '../ui/VoxelFanChart'
@@ -62,18 +65,21 @@ function LessonStrip({ asset }: { asset: LandmarkId }) {
 
 function AssetExplanationPanel({
   asset,
+  titleOverride,
   locked,
   open,
   onToggle,
   onNextStep,
 }: {
   asset: LandmarkId
+  titleOverride?: string
   locked: boolean
   open: boolean
   onToggle: () => void
   onNextStep: () => void
 }) {
   const edu = ASSET_EDUCATION[asset]
+  const headingTitle = titleOverride ?? edu.title
 
   if (!open) {
     return (
@@ -89,14 +95,14 @@ function AssetExplanationPanel({
     <section
       className="showcase-explanation"
       data-explanation-asset={asset}
-      aria-label={`${edu.title} financial explanation`}
+      aria-label={`${headingTitle} financial explanation`}
     >
       <div className="showcase-explanation-head">
         <div>
           <p className="eyebrow">
             <BookOpen size={12} aria-hidden="true" /> {edu.subtitle}
           </p>
-          <h3>{edu.title}</h3>
+          <h3>{headingTitle}</h3>
         </div>
         <button
           type="button"
@@ -304,13 +310,23 @@ function HouseShowcase({
 function CarShowcase({
   run,
   fred,
+  season,
+  selectedListing,
   onOpenSandbox,
   onBuyCar,
+  onTradeInCar,
+  onOpenMarketplace,
+  onClearSelectedListing,
 }: {
   run: SandboxState | null
   fred: FredDataset
+  season?: SeasonId
+  selectedListing?: CarListing | null
   onOpenSandbox: () => void
   onBuyCar: (purchase: CarPurchase) => void
+  onTradeInCar?: (purchase: CarPurchase) => void
+  onOpenMarketplace?: () => void
+  onClearSelectedListing?: () => void
 }) {
   if (run) {
     return (
@@ -322,11 +338,25 @@ function CarShowcase({
               <span className="showcase-pill">Locked</span>
             </div>
             <p className="showcase-note">
-              Compare paying cash vs. financing with an auto loan below, then buy Trail GT to reveal the car on your island.
+              Compare paying cash vs. financing with an auto loan below, or shop any real-world car in the Marketplace.
             </p>
+            {onOpenMarketplace && (
+              <button type="button" className="text-button deal-marketplace-btn" onClick={onOpenMarketplace}>
+                Browse Car Marketplace <ArrowUpRight size={14} aria-hidden="true" />
+              </button>
+            )}
           </section>
         )}
-        <SandboxCar run={run} fred={fred} onPurchase={onBuyCar} />
+        <SandboxCar
+          run={run}
+          fred={fred}
+          season={season}
+          selectedListing={selectedListing}
+          onPurchase={onBuyCar}
+          onTradeIn={onTradeInCar}
+          onOpenMarketplace={onOpenMarketplace}
+          onClearSelectedListing={onClearSelectedListing}
+        />
         <LessonStrip asset="car" />
       </>
     )
@@ -742,6 +772,8 @@ export function AssetShowcase({
   outfit,
   run,
   fred = defaultFredDataset,
+  season = 'summer',
+  selectedCarListing,
   showExplanation = false,
   onOutfit,
   onSelectAsset,
@@ -749,6 +781,9 @@ export function AssetShowcase({
   onOpenSandbox,
   onOpenJournal,
   onBuyCar,
+  onTradeInCar,
+  onOpenMarketplace,
+  onClearSelectedCarListing,
   onOpenBank,
   onOpenInvestments,
   onAcquireHome,
@@ -757,6 +792,8 @@ export function AssetShowcase({
   outfit: string
   run: SandboxState | null
   fred?: FredDataset
+  season?: SeasonId
+  selectedCarListing?: CarListing | null
   showExplanation?: boolean
   onOutfit: (color: string) => void
   onSelectAsset: (id: LandmarkId) => void
@@ -764,6 +801,9 @@ export function AssetShowcase({
   onOpenSandbox: () => void
   onOpenJournal: (page: Dashboard) => void
   onBuyCar: (purchase: CarPurchase) => void
+  onTradeInCar?: (purchase: CarPurchase) => void
+  onOpenMarketplace?: () => void
+  onClearSelectedCarListing?: () => void
   onOpenBank?: () => void
   onOpenInvestments?: (initialContribution?: number) => void
   onAcquireHome?: (options?: { price?: number; downPayment?: number }) => void
@@ -779,6 +819,12 @@ export function AssetShowcase({
   const totals = run ? summarizeSandbox(run) : undefined
   const unlocked = isAssetUnlocked(run, asset)
   const locked = Boolean(run && asset !== 'player' && !unlocked)
+  const displayNameFor = (id: LandmarkId) => {
+    if (id === 'car') return selectedCarListing?.displayName ?? run?.car?.name ?? landmarks.car.name
+    if (id === 'player' && run?.profile.student?.playerName) return getPlayerDisplayName(run.profile.student)
+    return landmarks[id].name
+  }
+  const currentTitle = displayNameFor(asset)
 
   useEffect(() => {
     heading.current?.focus()
@@ -809,18 +855,18 @@ export function AssetShowcase({
           <button
             type="button"
             className="stage-tour-btn"
-            aria-label={`Previous asset: ${landmarks[prevAsset].name}`}
+            aria-label={`Previous asset: ${displayNameFor(prevAsset)}`}
             onClick={() => onSelectAsset(prevAsset)}
           >
             <ChevronLeft size={15} aria-hidden="true" />
           </button>
           <span className="stage-tour-label">
-            {index + 1}/{LANDMARK_ORDER.length} · {landmark.name}
+            {index + 1}/{LANDMARK_ORDER.length} · {currentTitle}
           </span>
           <button
             type="button"
             className="stage-tour-btn"
-            aria-label={`Next asset: ${landmarks[nextAsset].name}`}
+            aria-label={`Next asset: ${displayNameFor(nextAsset)}`}
             onClick={() => onSelectAsset(nextAsset)}
           >
             <ChevronRight size={15} aria-hidden="true" />
@@ -849,7 +895,7 @@ export function AssetShowcase({
                   </span>
                 )}
               </div>
-              <h2 id="showcase-heading" ref={heading} tabIndex={-1}>{landmark.name}</h2>
+              <h2 id="showcase-heading" ref={heading} tabIndex={-1}>{currentTitle}</h2>
             </div>
           </div>
           <button type="button" className="camera-button" aria-label="Return to island overview" onClick={onClose}>
@@ -860,6 +906,7 @@ export function AssetShowcase({
         <div className="showcase-body">
           <AssetExplanationPanel
             asset={asset}
+            titleOverride={asset === 'car' || asset === 'player' ? currentTitle : undefined}
             locked={locked}
             open={explainOpen}
             onToggle={() => setExplainOpen(open => !open)}
@@ -868,7 +915,19 @@ export function AssetShowcase({
 
           <div ref={toolsAnchor} className="showcase-tools-section">
             {asset === 'house' && <HouseShowcase run={run} fred={fred} onAcquireHome={onAcquireHome} />}
-            {asset === 'car' && <CarShowcase run={run} fred={fred} onOpenSandbox={onOpenSandbox} onBuyCar={onBuyCar} />}
+            {asset === 'car' && (
+              <CarShowcase
+                run={run}
+                fred={fred}
+                season={season}
+                selectedListing={selectedCarListing}
+                onOpenSandbox={onOpenSandbox}
+                onBuyCar={onBuyCar}
+                onTradeInCar={onTradeInCar}
+                onOpenMarketplace={onOpenMarketplace}
+                onClearSelectedListing={onClearSelectedCarListing}
+              />
+            )}
             {asset === 'bank' && <BankShowcase run={run} fred={fred} onOpenBank={onOpenBank} />}
             {asset === 'tree' && <TreeShowcase run={run} fred={fred} onOpenInvestments={onOpenInvestments} />}
             {asset === 'player' && <PlayerShowcase run={run} outfit={outfit} onOutfit={onOutfit} onOpenJournal={onOpenJournal} />}

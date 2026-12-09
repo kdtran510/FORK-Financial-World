@@ -3,6 +3,7 @@ import { MENU_OPTIONS, canActivateMenuOption } from '../../game/appFlow.ts'
 import type { MenuOption, MenuOptionId } from '../../game/appFlow.ts'
 import { SEASONS, getRealWorldSeason } from '../../rendering/seasons.ts'
 import type { SeasonId } from '../../rendering/seasons.ts'
+import { AudioControl } from '../ui/AudioControl.tsx'
 import { PixelSky } from '../world/PixelSky.tsx'
 import { TitleIslandArt } from './TitleIslandArt.tsx'
 import './intro-menu.css'
@@ -53,6 +54,8 @@ export function MainMenu({ onStartSandbox, season = getRealWorldSeason() }: Main
       <div className="title-backdrop" aria-hidden="true">
         <PixelSky transitionStartedAt={null} still={false} season={season} />
       </div>
+
+      <AudioControl className="audio-control-floating" compact={false} />
 
       <div className="title-content">
         <section className="title-hero" aria-label="Fernwood Island preview">

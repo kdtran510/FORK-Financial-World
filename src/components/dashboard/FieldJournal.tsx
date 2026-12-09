@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, Briefcase, CarFront, GraduationCap, House, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Briefcase, CarFront, GraduationCap, House, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
 import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { accounts, player, summary, trailGt } from '../../data/mock'
 import { DEGREE_TRACKS, getAcademicStatus, getPostGradOffer, SCHOOL_TYPES } from '../../game/collegeTimeline'
@@ -9,10 +9,13 @@ import type { FredSource } from '../../game/useFredBenchmarks'
 import { dollars, sandboxDollars as money } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
 import { predictSandboxOutlook, rankSavingsRate } from '../../lib/macroAnalytics'
+import { SEASONS } from '../../rendering/seasons'
+import type { SeasonId } from '../../rendering/seasons'
+import type { LandmarkId } from '../../types/world'
 import { Progress } from '../ui/display'
 import { VoxelFanChart } from '../ui/VoxelFanChart'
 import { LearningProgress } from './Finances'
-import { JournalArt } from './JournalArt'
+import { JOURNAL_TO_LANDMARK, JournalArt } from './JournalArt'
 import type { JournalAssetId } from './JournalArt'
 import type { Dashboard } from './useMenu'
 
@@ -29,51 +32,88 @@ function Values({ rows }: { rows: [string, number][] }) {
   </dl>
 }
 
-function JournalAssets({ run }: { run: SandboxState | null }) {
+function JournalAssets({
+  run,
+  season = 'summer',
+  pedestalSnapshots,
+  onInspectLandmark,
+}: {
+  run: SandboxState | null
+  season?: SeasonId
+  pedestalSnapshots?: Partial<Record<LandmarkId, string>>
+  onInspectLandmark?: (id: LandmarkId) => void
+}) {
   const [selected, setSelected] = useState<JournalAssetId>('car')
   const totals = run ? summarizeSandbox(run) : undefined
   const funds = totals ?? accounts
   const car = run?.car
   const homeValue = totals?.homeValue ?? 0
-  const assetDetails: Record<JournalAssetId, { title: string; tag?: string; rows: [string, number][] }> = {
+  const assetDetails: Record<JournalAssetId, { title: string; tag?: string; statusTone: 'owned' | 'unlocked' | 'locked' | 'practice'; rows: [string, number][] }> = {
     cash: {
       title: 'Fernwood Bank',
-      tag: run ? (run.unlockedAssets.bank ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
+      tag: run ? (run.unlockedAssets.bank ? 'Unlocked' : 'Locked slot') : 'Practice example',
+      statusTone: run ? (run.unlockedAssets.bank ? 'unlocked' : 'locked') : 'practice',
       rows: [['Checking', funds.checking], ['Savings', funds.savings]],
     },
     car: {
-      title: 'Trail GT',
-      tag: run ? (car ? 'Owned' : run.unlockedAssets.car ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
+      title: car?.name ?? 'Trail GT',
+      tag: run ? (car ? 'Owned vehicle' : run.unlockedAssets.car ? 'Unlocked' : 'Locked slot') : 'Practice example',
+      statusTone: run ? (car ? 'owned' : run.unlockedAssets.car ? 'unlocked' : 'locked') : 'practice',
       rows: run && car && totals ? [
         ['Value', car.value], ['Loan left', car.balance], ['Monthly car costs', totals.expenses - run.profile.expenses],
       ] : [['Example value', trailGt.value], ['Example monthly costs', trailGt.fuel + trailGt.insurance + trailGt.upkeep]],
     },
     home: {
       title: 'Cedar Cottage',
-      tag: run ? (homeValue > 0 ? 'Owned home' : run.unlockedAssets.house ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
+      tag: run ? (homeValue > 0 ? 'Owned home' : run.unlockedAssets.house ? 'Unlocked' : 'Locked slot') : 'Practice example',
+      statusTone: run ? (homeValue > 0 ? 'owned' : run.unlockedAssets.house ? 'unlocked' : 'locked') : 'practice',
       rows: homeValue > 0 ? [['Home value', homeValue]] : [['Example home value', 240000]],
     },
     investments: {
       title: 'Growth Oak',
-      tag: run ? (run.unlockedAssets.tree ? 'Unlocked' : 'Locked placeholder') : 'Practice example',
+      tag: run ? (run.unlockedAssets.tree ? 'Unlocked' : 'Locked slot') : 'Practice example',
+      statusTone: run ? (run.unlockedAssets.tree ? 'unlocked' : 'locked') : 'practice',
       rows: [['Investment balance', funds.investments]],
     },
   }
   const item = assetDetails[selected]
+  const landmarkId = JOURNAL_TO_LANDMARK[selected]
+  const isLocked = Boolean(run && !run.unlockedAssets[landmarkId])
 
   return <section aria-labelledby="journal-assets-heading">
-    <div className="journal-section-heading"><h3 id="journal-assets-heading">Assets</h3><p>{run ? 'Current Sandbox run' : 'Fictional practice accounts'}</p></div>
+    <div className="journal-section-heading">
+      <h3 id="journal-assets-heading">Assets</h3>
+      <p>{run ? `${SEASONS[season].label} · Current Sandbox run` : `${SEASONS[season].label} · Fictional practice accounts`}</p>
+    </div>
     <div className="journal-slots" role="group" aria-label="Select an asset">
       {slots.map(({ id, label, Icon }) => <button type="button" className="journal-button" key={id} aria-pressed={selected === id} onClick={() => setSelected(id)}>
-        <Icon size={19} aria-hidden="true" />{label}
+        <Icon size={17} aria-hidden="true" />{label}
       </button>)}
     </div>
     <div className="journal-asset-card">
-      <JournalArt key={selected} asset={selected} />
+      <JournalArt
+        key={`${selected}-${season}-${car?.name ?? 'default'}`}
+        asset={selected}
+        season={season}
+        locked={isLocked}
+        snapshot={pedestalSnapshots?.[landmarkId]}
+        carVisual={car?.visual}
+        label={item.title}
+      />
       <div className="journal-asset-detail" aria-live="polite">
-        {item.tag && <p className="journal-note">{item.tag}</p>}
+        {item.tag && <span className={`journal-status-badge is-${item.statusTone}`}>{item.tag}</span>}
         <h4>{item.title}</h4>
         <Values rows={item.rows} />
+        {onInspectLandmark && (
+          <button
+            type="button"
+            className="text-button journal-inspect-btn"
+            onClick={() => onInspectLandmark(landmarkId)}
+          >
+            <span>Inspect on Island</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
     <div className="journal-account-summary">
@@ -269,31 +309,37 @@ function Journey({
 export function FieldJournal({
   page,
   run,
+  season = 'summer',
+  pedestalSnapshots,
   fred = defaultFredDataset,
   fredSource = 'snapshot',
   fredLoading = false,
   onRefreshFred,
   onLaunchPostGrad,
   onPage,
+  onInspectLandmark,
   onQuest,
 }: {
   page: Dashboard
   run: SandboxState | null
+  season?: SeasonId
+  pedestalSnapshots?: Partial<Record<LandmarkId, string>>
   fred?: FredDataset
   fredSource?: FredSource
   fredLoading?: boolean
   onRefreshFred?: () => void
   onLaunchPostGrad?: () => void
   onPage: (page: Dashboard) => void
+  onInspectLandmark?: (id: LandmarkId) => void
   onQuest: (trigger: HTMLButtonElement) => void
 }) {
   return <div className="journal-content">
     <nav className="journal-nav" aria-label="Field Journal pages">
-      <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Wallet size={17} aria-hidden="true" /> Assets</button>
-      <button type="button" className="journal-button" aria-current={page === 'progress' ? 'page' : undefined} onClick={() => onPage('progress')}><BookOpen size={17} aria-hidden="true" /> Journey</button>
+      <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Wallet size={16} aria-hidden="true" /> Assets</button>
+      <button type="button" className="journal-button" aria-current={page === 'progress' ? 'page' : undefined} onClick={() => onPage('progress')}><BookOpen size={16} aria-hidden="true" /> Journey</button>
     </nav>
     {page === 'accounts'
-      ? <JournalAssets run={run} />
+      ? <JournalAssets run={run} season={season} pedestalSnapshots={pedestalSnapshots} onInspectLandmark={onInspectLandmark} />
       : <Journey run={run} fred={fred} fredSource={fredSource} fredLoading={fredLoading} onRefreshFred={onRefreshFred} onLaunchPostGrad={onLaunchPostGrad} onQuest={onQuest} />}
   </div>
 }

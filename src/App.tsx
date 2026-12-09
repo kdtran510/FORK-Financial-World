@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { soundEngine } from './audio/soundEngine'
+import { useGameAudio } from './audio/useGameAudio'
 import { AssetShowcase } from './components/dashboard/AssetShowcase'
 import { FinanceHud } from './components/dashboard/FinanceHud'
 import { Details } from './components/dashboard/Details'
@@ -10,9 +12,12 @@ import { IntroSequence } from './components/intro/IntroSequence'
 import { MainMenu } from './components/intro/MainMenu'
 import { IslandTour } from './components/onboarding/IslandTour'
 import { SandboxOnboarding } from './components/onboarding/SandboxOnboarding'
+import { WelcomeCutscene } from './components/onboarding/WelcomeCutscene'
 import { World } from './components/world/World'
 import { ISLAND_TOUR_STOPS } from './game/appFlow'
 import type { AppScreen } from './game/appFlow'
+import { getPlayerDisplayName } from './game/collegeTimeline'
+import { buildWelcomeCutsceneBeats } from './game/welcomeCutscene'
 import { usePlayer } from './game/player'
 import {
   acquireHome,
@@ -23,12 +28,14 @@ import {
   openInvestmentAccount,
   startSandbox,
   summarizeSandbox,
+  tradeInCar,
 } from './game/sandbox'
 import type { CarPurchase, SandboxProfile, SandboxState } from './game/sandbox'
 import { createAssetUnlockEffects, createCarPurchaseEffects, createMonthEffects, createPostGradLaunchEffects } from './game/sandboxEffects'
 import { useFredBenchmarks } from './game/useFredBenchmarks'
 import { getRealWorldSeason, getSeasonForMonth, SEASONS } from './rendering/seasons'
 import { MONTH_TRANSITION_MS } from './types/monthTransition'
+import type { CarListing } from './types/vehicle'
 import type { LandmarkId } from './types/world'
 import type { SandboxBanner, SandboxRenderState, WorldEffect } from './types/worldEffects'
 
@@ -41,6 +48,8 @@ export function App() {
   const { outfit, setOutfit } = usePlayer()
   const { view, selectedLandmark, showExplanation, select, openExplanation, openDashboard, navigate, close } = useMenu()
   const [run, setRun] = useState<SandboxState | null>(null)
+  const [selectedCarListing, setSelectedCarListing] = useState<CarListing | null>(null)
+  const [pedestalSnapshots, setPedestalSnapshots] = useState<Partial<Record<LandmarkId, string>>>({})
   const runRef = useRef<SandboxState | null>(null)
   runRef.current = run
 
@@ -51,7 +60,9 @@ export function App() {
   const [webglFallback, setWebglFallback] = useState(false)
   const [arrivalSwoop, setArrivalSwoop] = useState(false)
   const [showArrivalVeil, setShowArrivalVeil] = useState(false)
+  const [cutsceneStep, setCutsceneStep] = useState<number | null>(null)
   const [tourStep, setTourStep] = useState<number | null>(null)
+  const welcomeBeats = useMemo(() => buildWelcomeCutsceneBeats(run?.profile.student), [run?.profile.student])
 
   const advanceTimer = useRef<number | null>(null)
   const effectsTimer = useRef<number | null>(null)
@@ -90,6 +101,16 @@ export function App() {
     }
   }, [clearEffectTimers])
 
+  const finishCutscene = useCallback(() => {
+    setCutsceneStep(null)
+    const name = getPlayerDisplayName(runRef.current?.profile.student)
+    triggerEffects([], {
+      id: `welcome-done-${Date.now()}`,
+      text: `Welcome to Fernwood Island, ${name}! Click a locked site or advance a month.`,
+      tone: 'positive',
+    })
+  }, [triggerEffects])
+
   const advanceMonth = useCallback(() => {
     const current = runRef.current
     if (!current) return
@@ -98,6 +119,14 @@ export function App() {
     setRun(next)
     const { effects, banner: nextBanner } = createMonthEffects(current, next, performance.now())
     triggerEffects(effects, nextBanner)
+    const lastRecord = next.history.at(-1)
+    if (lastRecord?.graduated || lastRecord?.carPaidOff) {
+      soundEngine.playSfx('milestone')
+    } else if (next.checking < 0) {
+      soundEngine.playSfx('cashShortfall')
+    } else {
+      soundEngine.playSfx('cashPositive')
+    }
   }, [triggerEffects])
 
   const finishMonthTransition = useCallback(() => {
@@ -140,6 +169,7 @@ export function App() {
   function requestMonthAdvance() {
     if (!runRef.current || advanceTimer.current !== null) return
     setTourStep(null)
+    soundEngine.playSfx('monthAdvance')
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       advanceMonth()
       return
@@ -173,6 +203,7 @@ export function App() {
   function handleStartSandbox(profile: SandboxProfile) {
     setArrivalSwoop(false)
     setShowArrivalVeil(false)
+    setCutsceneStep(null)
     setTourStep(null)
     startRun(profile, 'Student sandbox active — hover a locked slot or advance a month!')
   }
@@ -182,6 +213,7 @@ export function App() {
   }, [])
 
   const handleCompleteOnboarding = useCallback((profile: SandboxProfile) => {
+    soundEngine.playSfx('confirm')
     setArrivalSwoop(true)
     setShowArrivalVeil(true)
     if (arrivalTimer.current !== null) window.clearTimeout(arrivalTimer.current)
@@ -189,7 +221,8 @@ export function App() {
       setShowArrivalVeil(false)
       arrivalTimer.current = null
     }, 440)
-    setTourStep(0)
+    setCutsceneStep(0)
+    setTourStep(null)
     startRun(profile, '')
   }, [startRun])
 
@@ -200,6 +233,7 @@ export function App() {
     if (!next) return
     runRef.current = next
     setRun(next)
+    soundEngine.playSfx('milestone')
     const { effects, banner: nextBanner } = createPostGradLaunchEffects(next, performance.now())
     triggerEffects(effects, nextBanner)
   }
@@ -211,6 +245,21 @@ export function App() {
     if (!next) return
     runRef.current = next
     setRun(next)
+    setSelectedCarListing(null)
+    soundEngine.playSfx('unlock')
+    const { effects, banner: nextBanner } = createCarPurchaseEffects(current, next, purchase, performance.now())
+    triggerEffects(effects, nextBanner)
+  }
+
+  function handleTradeInCar(purchase: CarPurchase) {
+    const current = runRef.current
+    if (!current) return
+    const next = tradeInCar(current, purchase)
+    if (!next) return
+    runRef.current = next
+    setRun(next)
+    setSelectedCarListing(null)
+    soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createCarPurchaseEffects(current, next, purchase, performance.now())
     triggerEffects(effects, nextBanner)
   }
@@ -222,6 +271,7 @@ export function App() {
     if (!next) return
     runRef.current = next
     setRun(next)
+    soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createAssetUnlockEffects('bank', performance.now())
     triggerEffects(effects, nextBanner)
   }
@@ -233,6 +283,7 @@ export function App() {
     if (!next) return
     runRef.current = next
     setRun(next)
+    soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createAssetUnlockEffects('tree', performance.now())
     triggerEffects(effects, nextBanner)
   }
@@ -244,6 +295,7 @@ export function App() {
     if (!next) return
     runRef.current = next
     setRun(next)
+    soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createAssetUnlockEffects('house', performance.now())
     triggerEffects(effects, nextBanner)
   }
@@ -260,14 +312,21 @@ export function App() {
   const handleSelect = useCallback((asset: LandmarkId, trigger?: HTMLElement) => {
     setSimMenuOpen(false)
     setTourStep(null)
+    soundEngine.playSfx('landmarkFocus')
     select(asset, trigger)
   }, [select])
 
   const handleLearnMore = useCallback((asset: LandmarkId, trigger?: HTMLElement) => {
     setSimMenuOpen(false)
     setTourStep(null)
+    soundEngine.playSfx('landmarkFocus')
     openExplanation(asset, trigger)
   }, [openExplanation])
+
+  const handleClosePanel = useCallback(() => {
+    soundEngine.playSfx('back')
+    close()
+  }, [close])
 
   const handleOpenDashboard = useCallback((dashboard: Parameters<typeof openDashboard>[0], trigger?: HTMLButtonElement) => {
     setSimMenuOpen(false)
@@ -281,7 +340,9 @@ export function App() {
 
   function handleNewRun() {
     setSimMenuOpen(false)
+    setCutsceneStep(null)
     setTourStep(null)
+    setSelectedCarListing(null)
     close()
     setScreen('onboarding')
   }
@@ -300,12 +361,24 @@ export function App() {
     setSimMenuOpen(false)
     setShowArrivalVeil(false)
     setArrivalSwoop(false)
+    setCutsceneStep(null)
     setTourStep(null)
     close()
     setScreen('main_menu')
   }, [clearEffectTimers, close])
 
   const realWorldSeason = getRealWorldSeason()
+  const season = run ? getSeasonForMonth(run.monthsElapsed) : realWorldSeason
+  const isInspecting = selectedLandmark !== null
+  const isCutscene = screen === 'island' && cutsceneStep !== null && !isInspecting && !view
+  const activeCutsceneShot = isCutscene ? (welcomeBeats[cutsceneStep]?.shot ?? null) : null
+
+  useGameAudio({
+    season,
+    screen,
+    isCutscene,
+    isDucked: screen === 'island' && (isInspecting || Boolean(view)),
+  })
 
   if (screen === 'intro') {
     return <IntroSequence onComplete={handleIntroComplete} season={realWorldSeason} />
@@ -328,12 +401,13 @@ export function App() {
     )
   }
 
-  const season = run ? getSeasonForMonth(run.monthsElapsed) : getRealWorldSeason()
-
   const sandboxRenderState: SandboxRenderState = {
     active: Boolean(run),
+    playerName: run ? getPlayerDisplayName(run.profile.student) : undefined,
     carOwned: Boolean(run?.car),
     carPaidOff: Boolean(run?.car && run.car.balance === 0),
+    carName: run?.car?.name,
+    carVisual: run?.car?.visual,
     shortfall: Boolean(run && run.checking < 0),
     unlockedAssets: run ? run.unlockedAssets : { house: true, car: true, bank: true, tree: true },
     effects: worldEffects,
@@ -346,14 +420,13 @@ export function App() {
         ? 'Simulate'
         : 'World'
 
-  const isInspecting = selectedLandmark !== null
-
   return (
     <main
       data-screen="island"
       className={
         'main-menu'
         + (run ? ' has-sandbox-bar' : '')
+        + (isCutscene ? ' is-cutscene' : '')
         + (isInspecting ? ' is-inspecting' : '')
         + (view ? ' has-panel' : '')
         + (webglFallback ? ' webgl-fallback' : '')
@@ -397,8 +470,10 @@ export function App() {
         transitionStartedAt={transitionStartedAt}
         season={season}
         arrivalSwoop={arrivalSwoop}
+        cutsceneShot={activeCutsceneShot}
         sandbox={sandboxRenderState}
         onWebglUnavailable={handleWebglUnavailable}
+        onPedestalSnapshots={setPedestalSnapshots}
         onSelect={handleSelect}
         onLearnMore={handleLearnMore}
       />
@@ -413,7 +488,23 @@ export function App() {
         />
       )}
 
-      {tourStep !== null && !isInspecting && !view && (
+      {isCutscene && cutsceneStep !== null && (
+        <WelcomeCutscene
+          beats={welcomeBeats}
+          beatIndex={cutsceneStep}
+          onBack={() => setCutsceneStep(current => (current === null || current <= 0 ? 0 : current - 1))}
+          onNext={() => {
+            if (cutsceneStep + 1 >= welcomeBeats.length) {
+              finishCutscene()
+            } else {
+              setCutsceneStep(cutsceneStep + 1)
+            }
+          }}
+          onSkip={finishCutscene}
+        />
+      )}
+
+      {tourStep !== null && !isCutscene && !isInspecting && !view && (
         <IslandTour
           stepIndex={tourStep}
           onBack={() => setTourStep(current => (current === null || current <= 0 ? 0 : current - 1))}
@@ -433,13 +524,18 @@ export function App() {
           outfit={outfit}
           run={run}
           fred={fredState.dataset}
+          season={season}
+          selectedCarListing={selectedCarListing}
           showExplanation={showExplanation}
           onOutfit={setOutfit}
           onSelectAsset={id => handleSelect(id)}
-          onClose={close}
+          onClose={handleClosePanel}
           onOpenSandbox={() => navigate('Simulate')}
           onOpenJournal={page => handleOpenDashboard(page)}
           onBuyCar={handleBuyCar}
+          onTradeInCar={handleTradeInCar}
+          onOpenMarketplace={() => navigate('Marketplace')}
+          onClearSelectedCarListing={() => setSelectedCarListing(null)}
           onOpenBank={handleOpenBank}
           onOpenInvestments={handleOpenInvestments}
           onAcquireHome={handleAcquireHome}
@@ -449,9 +545,17 @@ export function App() {
       {view && !('asset' in view) && (
         <Details
           view={view}
-          onClose={close}
+          onClose={handleClosePanel}
           onQuest={() => handleSelect('car')}
           run={run}
+          season={season}
+          pedestalSnapshots={pedestalSnapshots}
+          onInspectLandmark={id => handleSelect(id)}
+          selectedCarListing={selectedCarListing}
+          onSelectCarListing={listing => {
+            setSelectedCarListing(listing)
+            handleSelect('car')
+          }}
           fred={fredState.dataset}
           fredSource={fredState.source}
           fredLoading={fredState.loading}
@@ -459,6 +563,7 @@ export function App() {
           onLaunchPostGrad={handleLaunchPostGrad}
           onOpenJournal={page => handleOpenDashboard(page)}
           onStartSandbox={handleStartSandbox}
+          onOpenSetup={() => navigate('Simulate')}
           onReturnToMenu={handleReturnToMenu}
         />
       )}

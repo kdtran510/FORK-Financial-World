@@ -14,6 +14,7 @@ import {
   WebGLRenderTarget,
 } from 'three'
 import type { Group } from 'three'
+import type { CarVisualSpec } from '../types/vehicle'
 import type { LandmarkId } from '../types/world'
 import {
   buildMiniIslandBlocks,
@@ -118,12 +119,17 @@ function MiniPedestalIsland({
   )
 }
 
-function renderLandmarkModel(id: LandmarkId, season: SeasonId, outfit: string) {
+function renderLandmarkModel(
+  id: LandmarkId,
+  season: SeasonId,
+  outfit: string,
+  carVisual?: CarVisualSpec,
+) {
   switch (id) {
     case 'house':
       return <Cottage season={season} />
     case 'car':
-      return <SportsCar />
+      return <SportsCar visual={carVisual} />
     case 'bank':
       return <Bank season={season} />
     case 'tree':
@@ -136,10 +142,12 @@ function renderLandmarkModel(id: LandmarkId, season: SeasonId, outfit: string) {
 export function PedestalIconBaker({
   season,
   outfit,
+  carVisual,
   onSnapshots,
 }: {
   season: SeasonId
   outfit: string
+  carVisual?: CarVisualSpec
   onSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
 }) {
   const gl = useThree(state => state.gl)
@@ -248,7 +256,7 @@ export function PedestalIconBaker({
     const cached: Partial<Record<LandmarkId, string>> = {}
     let allCached = true
     for (const id of PEDESTAL_LANDMARK_ORDER) {
-      const hit = snapshotCache.get(getPedestalCacheKey(id, season, outfit))
+      const hit = snapshotCache.get(getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined))
       if (hit) {
         cached[id] = hit
       } else {
@@ -262,7 +270,7 @@ export function PedestalIconBaker({
     }
     dirtyRef.current = true
     invalidate()
-  }, [season, outfit, invalidate])
+  }, [season, outfit, carVisual, invalidate])
 
   const savedClearColor = useMemo(() => new Color(), [])
 
@@ -298,7 +306,7 @@ export function PedestalIconBaker({
     const nextSnapshots: Partial<Record<LandmarkId, string>> = {}
 
     for (const id of PEDESTAL_LANDMARK_ORDER) {
-      const key = getPedestalCacheKey(id, season, outfit)
+      const key = getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined)
       const cached = snapshotCache.get(key)
       if (cached) {
         nextSnapshots[id] = cached
@@ -386,7 +394,7 @@ export function PedestalIconBaker({
               rotation={[0, spec.rotationY, 0]}
               scale={spec.scale}
             >
-              {renderLandmarkModel(id, season, outfit)}
+              {renderLandmarkModel(id, season, outfit, carVisual)}
             </group>
           </group>
         )

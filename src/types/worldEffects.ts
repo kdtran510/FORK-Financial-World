@@ -1,3 +1,4 @@
+import type { CarVisualSpec } from './vehicle.ts'
 import type { LandmarkId, UnlockedAssets } from './world.ts'
 
 export type EffectTone = 'positive' | 'negative' | 'milestone'
@@ -20,8 +21,11 @@ export type SandboxBanner = {
 
 export type SandboxRenderState = {
   active: boolean
+  playerName?: string
   carOwned: boolean
   carPaidOff: boolean
+  carName?: string
+  carVisual?: CarVisualSpec
   shortfall: boolean
   unlockedAssets: UnlockedAssets
   effects: WorldEffect[]

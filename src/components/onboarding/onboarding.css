@@ -29,7 +29,7 @@
 
 .onboarding-topbar {
   position: relative;
-  z-index: 1;
+  z-index: 4;
   width: min(980px, 100%);
   justify-self: center;
   display: flex;
@@ -37,6 +37,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.onboarding-topbar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .onboarding-back-btn {
@@ -877,7 +885,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .island-arrival-veil,
-  .tour-beacon-box {
+  .tour-beacon-box,
+  .cutscene-caret {
     animation: none;
   }
 
@@ -887,7 +896,257 @@
 
   .onboarding-back-btn,
   .onboarding-primary-btn,
-  .onboarding-secondary-btn {
+  .onboarding-secondary-btn,
+  .cutscene-skip-btn {
     transition: none;
+  }
+}
+
+/* Welcome Cutscene & Gym/RPG Dialogue Overlay */
+.welcome-cutscene-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+
+.cutscene-letterbox-top,
+.cutscene-letterbox-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: rgba(24, 34, 48, 0.88);
+  pointer-events: none;
+}
+
+.cutscene-letterbox-top {
+  top: 0;
+  height: 44px;
+  border-bottom: 2px solid #442813;
+}
+
+.cutscene-letterbox-bottom {
+  bottom: 0;
+  height: 48px;
+  border-top: 2px solid #442813;
+}
+
+.cutscene-skip-btn {
+  position: fixed;
+  top: 56px;
+  right: clamp(14px, 3vw, 32px);
+  z-index: 28;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 12px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/badge-frosted.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px);
+  background: transparent;
+  color: #ffffff;
+  font: 700 13.5px/1 var(--font-sans);
+  cursor: pointer;
+  filter: drop-shadow(0 2px 4px rgba(24, 36, 52, 0.28));
+  transition: filter 120ms ease;
+}
+
+.cutscene-skip-btn:hover {
+  filter: brightness(1.06) drop-shadow(0 3px 6px rgba(24, 36, 52, 0.34));
+}
+
+.cutscene-dialogue-box {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 24px));
+  z-index: 27;
+  pointer-events: auto;
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px 14px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/btn-cream-wood.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px);
+  background: transparent;
+  filter: drop-shadow(0 12px 24px rgba(24, 32, 48, 0.36));
+  cursor: pointer;
+}
+
+.cutscene-speaker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cutscene-speaker-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 2px solid transparent;
+  border-image-source: url('../../../assets/textures/ui/plank-cedar.svg');
+  border-image-slice: 8 fill;
+  border-image-width: 8px;
+  border-image-repeat: stretch;
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+  color: #fff8eb;
+  font: 800 13.5px/1 var(--font-sans);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 #3f2310;
+}
+
+.cutscene-speaker-plate svg {
+  color: #f8d88a;
+}
+
+.cutscene-beat-pill {
+  padding: 2px 8px;
+  border: 1px solid #c5a87d;
+  background: #fff9ea;
+  color: #5b3d22;
+  font: 700 11.5px/1.2 var(--mono);
+}
+
+.cutscene-dialogue-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.cutscene-portrait-frame {
+  padding: 4px;
+  border: 2px solid #8a643d;
+  background: #d9eefc;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.cutscene-mentor-portrait {
+  display: block;
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+.cutscene-text-col {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+}
+
+.cutscene-text {
+  margin: 0;
+  color: #2c1a0e;
+  font: 700 clamp(15.5px, 2vw, 17.5px)/1.42 var(--font-sans);
+}
+
+.cutscene-caret {
+  display: inline-block;
+  margin-left: 7px;
+  color: #9e6b27;
+  font-size: 13px;
+  vertical-align: middle;
+  animation: cutscene-caret-bounce 0.8s ease-in-out infinite;
+}
+
+@keyframes cutscene-caret-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+.cutscene-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(138, 100, 61, 0.28);
+}
+
+.cutscene-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cutscene-dots span {
+  width: 10px;
+  height: 6px;
+  background: #d3bea0;
+  border: 1px solid #96724c;
+}
+
+.cutscene-dots span.is-done {
+  background: #87b575;
+  border-color: #466e3a;
+}
+
+.cutscene-dots span.is-active {
+  width: 20px;
+  background: #e5b32e;
+  border-color: #7d5318;
+}
+
+.cutscene-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cutscene-action-btn {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 13.5px;
+}
+
+@media (max-width: 630px) {
+  .cutscene-letterbox-top {
+    height: 28px;
+  }
+
+  .cutscene-letterbox-bottom {
+    height: 32px;
+  }
+
+  .cutscene-skip-btn {
+    top: 38px;
+  }
+
+  .cutscene-dialogue-box {
+    bottom: 14px;
+    padding: 12px 13px 11px;
+    gap: 8px;
+  }
+
+  .cutscene-dialogue-main {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .cutscene-mentor-portrait {
+    width: 56px;
+    height: 56px;
+  }
+
+  .cutscene-text-col {
+    min-height: 62px;
   }
 }

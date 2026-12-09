@@ -3,58 +3,12 @@ import { useRef } from 'react'
 import type { Group } from 'three'
 import { SEASONS } from '../seasons'
 import type { SeasonId } from '../seasons'
+import type { CarVisualSpec } from '../../types/vehicle'
 import { Box } from './blocks'
+import { VoxelCar } from './VoxelCar'
 
-export function SportsCar() {
-  return (
-    <group rotation={[0, -Math.PI / 2, 0]}>
-      {/* Lower chassis & dark side skirt */}
-      <Box at={[0, 0.26, 0]} size={[1.14, 0.27, 2.44]} color="#8f2127" roughness={0.50} />
-      {/* Classic cherry-red sculpted body & hood */}
-      <Box at={[0, 0.46, 0.33]} size={[1.24, 0.21, 1.62]} color="#d92f2f" roughness={0.38} />
-      <Box at={[0, 0.44, -0.85]} size={[1.20, 0.19, 0.78]} color="#eb3d3d" roughness={0.38} />
-      {/* Subtle silver-cream racing trim along the flanks */}
-      {[-1, 1].map(side => (
-        <Box key={`trim-${side}`} at={[side * 0.625, 0.43, 0.05]} size={[0.025, 0.045, 1.85]} color="#f5e9dc" roughness={0.35} />
-      ))}
-      {/* Tinted cabin & sloped windshield */}
-      <Box at={[0, 0.64, -0.04]} size={[0.93, 0.27, 0.96]} color="#3a4c6e" roughness={0.26} />
-      <Box at={[0, 0.82, -0.09]} size={[0.95, 0.13, 0.63]} color="#e03636" roughness={0.38} />
-      <Box at={[0, 0.63, 0.49]} size={[0.87, 0.11, 0.20]} color="#8ab8d6" roughness={0.22} />
-      {/* Rear spoiler lip */}
-      <Box at={[0, 0.60, -1.16]} size={[1.14, 0.06, 0.16]} color="#b82323" roughness={0.38} />
-      {/* Front grille */}
-      <Box at={[0, 0.38, 1.21]} size={[0.56, 0.15, 0.08]} color="#363844" roughness={0.5} />
-      {[-1, 1].map(side => (
-        <group key={side}>
-          {/* Warm emissive headlights */}
-          <Box
-            at={[side * 0.46, 0.51, 1.18]}
-            size={[0.24, 0.105, 0.12]}
-            color="#fff4cc"
-            emissive="#ffdd85"
-            emissiveIntensity={0.80}
-            roughness={0.24}
-          />
-          {/* Emissive ruby taillights */}
-          <Box
-            at={[side * 0.47, 0.45, -1.24]}
-            size={[0.23, 0.10, 0.06]}
-            color="#ff6b57"
-            emissive="#ff3b28"
-            emissiveIntensity={0.50}
-            roughness={0.30}
-          />
-          {[0.76, -0.78].map(z => (
-            <group key={z}>
-              <Box at={[side * 0.61, 0.22, z]} size={[0.24, 0.43, 0.45]} color="#2d303d" roughness={0.85} />
-              <Box at={[side * 0.74, 0.22, z]} size={[0.05, 0.22, 0.23]} color="#b2bac9" roughness={0.38} />
-            </group>
-          ))}
-        </group>
-      ))}
-    </group>
-  )
+export function SportsCar({ visual }: { visual?: CarVisualSpec }) {
+  return <VoxelCar visual={visual} />
 }
 
 export function Player({ outfit, still }: { outfit: string; still: boolean }) {

@@ -6,11 +6,18 @@ export type DegreeTrack = 'stem' | 'business' | 'health' | 'humanities' | 'undec
 export type HousingStyle = 'dorm' | 'shared_apt' | 'commuter'
 
 export type StudentContext = {
+  playerName?: string
   gradeYear: GradeYear
   schoolType: SchoolType
   schoolName?: string
   degreeTrack: DegreeTrack
   housingStyle: HousingStyle
+}
+
+export const DEFAULT_PLAYER_NAME = 'Riley'
+
+export function getPlayerDisplayName(student?: StudentContext): string {
+  return student?.playerName?.trim() || DEFAULT_PLAYER_NAME
 }
 
 export const GRADE_YEARS: Record<GradeYear, { label: string; startAge: number; monthsToGraduation: number; priorYears: number }> = {
@@ -94,6 +101,7 @@ export function buildStudentProfile(student: StudentContext): SandboxProfile {
   const degreeSpec = DEGREE_TRACKS[student.degreeTrack]
   const housingSpec = HOUSING_STYLES[student.housingStyle]
   const trimmedSchool = student.schoolName?.trim()
+  const trimmedName = student.playerName?.trim()
 
   return {
     age: gradeSpec.startAge,
@@ -106,6 +114,7 @@ export function buildStudentProfile(student: StudentContext): SandboxProfile {
     expenses: housingSpec.baseExpenses,
     student: {
       ...student,
+      playerName: trimmedName || undefined,
       schoolName: trimmedSchool || undefined,
     },
   }
