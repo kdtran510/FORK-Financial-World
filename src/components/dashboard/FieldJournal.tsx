@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, BookOpen, Briefcase, CarFront, GraduationCap, House, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Briefcase, CarFront, GraduationCap, House, ReceiptText, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
 import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { accounts, player, summary, trailGt } from '../../data/mock'
 import { DEGREE_TRACKS, HOUSING_STYLES, getAcademicStatus, getPostGradOffer, SCHOOL_TYPES } from '../../game/collegeTimeline'
@@ -8,15 +8,15 @@ import type { SandboxMonthRecord, SandboxState } from '../../game/sandbox'
 import type { FredSource } from '../../game/useFredBenchmarks'
 import { dollars, sandboxDollars as money } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
-import { predictSandboxOutlook, rankSavingsRate } from '../../lib/macroAnalytics'
+import { rankSavingsRate } from '../../lib/macroAnalytics'
 import { SEASONS } from '../../rendering/seasons'
 import type { SeasonId } from '../../rendering/seasons'
 import type { LandmarkId } from '../../types/world'
 import { Progress } from '../ui/display'
-import { VoxelFanChart } from '../ui/VoxelFanChart'
 import { LearningProgress } from './Finances'
 import { JOURNAL_TO_LANDMARK, JournalArt } from './JournalArt'
 import type { JournalAssetId } from './JournalArt'
+import { JournalOutlook } from './JournalOutlook'
 import type { Dashboard } from './useMenu'
 
 const slots = [
@@ -60,14 +60,16 @@ function JournalAssets({
       tag: run ? (car ? 'Owned vehicle' : run.unlockedAssets.car ? 'Unlocked' : 'Locked slot') : 'Practice example',
       statusTone: run ? (car ? 'owned' : run.unlockedAssets.car ? 'unlocked' : 'locked') : 'practice',
       rows: run && car && totals ? [
-        ['Value', car.value], ['Loan left', car.balance], ['Monthly car costs', totals.expenses - run.profile.expenses],
+        ['Value', car.value], ['Loan left', car.balance], ['Monthly car costs', totals.carMonthlyTotal],
       ] : [['Example value', trailGt.value], ['Example monthly costs', trailGt.fuel + trailGt.insurance + trailGt.upkeep]],
     },
     home: {
       title: housing.label,
       tag: run ? (run.unlockedAssets.house ? 'Student housing' : 'Locked slot') : 'Practice example',
       statusTone: run ? (run.unlockedAssets.house ? 'unlocked' : 'locked') : 'practice',
-      rows: [['Monthly rent', housing.monthlyRent], ['Monthly utilities', housing.utilities], ['Deposit held', run?.housingDeposit ?? 0]],
+      rows: [['Monthly rent', housing.monthlyRent], ['Monthly utilities', housing.utilities],
+        ...(totals?.leaseExpenses ? [['Lease changes', totals.leaseExpenses] as [string, number]] : []),
+        ['Deposit held', run?.housingDeposit ?? 0]],
     },
     investments: {
       title: 'Growth Oak',
@@ -163,7 +165,7 @@ function Journey({
   const activeMonth = selected?.month ?? 0
   const recent = history.slice(-4)
   const visibleMonths = selected && !recent.includes(selected) ? [selected, ...recent] : recent
-  const starting = run ? summarizeSandbox(startSandbox(run.profile)) : null
+  const starting = run ? summarizeSandbox(startSandbox(run.startingProfile ?? run.profile)) : null
   const currentTotals = run ? summarizeSandbox(run) : null
   const savingsRatePct = currentTotals && currentTotals.income > 0
     ? (currentTotals.cashFlow / currentTotals.income) * 100
@@ -171,10 +173,6 @@ function Journey({
   const savingsRank = useMemo(
     () => rankSavingsRate(savingsRatePct, fred),
     [savingsRatePct, fred],
-  )
-  const forecast = useMemo(
-    () => (run ? predictSandboxOutlook(run, fred, 5, 300, 108) : null),
-    [run, fred],
   )
   const academic = run ? getAcademicStatus(run.monthsElapsed, run.profile.student) : null
   const postGradOffer = run ? getPostGradOffer(run.profile.student) : null
@@ -206,7 +204,7 @@ function Journey({
           </div>
           <Values rows={[
             ['Graduation net worth', currentTotals.netWorth],
-            ['Student & car debt', currentTotals.debt],
+            ['Total debt', currentTotals.debt],
             ['Cash cushion', currentTotals.checking + currentTotals.savings],
           ]} />
           {!run.postGradStarted && onLaunchPostGrad && (
@@ -239,7 +237,10 @@ function Journey({
           <Values rows={[
             ['Ending checking', selected.summary.closingChecking], ['Net worth', selected.netWorth],
             ['Total debt', selected.totalDebt], ['Income', selected.summary.income], ['Expenses', selected.summary.expenses],
-            ...(selected.summary.carPayment > 0 ? [['Loan payment', selected.summary.carPayment], ['Interest', selected.summary.interest]] as [string, number][] : []),
+            ...(selected.summary.carPayment > 0 ? [['Car loan payment', selected.summary.carPayment], ['Car interest', selected.summary.interest]] as [string, number][] : []),
+            ...(selected.summary.eventInstallments ?? []).map(({ title, payment, interest, balance }): [string, number][] => [
+              [`${title} installment`, payment], [`${title} interest`, interest], [`${title} balance`, balance],
+            ]).flat(),
           ]} />
         </> : <>
           <p className="journal-note">Starting age {starting.age}</p>
@@ -250,18 +251,8 @@ function Journey({
           ]} />
         </>}
       </div>
-      {forecast && (
-        <section className="journal-forecast" aria-label="5-year net worth forecast">
-          <div className="showcase-card-head">
-            <h4>5-Year Net Worth Outlook (Today&apos;s $)</h4>
-            <span className="showcase-pill">{fredSource === 'live' ? 'Live FRED' : 'FRED Data'}</span>
-          </div>
-          <VoxelFanChart points={forecast.realPoints} baselineLabel="Cash-only path (real)" tone="cyan" />
-          <div className="fan-percentile-grid">
-            <div><span>Downside (10%)</span><strong>{dollars(forecast.realFinalP10)}</strong></div>
-            <div><span>Median (50%)</span><strong>{dollars(forecast.realFinalP50)}</strong></div>
-            <div><span>Upside (90%)</span><strong>{dollars(forecast.realFinalP90)}</strong></div>
-          </div>
+      {run && (
+        <JournalOutlook run={run} fred={fred} fredSource={fredSource}>
           <div className="fred-benchmark-box">
             <div className="showcase-split-meta">
               <span>Your savings rate vs. US history (FRED)</span>
@@ -272,13 +263,6 @@ function Journey({
               {savingsRank.tier} (US historical median {savingsRank.usMedian.toFixed(1)}%, z = {savingsRank.zScore >= 0 ? '+' : ''}{savingsRank.zScore}).
             </p>
           </div>
-          <p className="journal-note">
-            {forecast.projectedDebtFreeMonth !== null
-              ? `Your car loan pays off in ${forecast.projectedDebtFreeMonth} mo, freeing cash flow in later years.`
-              : forecast.endsInShortfall
-                ? 'Warning: current monthly burn projects a checking shortfall within 5 years.'
-                : `Adjusted for ${forecast.model.expectedInflationPct.toFixed(1)}% FRED CPI inflation & ${fred.series.fedFunds.latest.toFixed(1)}% Fed Funds.`}
-          </p>
           <div className="fred-stamp">
             <span>
               As of {fred.asOf} · Rent CPI {fred.series.rentInflation.latest.toFixed(1)}% · Auto {fred.series.auto48.latest.toFixed(2)}%
@@ -296,7 +280,7 @@ function Journey({
               </button>
             )}
           </div>
-        </section>
+        </JournalOutlook>
       )}
     </> : <div className="journal-month"><h4>A new journey</h4><p>Start a Sandbox run from Simulate to record your first month here.</p></div>}
     <details className="journal-disclosure">
@@ -316,6 +300,7 @@ export function FieldJournal({
   fredLoading = false,
   onRefreshFred,
   onLaunchPostGrad,
+  onEvents,
   onPage,
   onInspectLandmark,
   onQuest,
@@ -329,6 +314,7 @@ export function FieldJournal({
   fredLoading?: boolean
   onRefreshFred?: () => void
   onLaunchPostGrad?: () => void
+  onEvents?: () => void
   onPage: (page: Dashboard) => void
   onInspectLandmark?: (id: LandmarkId) => void
   onQuest: (trigger: HTMLButtonElement) => void
@@ -337,6 +323,9 @@ export function FieldJournal({
     <nav className="journal-nav" aria-label="Field Journal pages">
       <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Wallet size={16} aria-hidden="true" /> Assets</button>
       <button type="button" className="journal-button" aria-current={page === 'progress' ? 'page' : undefined} onClick={() => onPage('progress')}><BookOpen size={16} aria-hidden="true" /> Journey</button>
+      {run && onEvents && <button type="button" className="journal-button journal-events-link" onClick={onEvents}>
+        <ReceiptText size={16} aria-hidden="true" /> Events &amp; payments{run.events.pending.length > 0 && ` (${run.events.pending.length} pending)`}
+      </button>}
     </nav>
     {page === 'accounts'
       ? <JournalAssets run={run} season={season} pedestalSnapshots={pedestalSnapshots} onInspectLandmark={onInspectLandmark} />

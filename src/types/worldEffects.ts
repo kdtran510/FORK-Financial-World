@@ -28,5 +28,7 @@ export type SandboxRenderState = {
   carVisual?: CarVisualSpec
   shortfall: boolean
   unlockedAssets: UnlockedAssets
+  eventSpot?: LandmarkId | null
+  markers?: { landmark: LandmarkId; title: string; urgent: boolean; remaining: number | null }[]
   effects: WorldEffect[]
 }

@@ -401,7 +401,7 @@ export function SandboxCar({
   const shortfall = shortfallAmount > 0
   const remainingChecking = Math.round((run.checking - netCashDue) * 100) / 100
   const cashUsedPct = run.checking > 0 ? Math.min(100, Math.max(0, (effectiveCashRequired / run.checking) * 100)) : 100
-  const oldMonthlyCar = isTradeIn ? currentTotals.expenses - run.profile.expenses : 0
+  const oldMonthlyCar = isTradeIn ? currentTotals.carMonthlyTotal : 0
   const afterCashFlow = quote ? Math.round((currentTotals.cashFlow + oldMonthlyCar - quote.monthlyTotal) * 100) / 100 : currentTotals.cashFlow
   const downPct = price > 0 ? Math.round((effectiveDown / price) * 100) : 0
   const aprBenchmark = mode !== 'cash' ? compareAutoAprToFred(annualRate, fred) : null

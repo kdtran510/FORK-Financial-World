@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEventCollection } from './components/events/useEventCollection'
+import { getBlockingEvents, getEventDefinition } from './game/events'
 import { soundEngine } from './audio/soundEngine'
 import { useGameAudio } from './audio/useGameAudio'
 import { AssetShowcase } from './components/dashboard/AssetShowcase'
@@ -39,6 +41,8 @@ import type { CarListing } from './types/vehicle'
 import type { LandmarkId } from './types/world'
 import type { SandboxBanner, SandboxRenderState, WorldEffect } from './types/worldEffects'
 
+const EventPanel = lazy(() => import('./components/events/EventPanel').then(module => ({ default: module.EventPanel })))
+
 const EFFECTS_MS = 3400
 const BANNER_MS = 4500
 
@@ -48,6 +52,18 @@ export function App() {
   const { outfit, setOutfit } = usePlayer()
   const { view, selectedLandmark, showExplanation, select, openExplanation, openDashboard, navigate, close } = useMenu()
   const [run, setRun] = useState<SandboxState | null>(null)
+  const [eventPage, setEventPage] = useState<string | null>(null)
+  const eventCollection = useEventCollection(run)
+  const [eventSpot, setEventSpot] = useState<LandmarkId | null>(null)
+  const benchmarkApr = useRef(fredState.dataset.series.fedFunds.latest)
+  benchmarkApr.current = fredState.dataset.series.fedFunds.latest
+
+  useEffect(() => {
+    if (!eventSpot) return
+    const timer = window.setTimeout(() => setEventSpot(null), 1500)
+    return () => window.clearTimeout(timer)
+  }, [eventSpot])
+
   const [selectedCarListing, setSelectedCarListing] = useState<CarListing | null>(null)
   const [pedestalSnapshots, setPedestalSnapshots] = useState<Partial<Record<LandmarkId, string>>>({})
   const runRef = useRef<SandboxState | null>(null)
@@ -114,11 +130,21 @@ export function App() {
   const advanceMonth = useCallback(() => {
     const current = runRef.current
     if (!current) return
-    const next = advanceSandboxMonth(current)
+    const next = advanceSandboxMonth(current, { revealEvents: true, benchmarkApr: benchmarkApr.current })
+    const fresh = next.events.pending.find(item => item.openedMonth === next.monthsElapsed)
+    if (fresh) setEventSpot(getEventDefinition(fresh.eventId)?.landmark ?? null)
+    const receipt = next.events.receipts.slice(current.events.receipts.length)
+      .find(item => item.status === 'resolved')
     runRef.current = next
     setRun(next)
     const { effects, banner: nextBanner } = createMonthEffects(current, next, performance.now())
-    triggerEffects(effects, nextBanner)
+    triggerEffects(effects, nextBanner ?? (fresh ? {
+      id: fresh.id, text: 'New event! Open the island envelope or check Simulate.', tone: 'milestone',
+    } : receipt ? {
+      id: receipt.id,
+      text: `${getEventDefinition(receipt.eventId)?.title} · ${receipt.choiceTitle}. See your event journal.`,
+      tone: 'positive',
+    } : null))
     const lastRecord = next.history.at(-1)
     if (lastRecord?.graduated || lastRecord?.carPaidOff) {
       soundEngine.playSfx('milestone')
@@ -154,20 +180,35 @@ export function App() {
   }, [clearEffectTimers, finishMonthTransition])
 
   useEffect(() => {
-    if (!simMenuOpen || view) return
+    if (!simMenuOpen || view || eventPage) return
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') setSimMenuOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [simMenuOpen, view])
+  }, [simMenuOpen, view, eventPage])
 
   const handleIntroComplete = useCallback(() => {
     setScreen(current => (current === 'intro' ? 'main_menu' : current))
   }, [])
 
-  function requestMonthAdvance() {
+  function openEvents(page: string) {
     if (!runRef.current || advanceTimer.current !== null) return
+    setBanner(null)
+    setEventPage(page)
+    soundEngine.playSfx('landmarkFocus')
+  }
+
+  function requestMonthAdvance(reviewed = false) {
+    if (!runRef.current || advanceTimer.current !== null) return
+    const block = getBlockingEvents(runRef.current)[0]
+    if (block) return openEvents(block.id)
+    const { events, monthsElapsed } = runRef.current
+    if (!reviewed && events.pending.some(item =>
+      item.deadlineMonth !== null && item.deadlineMonth <= monthsElapsed + 1
+    )) return openEvents('review')
+    setEventPage(null)
+    setSimMenuOpen(false)
     setTourStep(null)
     soundEngine.playSfx('monthAdvance')
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -185,7 +226,9 @@ export function App() {
     }
     clearEffectTimers()
     setTransitionStartedAt(null)
-    const next = startSandbox(profile)
+    setEventSpot(null)
+    setEventPage(null)
+    const next = startSandbox(profile, { mode: 'Realistic', seed: Math.floor(Math.random() * 0x7fffffff) })
     runRef.current = next
     setRun(next)
     setSimMenuOpen(false)
@@ -386,7 +429,7 @@ export function App() {
     season,
     screen,
     isCutscene,
-    isDucked: screen === 'island' && (isInspecting || Boolean(view)),
+    isDucked: screen === 'island' && (isInspecting || Boolean(view) || Boolean(eventPage)),
   })
 
   if (screen === 'intro') {
@@ -420,6 +463,13 @@ export function App() {
     shortfall: Boolean(run && run.checking < 0),
     unlockedAssets: run ? run.unlockedAssets : { house: true, car: true, bank: true, tree: true },
     effects: worldEffects,
+    eventSpot,
+    markers: !view && !isCutscene && transitionStartedAt === null ? run?.events.pending.flatMap(item => {
+      const def = getEventDefinition(item.eventId)
+      if (!def) return []
+      return { landmark: def.landmark, title: def.title, urgent: def.urgency === 'emergency',
+        remaining: item.deadlineMonth === null ? null : item.deadlineMonth - run.monthsElapsed }
+    }) : [],
   }
 
   const activeDestination: Destination =
@@ -450,7 +500,8 @@ export function App() {
           advancing={transitionStartedAt !== null}
           open={simMenuOpen}
           banner={banner}
-          onAdvance={requestMonthAdvance}
+          onAdvance={() => requestMonthAdvance()}
+          onEvents={openEvents}
           onToggle={() => setSimMenuOpen(open => !open)}
           onOpenJournal={() => handleOpenDashboard('progress')}
           onInspectCar={() => handleSelect('car')}
@@ -481,6 +532,10 @@ export function App() {
         arrivalSwoop={arrivalSwoop}
         cutsceneShot={activeCutsceneShot}
         sandbox={sandboxRenderState}
+        onEvent={id => {
+          const matches = run?.events.pending.filter(item => getEventDefinition(item.eventId)?.landmark === id)
+          if (matches?.length) openEvents(matches.length === 1 ? matches[0].id : 'pending')
+        }}
         onWebglUnavailable={handleWebglUnavailable}
         onPedestalSnapshots={setPedestalSnapshots}
         onSelect={handleSelect}
@@ -574,7 +629,26 @@ export function App() {
           onStartSandbox={handleStartSandbox}
           onOpenSetup={() => navigate('Simulate')}
           onReturnToMenu={handleReturnToMenu}
+          onEvents={() => openEvents('journal')}
         />
+      )}
+      {eventPage && run && (
+        <Suspense fallback={<p className="scene-message" role="status">Opening event cards…</p>}>
+          <EventPanel
+            initial={eventPage === 'review' ? 'pending' : eventPage}
+            onAdvance={eventPage === 'review' ? () => requestMonthAdvance(true) : undefined}
+            run={run}
+            collection={eventCollection}
+            fred={fredState.dataset}
+            onChange={next => {
+              if (runRef.current !== run) return
+              runRef.current = next
+              setRun(next)
+              if (next.events.receipts.length > run.events.receipts.length) soundEngine.playSfx('confirm')
+            }}
+            onClose={() => setEventPage(null)}
+          />
+        </Suspense>
       )}
     </main>
   )

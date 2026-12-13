@@ -20,7 +20,7 @@ export function useMenu() {
   useEffect(() => {
     if (!view) return
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') close()
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) close()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)

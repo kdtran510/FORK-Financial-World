@@ -1,0 +1,129 @@
+.event-panel {
+  --edge: #58341f;
+  --pine: #155441;
+  --paper: #fff5d8;
+  margin: auto;
+  padding: 0;
+  width: min(970px, 96vw);
+  max-width: none;
+  max-height: none;
+  background: #bb7238;
+  color: #412917;
+  border: 4px solid #412719;
+  border-radius: 10px;
+  box-shadow: inset 0 4px #eeae60, 0 6px #3e2615, 0 20px 48px #1b2a4477;
+  font: 600 17px/1.3 var(--font-sans);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.event-panel::backdrop {background: #112d46a6}
+.event-panel-frame {display:flex; flex-direction:column; max-height:min(89dvh,850px); margin:8px; border:2px solid var(--edge); background:var(--paper)}
+.event-panel-header, .event-navigation, .event-actions, .event-section-title, .event-filters, .event-badges, .event-panel-kicker, .event-poster-label, .event-choice-title, .event-funding-row, .event-ledger div, .event-balances dt, .event-term-options, .event-collection-progress {
+  display:flex; align-items:center; gap:8px;
+}
+.event-panel-header {justify-content:space-between; padding:12px 20px; color:#ffefbc; background:linear-gradient(#285e67 50%, #215560 50%); border-bottom:3px solid var(--edge)}
+.event-panel-kicker {flex-wrap:wrap; text-transform:uppercase; letter-spacing:1px; font-size:13px; color:#fff4c7}
+.event-panel-kicker span + span {color:#abe9dd}
+.event-panel h2 {font: 690 clamp(23px,3vw,34px)/1.12 Bitcount,monospace; color:#fff6d6; text-shadow:0 3px #153448; outline:0}
+.event-panel h3 {font-size:21px; font-weight:800}
+.event-panel svg {flex:none}
+.event-panel button, .event-panel summary, .event-panel label:has(input[type=radio]) {cursor:pointer}
+.event-panel button, .event-panel input {font:inherit}
+.event-panel :is(button,input,summary):focus-visible {outline:3px solid #1473ba; outline-offset:2px}
+.event-panel :disabled {opacity:.58; cursor:default}
+.event-navigation {flex-wrap:wrap; background:#e6bf77; padding:9px; border-bottom:2px solid #a77841}
+.event-button, .event-gallery-card, .event-choice, .event-list-button, .event-mode, .event-term-option {
+  background:#fff9e3; border:2px solid #82512e; color:#4b2b17; border-radius:5px;
+  box-shadow:inset 0 -3px #e7c991,0 2px #a97340;
+}
+.event-button {display:inline-flex; justify-content:center; align-items:center; gap:6px; padding:7px 12px 9px; min-height:40px}
+.event-navigation button {flex:1 auto; padding-inline:6px}
+.event-panel :is(.event-button--primary,[aria-current=page],[aria-pressed=true]) {
+  background:#217155; color:#fff9d8; border-color:#134736; box-shadow:inset 0 3px #51a57a,inset 0 -3px #155441,0 2px #133b32;
+}
+.event-button--text {padding:3px; background:none; color:var(--pine); border:0; box-shadow:none; text-decoration:underline; text-underline-offset:3px}
+.event-close {padding:8px}
+.event-panel button:hover:enabled {filter:brightness(.96); border-color:#145d52; transform:translateY(-1px)}
+.event-panel-body {padding:18px 22px 23px; overflow:auto; overscroll-behavior:contain; min-height:0; background:repeating-linear-gradient(0deg,#daaf650e 0 2px,transparent 2px 8px)}
+.event-stack, .event-choices, .event-list, .event-list-text, .event-mode>span, .event-gallery-caption, .event-payment-log, .event-outcomes {display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-content:start}
+.event-panel :is(ul,ol) {list-style:none; padding:0; margin:0}
+.event-back {margin-bottom:8px}
+.event-badges, .event-filters, .event-actions, .event-collection-progress {flex-wrap:wrap}
+.event-actions {justify-content:flex-end; margin-top:6px}
+.event-gallery, .event-plan-grid, .event-payment-log-grid, .event-modes, .event-balances {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px}
+.event-gallery {grid-template-columns:repeat(4,minmax(0,1fr))}
+.event-gallery-card {width:100%; height:100%; padding:5px; display:flex; flex-direction:column; text-align:left}
+.event-gallery-caption {padding:8px 4px; gap:5px}
+.event-poster {width:100%; align-self:start; color:#fff5ce; background:#414c7a; border:3px solid var(--edge); box-shadow:0 3px #ca9250}
+.event-poster[data-category=Emergencies] {background:#913d35}
+.event-poster[data-category=Income] {background:#21634d}
+.event-poster[data-category=Education] {background:#275678}
+.event-poster[data-category=Lifestyle] {background:#714474}
+.event-poster-label {padding:7px; justify-content:center; font-size:15px}
+.event-poster-art {aspect-ratio:3/2; display:grid; place-items:center; background:#253658}
+.event-panel--reveal .event-poster {animation:card-arrival .38s steps(9)}
+@keyframes card-arrival {from {opacity:0; transform:perspective(640px) rotateY(-76deg) translateY(16px)}}
+@media(prefers-reduced-motion:reduce) {.event-panel--reveal .event-poster {animation:none}}
+.event-card-layout, .event-payment-layout {display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); gap:20px; align-items:start}
+.event-payment-layout {grid-template-columns:repeat(2,minmax(0,1fr))}
+.event-payment-summary:only-child {grid-column:1/-1}
+.event-urgency, .event-badge, .event-empty, .event-outcomes li {display:inline-flex; align-items:center; gap:5px; font-size:15px; color:#574833}
+.event-badge {padding:2px 6px; background:#efdfb4}
+.event-badge--simulated {background:#ddedf8; color:#245375}
+.event-badge--discover, .event-mode:has(:checked), .event-term-option:has(:checked) {background:#dcf4c4; color:var(--pine); border-color:var(--pine)}
+.event-urgency[data-urgency=emergency] {color:#a33025}
+.event-urgency[data-urgency=deadline] {color:#824207}
+.event-choice, .event-list-button, .event-mode, .event-plan, .event-payment-log-grid li {display:grid; gap:6px; text-align:left; padding:12px; width:100%}
+.event-choice-title, .event-funding-row, .event-ledger div, .event-collection-progress {justify-content:space-between}
+.event-choice-title>span, .event-choice-terms, .event-analysis summary {color:var(--pine); font-weight:800}
+.event-choice-description, .event-note, .event-deadline, .event-choice-terms, .event-collection-progress span {font-size:15px}
+.event-notice, .event-empty, .event-analysis {display:block; padding:10px; background:#ffe5ac; border-left:4px solid #ba6630}
+.event-empty {display:flex; padding:20px}
+.event-list-button {grid-template-columns:auto 1fr auto; align-items:center; gap:12px}
+.event-list-text {gap:5px}
+.event-mode {grid-template-columns:auto 1fr; align-items:start}
+.event-mode input {margin-top:5px}
+.event-panel input {accent-color:var(--pine)}
+.event-panel small, .event-collection-progress span {display:block}
+.event-panel progress {accent-color:var(--pine); max-width:100%}
+.event-funding, .event-payment-summary, .event-plan, .event-payment-log-grid li, .event-balances {background:#fffaf0; border:2px solid #c49863; padding:13px; min-width:0}
+.event-funding legend {font-weight:800; padding:0 5px}
+.event-funding-row {padding-block:6px}
+.event-money-input {display:flex; align-items:center; width:45%; gap:5px}
+.event-money-input input {background:white; border:2px solid #987652; padding:6px; min-width:0; width:100%; text-align:right}
+.event-term-options {margin-bottom:10px; flex-wrap:wrap}
+.event-term-option {flex:auto; padding:8px; font-size:15px}
+.event-term-option input {margin-right:4px}
+.event-ledger div {gap:12px; padding:4px 0; border-bottom:1px dashed #d7bd8d}
+.event-ledger dd {text-align:right; font-weight:800}
+.event-ledger--total, .event-balances dd {color:var(--pine); font-size:18px; font-weight:800}
+.event-analysis, .event-payment-summary .event-note {margin-top:10px}
+.event-sr-only {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+@media(max-width:800px) {
+  .event-gallery {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .event-navigation {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px}
+  .event-navigation button {font-size:15px; padding:4px; min-height:34px}
+  .event-payment-layout,.event-modes,.event-plan-grid,.event-payment-log-grid {grid-template-columns:1fr}
+}
+@media(max-width:600px) {
+  .event-panel {font-size:16px; width:98vw}
+  .event-panel-frame {margin:4px; max-height:94dvh}
+  .event-panel-header, .event-panel-body {padding:10px}
+  .event-panel-kicker {font-size:11px; gap:5px}
+  .event-navigation {padding:6px}
+  .event-navigation svg {display:none}
+  .event-gallery {grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px}
+  .event-poster-label, .event-urgency, .event-badge {font-size:13px; padding:3px; gap:3px}
+  .event-card-layout {grid-template-columns:minmax(0,1fr); gap:12px}
+  .event-card-layout .event-poster {width:min(62%,220px); justify-self:center}
+  .event-balances {gap:5px; font-size:14px; padding:6px}
+  .event-balances dd {font-size:15px}
+  .event-balances svg {display:none}
+  .event-filters button {font-size:14px; padding:4px 6px; min-height:34px}
+  .event-actions button {flex:auto}
+}
+@media(max-height:480px) {
+  .event-panel-frame {overflow:auto; max-height:88dvh}
+  .event-panel-body {overflow:visible}
+}

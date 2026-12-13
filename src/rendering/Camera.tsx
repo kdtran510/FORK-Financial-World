@@ -36,6 +36,7 @@ type CameraTween = {
 
 export function Camera({
   focus,
+  eventSpot,
   command,
   frame,
   still,
@@ -43,6 +44,7 @@ export function Camera({
   cutsceneShot = null,
   onDragStart,
 }: {
+  eventSpot?: LandmarkId | null
   focus: LandmarkId | null
   command: CameraCommand | null
   frame?: CameraFrame
@@ -170,6 +172,24 @@ export function Camera({
     const pose = getCameraPose(focus, { width, height }, frame)
     startTweenTo(pose, 680)
   }, [cutsceneShot, fit, focus, frame, height, startTweenTo, width])
+
+  // A small pan brings a new envelope into view without opening inspection mode.
+  useEffect(() => {
+    const orbit = controls.current
+    if (!eventSpot || !orbit || still || focus || cutsceneShot) return
+    const target = orbit.target.clone()
+    const position = camera.position.clone()
+    const zoom = camera.zoom
+    const offset = new Vector3(...getCameraPose(eventSpot, { width, height }, frame).target)
+      .sub(target).multiplyScalar(0.28)
+    startTweenTo({ target: target.clone().add(offset).toArray(), position: position.clone().add(offset).toArray(), zoom: zoom * 1.07 }, 480)
+    const restore = window.setTimeout(() => {
+      startTweenTo({ target: target.toArray(), position: position.toArray(), zoom }, 440)
+    }, 850)
+    const cancel = () => window.clearTimeout(restore)
+    orbit.addEventListener('start', cancel)
+    return () => { cancel(); orbit.removeEventListener('start', cancel) }
+  }, [eventSpot, focus, still, camera, cutsceneShot, width, height, frame, startTweenTo])
 
   useFrame(() => {
     const activeTween = tween.current

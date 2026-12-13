@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Layers, Mail,
   ArrowUpRight,
   Briefcase,
   CarFront,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { DEGREE_TRACKS, getAcademicStatus } from '../../game/collegeTimeline'
+import { getBlockingEvents } from '../../game/events'
 import { summarizeSandbox } from '../../game/sandbox'
 import type { SandboxState } from '../../game/sandbox'
 import { getCashFlowBreakdown, signedMoney } from '../../game/sandboxEffects'
@@ -27,6 +29,7 @@ export function SimulateBar({
   advancing,
   open,
   banner,
+  onEvents,
   onAdvance,
   onToggle,
   onOpenJournal,
@@ -40,6 +43,7 @@ export function SimulateBar({
   advancing: boolean
   open: boolean
   banner: SandboxBanner | null
+  onEvents: (page: string) => void
   onAdvance: () => void
   onToggle: () => void
   onOpenJournal: () => void
@@ -48,6 +52,8 @@ export function SimulateBar({
   onLaunchPostGrad?: () => void
   onDismissBanner: () => void
 }) {
+  const blocked = getBlockingEvents(run).length > 0
+  const count = run.events.pending.length
   const totals = summarizeSandbox(run)
   const flow = getCashFlowBreakdown(totals, run.profile)
   const month = run.lastMonth
@@ -93,7 +99,7 @@ export function SimulateBar({
         >
           {advancing && <span className="advance-progress" aria-hidden="true" />}
           <Play size={13} fill="currentColor" aria-hidden="true" />
-          <span>{advancing ? 'Passing…' : 'Advance month'}</span>
+          <span>{advancing ? 'Passing…' : blocked ? 'Resolve event' : 'Advance month'}</span>
         </button>
 
         <button
@@ -109,6 +115,11 @@ export function SimulateBar({
         </button>
       </div>
 
+      {!open && count > 0 && !advancing && (
+        <button className="island-mail" type="button" onClick={() => onEvents('pending')}>
+          <Mail size={16} /> {count} pending {count === 1 ? 'event' : 'events'}
+        </button>
+      )}
       {banner && (
         <div className={`simulate-toast is-${banner.tone}`} role="status">
           {banner.tone === 'negative' ? <AlertTriangle size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
@@ -121,6 +132,15 @@ export function SimulateBar({
 
       {open && (
         <div className="simulate-popdown">
+          <div className="island-deck-row">
+            <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('deck')}>
+              <Layers size={16} /> Scenario Deck
+            </button>
+            <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('settings')}>
+              Events · {run.events.mode}
+            </button>
+            {count > 0 && <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('pending')}>{count} pending</button>}
+          </div>
           <div className="simulate-college-strip">
             <span>
               {academic.termLabel} · Age {totals.age}
@@ -168,7 +188,8 @@ export function SimulateBar({
           <div className="simulate-breakdown">
             <div className="cashflow-legend">
               <span><i className="legend-dot is-income" />Income {sandboxDollars(totals.income)}</span>
-              <span><i className="legend-dot is-living" />Living {sandboxDollars(flow.livingAmount)}</span>
+              <span><i className="legend-dot is-living" />Living {sandboxDollars(flow.livingAmount - totals.eventPayment)}</span>
+              {totals.eventPayment > 0 && <span>Installments {sandboxDollars(totals.eventPayment)}</span>}
               {flow.carMonthlyTotal > 0 && <span><i className="legend-dot is-car" />Car {sandboxDollars(flow.carMonthlyTotal)}</span>}
               <span>
                 <i className={'legend-dot ' + (totals.cashFlow < 0 ? 'is-car' : 'is-surplus')} />
@@ -180,10 +201,11 @@ export function SimulateBar({
               <dl className="breakdown-grid">
                 <div><dt>Last month income</dt><dd>{sandboxDollars(month.income)}</dd></div>
                 <div><dt>Total expenses</dt><dd>{sandboxDollars(month.expenses)}</dd></div>
+                {!!month.eventPayment && <div><dt>Event payments</dt><dd>{sandboxDollars(month.eventPayment)}</dd></div>}
                 {month.carPayment > 0 && <div><dt>Loan payment</dt><dd>{sandboxDollars(month.carPayment)}</dd></div>}
                 {month.interest > 0 && <div><dt>Loan interest</dt><dd>{sandboxDollars(month.interest)}</dd></div>}
                 {month.carCosts > 0 && <div><dt>Car upkeep</dt><dd>{sandboxDollars(month.carCosts)}</dd></div>}
-                <div><dt>Student &amp; other debt</dt><dd>{sandboxDollars(totals.debt)}</dd></div>
+                <div><dt>Total debt</dt><dd>{sandboxDollars(totals.debt)}</dd></div>
               </dl>
             ) : (
               <p className="preview-copy">Advance your first month to track semester cash flow and graduation progress.</p>
