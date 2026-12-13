@@ -12,8 +12,9 @@ import { SandboxSetup } from './Sandbox'
 import { previews } from './Shell'
 import type { Dashboard, MenuView } from './useMenu'
 
-export function Details({ view, onClose, onQuest, run, season = 'summer', pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
+export function Details({ onEvents, view, onClose, onQuest, run, season = 'summer', pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
   view: Exclude<MenuView, { asset: unknown }>
+  onEvents?: () => void
   onClose: () => void
   onQuest: (trigger: HTMLButtonElement) => void
   run: SandboxState | null
@@ -63,6 +64,7 @@ export function Details({ view, onClose, onQuest, run, season = 'summer', pedest
         {dashboard && (
           <FieldJournal
             key={dashboard}
+            onEvents={onEvents}
             page={dashboard}
             run={run}
             season={season}

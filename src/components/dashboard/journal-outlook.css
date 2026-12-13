@@ -1,0 +1,244 @@
+.main-menu .field-journal .journal-button.journal-events-link {
+  margin-inline-start: auto;
+  border-color: #887042;
+  background: #f5df9c;
+}
+
+.journal-forecast {
+  container-type: inline-size;
+}
+
+.outlook-heading {
+  flex-wrap: wrap;
+}
+
+.outlook-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px 14px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid #d1ba91;
+  background: #fff9ea;
+}
+
+.outlook-profiles {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.outlook-profiles legend,
+.outlook-income,
+.outlook-year {
+  color: #503820;
+  font-weight: 750;
+  font-size: 12px;
+}
+
+.outlook-income {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.outlook-profile-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.outlook-profile-buttons + .journal-note {
+  margin-block: 4px 0;
+}
+
+.outlook-income .journal-note {
+  font-weight: 400;
+}
+
+.outlook-money-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 13rem;
+  padding-inline: 7px;
+  border: 1px solid #9b8158;
+  background: #fffdf6;
+  font-size: 14px;
+}
+
+.outlook-money-field input {
+  min-width: 0;
+  width: 100%;
+  min-height: 36px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+}
+
+.outlook-money-field:focus-within {
+  outline: 2px solid #245b74;
+  outline-offset: 2px;
+}
+
+.outlook-money-field input:focus {
+  outline: none;
+}
+
+.outlook-status {
+  margin-block: 0;
+  color: #6b5239;
+  font: 700 11px/1.25 var(--mono);
+}
+
+.outlook-results {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.outlook-chart {
+  --outlook-blue: #245b74;
+  --outlook-red: #93442b;
+  margin: 0;
+  padding: 4px 5px 6px;
+  min-width: 0;
+  border: 1px solid #d1ba91;
+  background: #fffdf4;
+}
+
+.outlook-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.outlook-chart text {
+  fill: #5d4c36;
+  font: 700 10px var(--font-sans);
+}
+
+.outlook-gridline {
+  stroke: #cab996;
+  stroke-dasharray: 3 3;
+}
+
+.outlook-year-marker {
+  stroke: #847158;
+  stroke-dasharray: 2 2;
+}
+
+.outlook-baseline-band { fill: #8dbccd66; }
+.outlook-risk-band { fill: #daa98970; }
+.outlook-baseline-line { fill: none; stroke: var(--outlook-blue); stroke-width: 2; stroke-dasharray: 5 3; }
+.outlook-risk-line { fill: none; stroke: var(--outlook-red); stroke-width: 2; }
+.outlook-baseline-point { fill: #fffdf4; stroke: var(--outlook-blue); stroke-width: 1.8; }
+.outlook-risk-point { fill: var(--outlook-red); stroke: #fffdf4; stroke-width: 1; }
+
+.outlook-chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  padding-inline: 6px;
+  color: #503820;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.outlook-chart-key i {
+  display: inline-block;
+  width: 13px;
+  margin-inline-end: 4px;
+  vertical-align: .2em;
+}
+
+.outlook-baseline-key { border-top: 2px dashed var(--outlook-blue); }
+.outlook-risk-key { border-top: 2px solid var(--outlook-red); }
+
+.outlook-year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.outlook-year select {
+  min-height: 35px;
+  padding-inline: 6px;
+  border: 1px solid #9b8158;
+  background: #fffdf6;
+  font: inherit;
+}
+
+.outlook-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.outlook-scenario {
+  padding: 8px 9px;
+  border: 1px solid #a8b4ae;
+  border-top: 3px solid #245b74;
+  background: #fff9ea;
+}
+
+.outlook-scenario + .outlook-scenario {
+  border-color: #c1a68e;
+  border-top-color: #93442b;
+}
+
+.outlook-scenario h5 {
+  margin: 0 0 5px;
+  color: #2e1c0f;
+  font: 800 15px/1.1 var(--font-sans);
+}
+
+.outlook-scenario dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+
+.outlook-scenario dt {
+  color: #6b5239;
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.outlook-scenario dd {
+  margin: 1px 0 0;
+  color: #2e1c0f;
+  font: 750 13px/1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.outlook-scenario .outlook-median {
+  font-size: clamp(17px, 5cqw, 27px);
+}
+
+.outlook-shortfall {
+  padding-top: 5px;
+  border-top: 1px solid #d1ba91;
+}
+
+.outlook-assumptions ul {
+  display: grid;
+  gap: 5px;
+  margin-block: 3px 6px;
+  padding-inline-start: 18px;
+  color: #503820;
+  font-size: 12px;
+  list-style: disc;
+}
+
+@container (max-width: 350px) {
+  .outlook-controls { grid-template-columns: minmax(0, 1fr); }
+  .outlook-scenario { padding: 6px; }
+}
+
+@media (max-width: 420px) {
+  .main-menu .field-journal .journal-button.journal-events-link { margin-inline-start: 0; }
+}

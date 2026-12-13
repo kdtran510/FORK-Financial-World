@@ -41,6 +41,7 @@ type SceneProps = {
   onPromptPointerLeave?: () => void
   onSelect: (id: LandmarkId) => void
   onLearnMore: (id: LandmarkId) => void
+  onEvent?: (id: LandmarkId) => void
   onPedestalSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
   onDragStart?: () => void
 }
@@ -273,6 +274,7 @@ export default function Scene({
   onPromptPointerLeave,
   onSelect,
   onLearnMore,
+  onEvent,
   onPedestalSnapshots,
   onDragStart,
 }: SceneProps) {
@@ -321,11 +323,28 @@ export default function Scene({
         onLearnMore={onLearnMore}
         still={still}>{node}</Site>)}
     <FloatingCallouts effects={sandbox?.effects ?? []} still={still} />
+    {sites.map(({ id, at, marker }) => {
+      const cards = sandbox?.markers?.filter(item => item.landmark === id)
+      if (!cards?.length) return null
+      const urgent = cards.some(item => item.urgent)
+      const due = Math.min(...cards.map(item => item.remaining ?? Infinity))
+      const label = cards.map(item => item.title).join(', ')
+      return <Html key={id} position={[at[0], marker + 0.35, at[2]]} center zIndexRange={[14, 11]}>
+        <button type="button" className="island-envelope" data-urgent={urgent}
+          aria-label={`Open event: ${label}`} title={label}
+          onPointerDown={event => event.stopPropagation()}
+          onClick={event => { event.stopPropagation(); onEvent?.(id) }}>
+          <span aria-hidden="true">✉</span>
+          <strong>{urgent ? '!' : cards.length > 1 ? cards.length : Number.isFinite(due) ? due + ' mo' : '★'}</strong>
+        </button>
+      </Html>
+    })}
     {onPedestalSnapshots && (
       <PedestalIconBaker season={season} outfit={outfit} carVisual={sandbox?.carVisual} onSnapshots={onPedestalSnapshots} />
     )}
     <Camera
       focus={focused}
+      eventSpot={sandbox?.eventSpot}
       command={command}
       frame={frame}
       still={still}

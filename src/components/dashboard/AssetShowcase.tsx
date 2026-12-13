@@ -156,6 +156,7 @@ function HouseShowcase({
   const current = run?.profile.student?.housingStyle
   const housingSpec = HOUSING_STYLES[selectedHousing]
   const quote = run && quoteHousing(run, selectedHousing)
+  const leaseExpenses = run && current === selectedHousing ? summarizeSandbox(run).leaseExpenses : 0
   const rentCpi = fred.series.rentInflation.latest
   const locked = run && !run.unlockedAssets.house
   const shortfall = quote && quote.due > 0 && quote.checking < 0
@@ -189,7 +190,8 @@ function HouseShowcase({
         <div className="showcase-legend">
           <span>Rent {dollars(housingSpec.monthlyRent)}/mo</span>
           <span>Utilities {dollars(housingSpec.utilities)}/mo</span>
-          <span>Total {dollars(housingSpec.monthlyRent + housingSpec.utilities)}/mo</span>
+          {leaseExpenses !== 0 && <span>Lease changes {sandboxDollars(leaseExpenses)}/mo</span>}
+          <span>Total {dollars(housingSpec.monthlyRent + housingSpec.utilities + leaseExpenses)}/mo</span>
         </div>
 
         {quote && run && (
@@ -202,8 +204,8 @@ function HouseShowcase({
               </div>
               <div className="showcase-stat-box">
                 <span>Monthly cash flow</span>
-                <strong>{sandboxDollars(summarizeSandbox(run).cashFlow - quote.monthlyChange)}</strong>
-                <small>{quote.monthlyChange === 0 ? 'No change' : dollars(Math.abs(quote.monthlyChange)) + (quote.monthlyChange > 0 ? ' more rent & utilities' : ' less rent & utilities')}</small>
+                <strong>{sandboxDollars(summarizeSandbox(run).cashFlow - quote.expenseChange)}</strong>
+                <small>{quote.expenseChange === 0 ? 'No change' : dollars(Math.abs(quote.expenseChange)) + (quote.expenseChange > 0 ? ' more rent & utilities' : ' less rent & utilities')}</small>
               </div>
             </div>
             <p className="showcase-note">

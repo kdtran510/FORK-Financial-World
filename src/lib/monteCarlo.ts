@@ -76,7 +76,7 @@ export type MonteCarloResult = {
   medianMaxDrawdownPct: number
 }
 
-function mulberry32(seed: number) {
+export function mulberry32(seed: number) {
   let a = seed >>> 0
   return () => {
     a |= 0
@@ -87,13 +87,13 @@ function mulberry32(seed: number) {
   }
 }
 
-function nextStandardNormal(rand: () => number): number {
+export function nextStandardNormal(rand: () => number): number {
   const u1 = Math.max(1e-12, rand())
   const u2 = rand()
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)
 }
 
-function percentile(sorted: number[], p: number): number {
+export function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0
   if (sorted.length === 1) return sorted[0]
   const index = (sorted.length - 1) * Math.min(1, Math.max(0, p))

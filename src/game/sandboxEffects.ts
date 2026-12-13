@@ -18,8 +18,8 @@ const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 
 const clampPct = (pct: number) => (Number.isFinite(pct) ? Math.min(100, Math.max(0, pct)) : 0)
 
 export function getCashFlowBreakdown(totals: SandboxTotals, profile: SandboxProfile): CashFlowBreakdown {
-  const carMonthlyTotal = Math.max(0, cents(totals.expenses - profile.expenses))
-  const livingAmount = Math.max(0, profile.expenses)
+  const carMonthlyTotal = totals.carMonthlyTotal
+  const livingAmount = Math.max(0, cents(totals.expenses - carMonthlyTotal))
   const surplusAmount = Math.max(0, totals.cashFlow)
   const shortfallAmount = Math.max(0, -totals.cashFlow)
   const scale = Math.max(totals.income, totals.expenses)
@@ -80,8 +80,9 @@ export function createMonthEffects(previous: SandboxState, next: SandboxState, n
     push('bank', signedMoney(month.income), 'Income', 'positive')
   }
 
-  if (next.profile.expenses > 0) {
-    push('house', signedMoney(-next.profile.expenses), 'Living', 'negative')
+  const otherExpenses = cents(month.expenses - month.carPayment - month.carCosts)
+  if (otherExpenses > 0) {
+    push('house', signedMoney(-otherExpenses), month.eventPayment ? 'Living + plans' : 'Living', 'negative')
   }
 
   if (record?.carPaidOff) {

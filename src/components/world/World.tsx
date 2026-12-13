@@ -65,6 +65,7 @@ export function World({
   arrivalSwoop = false,
   cutsceneShot = null,
   sandbox,
+  onEvent,
   onWebglUnavailable,
   onPedestalSnapshots,
   onSelect,
@@ -77,6 +78,7 @@ export function World({
   arrivalSwoop?: boolean
   cutsceneShot?: CutsceneShotId | null
   sandbox?: SandboxRenderState
+  onEvent?: (id: LandmarkId) => void
   onWebglUnavailable?: () => void
   onPedestalSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
   onSelect: (id: LandmarkId, trigger: HTMLElement) => void
@@ -275,6 +277,7 @@ export function World({
                 transitionStartedAt={transitionStartedAt}
                 season={season}
                 sandbox={sandbox}
+                onEvent={onEvent}
                 onPedestalSnapshots={handlePedestalSnapshots}
                 canvasHoverPrompt={hoverState?.source === 'canvas' && canvasPromptEnabled ? hoverState.id : null}
                 onHover={handleCanvasHover}

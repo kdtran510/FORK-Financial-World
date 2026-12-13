@@ -6,6 +6,18 @@
 
 ## Key Features
 
+### Financial and Life Event Cards
+
+Open **Simulate → Scenario Deck** to try any of 25 scenarios that fit your run. Starting a scenario affects this run and marks the card as simulated. After sunrise, open island envelopes or check **Field Journal → Events & payments** for pending decisions, receipts, the collection and repayment history. Only automatic encounters unlock collectible artwork. The browser stores badge and outcome IDs under `fork.event-collection.v1`. Balances and full decisions stay in the current run.
+
+**Simulate → Events** changes the mode. Peaceful allows manual cards and follow-ups from the original receipt. Realistic (default) allows one automatic reveal per month. Challenging allows two when follow-ups overlap and gives extra weight to emergencies and deadlines. Due branches go first, then at most one random draw if space remains. Selection uses a fresh seed per run, monthly card rankings, eligibility filters and cooldowns. The regression sample of 10,000 eligible September draws using seeds 0–9,999 produced 35.68% in Realistic and 65.57% in Challenging. The target rates of 35% and 65% are game settings.
+
+**Monthly order.** Resolve emergencies before advancing. Review expiring defaults, then post income, regular bills and existing obligations once at sunrise. Record the month before revealing new cards. Later decisions have separate dated receipts. Changing mode preserves commitments. Eligible purchases lock the federal funds benchmark at card opening plus a fictional premium. The next month's payment covers rounded interest and principal. The last payment clears rounding differences.
+
+**Example.** In October a new $1,100 laptop uses $300 from checking, $200 from savings and a $600 six-month plan at 12% (illustrative 4% benchmark plus 8 points). Net worth falls $1,100 immediately. November's $103.53 payment includes $6 interest and leaves $502.47 principal. April's final payment is $103.51. Total spending is $1,121.16, with no May charge. Run `node --test tests/financialEvents.test.mjs` to reproduce this example.
+
+**Field Journal → Journey** compares 300 paired 60-month paths with seed 108 in a worker. Both sides share investment draws and carry existing commitments. Baseline assumes immediate graduate employment. The other side models event responses (Frugal, Balanced or Flexible) and job delays of zero, three or six months with 50%, 30% and 20% weights. During a delay, customizable temporary income and 70% of career living expenses replace the college budget. Payments continue. Peaceful uses Realistic odds for the hypothetical comparison only. The chart shows the median and 10th–90th percentile range in today's dollars. Any monthly checking shortfall and negative checking at month 60 are measured separately. Scenarios are fictional and leave the run and collection unchanged.
+
 ### 1. Intro, Onboarding & Welcome Cutscene
 - **Unified 8-Bit Intro & Main Menu (`src/components/intro/`)**: Animated fade-in logo and two-column island postcard main menu rendered over the live seasonal `<PixelSky />`.
 - **3-Step Sandbox Onboarding & Live Student ID (`src/components/onboarding/`)**:
@@ -74,7 +86,7 @@ FORK grounds its financial explorers and forecasts in real U.S. macroeconomic da
 ### 3. Deterministic Monte Carlo Simulation (`src/lib/monteCarlo.ts`)
 - **Seeded Log-Normal Geometric Brownian Motion (`runMonteCarloForecast`)**: Runs deterministic-seeded multi-path simulations (`300–400` trials) using Box-Muller normal draws across 4 educational market regimes (`Balanced Index`, `Steady Bonds`, `High-Growth Equity`, and `Crash Start` with a `-32%` Year-1 shock) or FRED-calibrated parameters.
 - **Risk & Uncertainty Metrics**: Computes yearly empirical percentiles (`p10`, `p25`, `p50`, `p75`, `p90`), separate probabilities of exceeding total deposits and beating inflation on each deposit from its contribution date, and median peak-to-trough **maximum drawdown**, visualized via interactive SVG fan charts (`src/components/ui/VoxelFanChart.tsx`) and 10-year macro sparklines (`src/components/ui/VoxelSparkline.tsx`).
-- **Integrated 5-Year Sandbox Net Worth Outlook (`forecastSandboxNetWorth`, `predictSandboxOutlook`)**: Combines monthly sandbox cash flow, exact car loan payoff timing, and stochastic investment paths into a unified 5-year real-dollar net worth range in the Field Journal.
+- **Integrated 5-Year Sandbox Net Worth Outlook** uses `forecastSandboxOutlook` in `src/lib/sandboxOutlook.ts` with the monthly game engine, active debt, graduation and paired market paths.
 
 ---
 

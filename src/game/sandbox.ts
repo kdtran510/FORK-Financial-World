@@ -1,7 +1,13 @@
+import { isMoney as validMoney, nextInstallment, quoteMonthlyInstallment, roundMoney as cents } from '../lib/installments.ts'
 import type { CarVisualSpec } from '../types/vehicle.ts'
 import type { LandmarkId, UnlockedAssets } from '../types/world.ts'
 import { getAcademicStatus, getPostGradOffer, HOUSING_STYLES } from './collegeTimeline.ts'
 import type { HousingStyle, StudentContext } from './collegeTimeline.ts'
+import {
+  createEventRun, getBlockingEvents, getEventInstallments, getMonthlyEventBudget,
+  reconcileEventContext, resolveEventDeadlines, revealMonthlyEvents,
+} from './events.ts'
+import type { EventInstallment, EventMode, EventMonthOptions, EventRunState } from './eventTypes.ts'
 
 export type SandboxProfile = {
   age: number
@@ -27,6 +33,8 @@ export type CarPurchase = {
 
 export type SandboxState = {
   profile: SandboxProfile
+  startingProfile: SandboxProfile
+  events: EventRunState
   housingDeposit: number
   monthsElapsed: number
   checking: number
@@ -49,6 +57,11 @@ export type SandboxState = {
     carCosts: number
     interest: number
     closingChecking: number
+    eventInstallments?: EventInstallment[]
+    eventPayment?: number
+    eventInterest?: number
+    eventIncome?: number
+    eventExpenses?: number
   }
   history: SandboxMonthRecord[]
 }
@@ -65,10 +78,6 @@ export type SandboxMonthRecord = {
   summary: NonNullable<SandboxState['lastMonth']>
 }
 
-const cents = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100
-const validMoney = (amount: number) => Number.isFinite(amount) && amount >= 0
-  && Number.isSafeInteger(Math.round(amount * 100))
-
 export function createLockedAssets(): UnlockedAssets {
   return {
     house: false,
@@ -78,7 +87,7 @@ export function createLockedAssets(): UnlockedAssets {
   }
 }
 
-export function startSandbox(profile: SandboxProfile): SandboxState {
+export function startSandbox(profile: SandboxProfile, options: { mode?: EventMode; seed?: number } = {}): SandboxState {
   const { age, student, ...balances } = profile
   if (!Number.isSafeInteger(age) || age < 0 || !Object.values(balances).every(validMoney)) {
     throw new RangeError('Starting age must be a whole number and monetary values must be finite and nonnegative.')
@@ -92,6 +101,8 @@ export function startSandbox(profile: SandboxProfile): SandboxState {
   }
   return {
     profile: normalized,
+    startingProfile: { ...normalized, student: normalized.student ? { ...normalized.student } : undefined },
+    events: createEventRun(options.mode, options.seed),
     housingDeposit: 0,
     monthsElapsed: 0,
     checking: normalized.checking,
@@ -116,11 +127,7 @@ export function quoteCarPurchase(purchase: CarPurchase): {
 
   const amountFinanced = cents(cents(price) - cents(downPayment))
   if (amountFinanced > 0 && termMonths === 0) return null
-  const monthlyRate = annualRate / 1200
-  // Discounting avoids overflowing the usual (1 + rate) ** term numerator.
-  const payment = amountFinanced === 0 ? 0 : monthlyRate === 0
-    ? amountFinanced / termMonths
-    : amountFinanced * monthlyRate / -Math.expm1(-termMonths * Math.log1p(monthlyRate))
+  const payment = quoteMonthlyInstallment(amountFinanced, annualRate, termMonths)
   if (!validMoney(payment) || !validMoney(payment + cents(monthlyCosts))) return null
   const monthlyPayment = cents(payment)
   return { amountFinanced, monthlyPayment, monthlyTotal: cents(monthlyPayment + cents(monthlyCosts)) }
@@ -132,6 +139,7 @@ export function buyCar(state: SandboxState, purchase: CarPurchase): SandboxState
   return {
     ...state,
     checking: cents(state.checking - cents(purchase.downPayment)),
+    events: { ...state.events, vehicleVersion: state.events.vehicleVersion + 1 },
     unlockedAssets: { ...state.unlockedAssets, car: true },
     car: {
       name: purchase.name?.trim() || 'Trail GT',
@@ -153,9 +161,10 @@ export function tradeInCar(state: SandboxState, purchase: CarPurchase): SandboxS
   const tradeInEquity = cents(state.car.value - state.car.balance)
   const nextChecking = cents(state.checking + tradeInEquity - cents(purchase.downPayment))
   if (nextChecking < 0 || !validMoney(nextChecking)) return null
-  return {
+  return reconcileEventContext({
     ...state,
     checking: nextChecking,
+    events: { ...state.events, vehicleVersion: state.events.vehicleVersion + 1 },
     unlockedAssets: { ...state.unlockedAssets, car: true },
     car: {
       name: purchase.name?.trim() || 'Trail GT',
@@ -167,7 +176,7 @@ export function tradeInCar(state: SandboxState, purchase: CarPurchase): SandboxS
       annualRate: purchase.annualRate,
       monthsRemaining: quote.amountFinanced > 0 ? purchase.termMonths : 0,
     },
-  }
+  })
 }
 
 export function openBankAccount(state: SandboxState): SandboxState | null {
@@ -194,18 +203,20 @@ export function openInvestmentAccount(state: SandboxState, initialContribution =
 
 // The starting budget already covers housing. Only moves made during the run
 // exchange refundable deposits, so opening the panel never creates free cash.
-export function quoteHousing(state: SandboxState, style: HousingStyle) {
+export function quoteHousing(state: SandboxState, style: HousingStyle, forceMove = false) {
   const student = state.profile.student
   if (!student || !Object.hasOwn(HOUSING_STYLES, style)) return null
   const current = HOUSING_STYLES[student.housingStyle]
   const target = HOUSING_STYLES[style]
-  const moving = style !== student.housingStyle
+  const moving = forceMove || style !== student.housingStyle
   const deposit = moving ? target.deposit : state.housingDeposit
   const due = deposit - state.housingDeposit
   const monthlyChange = target.monthlyRent + target.utilities - current.monthlyRent - current.utilities
   const expenses = cents(state.profile.expenses + monthlyChange)
   const checking = cents(state.checking - due)
-  return { moving, deposit, due, monthlyChange, expenses, checking }
+  const leaseExpenses = getMonthlyEventBudget(state, state.monthsElapsed + 1).leaseExpenses
+  const expenseChange = cents(monthlyChange - (moving ? leaseExpenses : 0))
+  return { moving, deposit, due, monthlyChange, expenseChange, expenses, checking }
 }
 
 export function applyHousingPlan(state: SandboxState, style: HousingStyle): SandboxState | null {
@@ -214,6 +225,14 @@ export function applyHousingPlan(state: SandboxState, style: HousingStyle): Sand
   if (!student || !quote || (!quote.moving && state.unlockedAssets.house)
     || !validMoney(quote.expenses) || (quote.due > 0 && quote.checking < 0)) return null
 
+  return reconcileEventContext(applyHousingQuote(state, style, quote))
+}
+
+export function applyHousingQuote(
+  state: SandboxState, style: HousingStyle, quote: NonNullable<ReturnType<typeof quoteHousing>>,
+): SandboxState {
+  const student = state.profile.student
+  if (!student) return state
   return {
     ...state,
     checking: quote.checking,
@@ -224,6 +243,11 @@ export function applyHousingPlan(state: SandboxState, style: HousingStyle): Sand
       expenses: quote.expenses,
     },
     unlockedAssets: { ...state.unlockedAssets, house: true },
+    events: quote.moving ? {
+      ...state.events,
+      leaseVersion: state.events.leaseVersion + 1,
+      recurring: state.events.recurring.filter((change) => change.scope !== 'lease'),
+    } : state.events,
   }
 }
 
@@ -233,52 +257,68 @@ export function isAssetUnlocked(state: SandboxState | null, id: LandmarkId): boo
 }
 
 function nextCarPayment(car: SandboxState['car']) {
-  if (!car || car.balance === 0) return { interest: 0, payment: 0 }
-  const interest = cents(car.balance * car.annualRate / 1200)
-  const payoff = cents(car.balance + interest)
-  return {
-    interest,
-    // The last payment clears any cents left by rounding the installment.
-    payment: car.monthsRemaining <= 1 ? payoff : Math.min(car.monthlyPayment, payoff),
-  }
+  return car ? nextInstallment(car.balance, car.annualRate, car.monthlyPayment, car.monthsRemaining)
+    : { interest: 0, payment: 0, balance: 0 }
 }
 
-export function advanceSandboxMonth(state: SandboxState): SandboxState {
-  const { income, expenses: regularExpenses } = state.profile
-  const { interest, payment } = nextCarPayment(state.car)
-  const carCosts = state.car?.monthlyCosts ?? 0
-  const expenses = cents(regularExpenses + payment + carCosts)
-  const checking = cents(state.checking + income - expenses)
-  const balance = state.car ? cents(state.car.balance + interest - payment) : 0
-  const next: SandboxState = {
-    ...state,
-    monthsElapsed: state.monthsElapsed + 1,
+export function advanceSandboxMonth(state: SandboxState, options: EventMonthOptions = {}): SandboxState {
+  if (!options.ignoreBlockingEvents && getBlockingEvents(state).length) return state
+  const month = state.monthsElapsed + 1
+  const prepared = resolveEventDeadlines(state, month, options.recordReceipts !== false)
+  const { income: baseIncome, expenses: baseExpenses } = prepared.profile
+  const budget = getMonthlyEventBudget(prepared, month)
+  const event = getEventInstallments(prepared, month)
+  const { interest, payment, balance } = nextCarPayment(prepared.car)
+  const carCosts = prepared.car?.monthlyCosts ?? 0
+  const income = cents(baseIncome + budget.income)
+  const expenses = cents(baseExpenses + budget.expenses + payment + carCosts + event.payment)
+  const checking = cents(prepared.checking + income - expenses)
+  const summary: NonNullable<SandboxState['lastMonth']> = {
+    income, expenses, carPayment: payment, carCosts, interest, closingChecking: checking,
+    ...(event.installments.length ? {
+      eventInstallments: event.installments,
+      eventPayment: event.payment,
+      eventInterest: event.interest,
+    } : {}),
+    ...(budget.income ? { eventIncome: budget.income } : {}),
+    ...(budget.expenses ? { eventExpenses: budget.expenses } : {}),
+  }
+  let next: SandboxState = {
+    ...prepared,
+    monthsElapsed: month,
     checking,
-    car: state.car ? {
-      ...state.car,
+    car: prepared.car ? {
+      ...prepared.car,
       balance,
-      monthsRemaining: balance === 0 ? 0 : Math.max(0, state.car.monthsRemaining - 1),
+      monthsRemaining: balance === 0 ? 0 : Math.max(0, prepared.car.monthsRemaining - 1),
     } : null,
-    lastMonth: { income, expenses, carPayment: payment, carCosts, interest, closingChecking: checking },
+    events: {
+      ...prepared.events,
+      plans: event.plans,
+      recurring: prepared.events.recurring.filter((change) => change.endsMonth === null || change.endsMonth > month),
+    },
+    lastMonth: summary,
   }
-  const summary = next.lastMonth!
-  const totals = summarizeSandbox(next)
-  const carOwnedPreviously = state.history.some((item) => item.carPurchased || item.carDebt > 0)
-  const prevAcademic = getAcademicStatus(state.monthsElapsed, state.profile.student)
-  const nextAcademic = getAcademicStatus(next.monthsElapsed, next.profile.student)
-  const graduated = !prevAcademic.isGraduated && nextAcademic.isGraduated
-  const record: SandboxMonthRecord = {
-    month: next.monthsElapsed,
-    age: totals.age,
-    netWorth: totals.netWorth,
-    totalDebt: totals.debt,
-    carDebt: totals.carDebt,
-    carPurchased: totals.carValue > 0 && !carOwnedPreviously,
-    carPaidOff: (state.car?.balance ?? 0) > 0 && totals.carDebt === 0,
-    ...(graduated ? { graduated: true } : {}),
-    summary: { ...summary },
+  if (options.recordHistory !== false) {
+    const totals = summarizeSandbox(next)
+    const carOwnedPreviously = state.history.some((item) => item.carPurchased || item.carDebt > 0)
+    const prevAcademic = getAcademicStatus(state.monthsElapsed, state.profile.student)
+    const nextAcademic = getAcademicStatus(next.monthsElapsed, next.profile.student)
+    const graduated = !prevAcademic.isGraduated && nextAcademic.isGraduated
+    const record: SandboxMonthRecord = {
+      month: next.monthsElapsed,
+      age: totals.age,
+      netWorth: totals.netWorth,
+      totalDebt: totals.debt,
+      carDebt: totals.carDebt,
+      carPurchased: totals.carValue > 0 && !carOwnedPreviously,
+      carPaidOff: (state.car?.balance ?? 0) > 0 && totals.carDebt === 0,
+      ...(graduated ? { graduated: true } : {}),
+      summary: { ...summary },
+    }
+    next = { ...next, history: [...state.history, record] }
   }
-  return { ...next, history: [...state.history, record] }
+  return revealMonthlyEvents(next, options)
 }
 
 export function launchPostGradCareer(state: SandboxState): SandboxState | null {
@@ -300,8 +340,14 @@ export function summarizeSandbox(state: SandboxState) {
   const { profile, car } = state
   const carValue = car?.value ?? 0
   const carDebt = car?.balance ?? 0
-  const debt = cents(profile.existingDebt + carDebt)
-  const expenses = cents(profile.expenses + (car?.monthlyCosts ?? 0) + nextCarPayment(car).payment)
+  const eventDebt = cents(state.events.plans.reduce((total, plan) => total + plan.balance, 0))
+  const debt = cents(profile.existingDebt + carDebt + eventDebt)
+  const month = state.monthsElapsed + 1
+  const eventPayment = getEventInstallments(state, month).payment
+  const budget = getMonthlyEventBudget(state, month)
+  const carMonthlyTotal = cents((car?.monthlyCosts ?? 0) + nextCarPayment(car).payment)
+  const income = cents(profile.income + budget.income)
+  const expenses = cents(profile.expenses + budget.expenses + carMonthlyTotal + eventPayment)
   return {
     age: profile.age + Math.floor(state.monthsElapsed / 12),
     checking: state.checking,
@@ -310,11 +356,17 @@ export function summarizeSandbox(state: SandboxState) {
     homeValue: profile.homeValue,
     carValue,
     carDebt,
+    carMonthlyTotal,
+    eventDebt,
+    eventPayment,
+    eventIncome: budget.income,
+    eventExpenses: budget.expenses,
+    leaseExpenses: budget.leaseExpenses,
     debt,
     netWorth: cents(state.checking + state.housingDeposit + profile.savings + profile.investments + profile.homeValue + carValue - debt),
-    income: profile.income,
+    income,
     expenses,
-    cashFlow: cents(profile.income - expenses),
+    cashFlow: cents(income - expenses),
   }
 }
 
