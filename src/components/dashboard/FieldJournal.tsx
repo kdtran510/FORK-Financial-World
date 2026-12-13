@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowUpRight, BookOpen, Briefcase, CarFront, GraduationCap, House, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
 import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { accounts, player, summary, trailGt } from '../../data/mock'
-import { DEGREE_TRACKS, getAcademicStatus, getPostGradOffer, SCHOOL_TYPES } from '../../game/collegeTimeline'
+import { DEGREE_TRACKS, HOUSING_STYLES, getAcademicStatus, getPostGradOffer, SCHOOL_TYPES } from '../../game/collegeTimeline'
 import { startSandbox, summarizeSandbox } from '../../game/sandbox'
 import type { SandboxMonthRecord, SandboxState } from '../../game/sandbox'
 import type { FredSource } from '../../game/useFredBenchmarks'
@@ -22,7 +22,7 @@ import type { Dashboard } from './useMenu'
 const slots = [
   { id: 'cash', label: 'Cash', Icon: Wallet },
   { id: 'car', label: 'Car', Icon: CarFront },
-  { id: 'home', label: 'Home', Icon: House },
+  { id: 'home', label: 'Housing', Icon: House },
   { id: 'investments', label: 'Investments', Icon: Sprout },
 ] as const
 
@@ -47,7 +47,7 @@ function JournalAssets({
   const totals = run ? summarizeSandbox(run) : undefined
   const funds = totals ?? accounts
   const car = run?.car
-  const homeValue = totals?.homeValue ?? 0
+  const housing = HOUSING_STYLES[run?.profile.student?.housingStyle ?? 'dorm']
   const assetDetails: Record<JournalAssetId, { title: string; tag?: string; statusTone: 'owned' | 'unlocked' | 'locked' | 'practice'; rows: [string, number][] }> = {
     cash: {
       title: 'Fernwood Bank',
@@ -64,10 +64,10 @@ function JournalAssets({
       ] : [['Example value', trailGt.value], ['Example monthly costs', trailGt.fuel + trailGt.insurance + trailGt.upkeep]],
     },
     home: {
-      title: 'Cedar Cottage',
-      tag: run ? (homeValue > 0 ? 'Owned home' : run.unlockedAssets.house ? 'Unlocked' : 'Locked slot') : 'Practice example',
-      statusTone: run ? (homeValue > 0 ? 'owned' : run.unlockedAssets.house ? 'unlocked' : 'locked') : 'practice',
-      rows: homeValue > 0 ? [['Home value', homeValue]] : [['Example home value', 240000]],
+      title: housing.label,
+      tag: run ? (run.unlockedAssets.house ? 'Student housing' : 'Locked slot') : 'Practice example',
+      statusTone: run ? (run.unlockedAssets.house ? 'unlocked' : 'locked') : 'practice',
+      rows: [['Monthly rent', housing.monthlyRent], ['Monthly utilities', housing.utilities], ['Deposit held', run?.housingDeposit ?? 0]],
     },
     investments: {
       title: 'Growth Oak',
@@ -281,7 +281,7 @@ function Journey({
           </p>
           <div className="fred-stamp">
             <span>
-              As of {fred.asOf} · Rent CPI {fred.series.rentInflation.latest.toFixed(1)}% · Mortgage {fred.series.mortgage30.latest.toFixed(2)}% · Auto {fred.series.auto48.latest.toFixed(2)}%
+              As of {fred.asOf} · Rent CPI {fred.series.rentInflation.latest.toFixed(1)}% · Auto {fred.series.auto48.latest.toFixed(2)}%
             </span>
             {onRefreshFred && (
               <button

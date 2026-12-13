@@ -26,17 +26,16 @@ import { PixelSky } from '../world/PixelSky.tsx'
 import { StudentIdCard } from './StudentIdCard.tsx'
 import './onboarding.css'
 
-type NumericProfileKey = Exclude<keyof SandboxProfile, 'student'>
+type NumericProfileKey = Exclude<keyof SandboxProfile, 'student' | 'homeValue'>
 
 const profileLabels: Record<NumericProfileKey, string> = {
   age: 'Starting age',
   checking: 'Checking',
   savings: 'Savings',
   investments: 'Investments',
-  homeValue: 'Home value if owned',
   existingDebt: 'Student / existing debt',
   income: 'Monthly income',
-  expenses: 'Regular monthly expenses',
+  expenses: 'Monthly expenses including housing',
 }
 
 const defaultStudent: StudentContext = sandboxPresets[0].profile.student ?? {

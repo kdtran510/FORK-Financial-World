@@ -95,10 +95,20 @@ export function predictFredCalibratedGrowth({
       label: 'FRED Calibrated',
       description: `Calibrated with FRED Fed Funds (${fred.series.fedFunds.latest.toFixed(1)}%) & CPI (${model.expectedInflationPct.toFixed(1)}%)`,
     },
+    annualInflationPct: model.expectedInflationPct,
   })
 
+  const forecast = realDollars ? deflateForecastToReal(nominal, model.expectedInflationPct) : nominal
+  if (realDollars) {
+    // Show the purchasing power contributed on each deposit date.
+    forecast.points = forecast.points.map(point => ({
+      ...point,
+      baseline: Math.round(nominal.inflationHurdles[point.year] / (1 + model.expectedInflationPct / 100) ** point.year),
+    }))
+    forecast.finalBaseline = forecast.points[forecast.points.length - 1].baseline
+  }
   return {
-    forecast: realDollars ? deflateForecastToReal(nominal, model.expectedInflationPct) : nominal,
+    forecast,
     model,
   }
 }
@@ -116,7 +126,7 @@ export function predictSandboxOutlook(
     volatilityAnnual: model.expectedVolatility,
     label: 'FRED Calibrated',
     description: `Calibrated with FRED market & inflation conditions as of ${fred.asOf}`,
-  })
+  }, model.expectedInflationPct)
   const realForecast = deflateForecastToReal(nominal, model.expectedInflationPct)
   return {
     ...nominal,

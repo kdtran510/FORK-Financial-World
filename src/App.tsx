@@ -16,11 +16,11 @@ import { WelcomeCutscene } from './components/onboarding/WelcomeCutscene'
 import { World } from './components/world/World'
 import { ISLAND_TOUR_STOPS } from './game/appFlow'
 import type { AppScreen } from './game/appFlow'
-import { getPlayerDisplayName } from './game/collegeTimeline'
+import { getPlayerDisplayName, HOUSING_STYLES, type HousingStyle } from './game/collegeTimeline'
 import { buildWelcomeCutsceneBeats } from './game/welcomeCutscene'
 import { usePlayer } from './game/player'
 import {
-  acquireHome,
+  applyHousingPlan,
   advanceSandboxMonth,
   buyCar,
   launchPostGradCareer,
@@ -288,13 +288,22 @@ export function App() {
     triggerEffects(effects, nextBanner)
   }
 
-  function handleAcquireHome(options?: { price?: number; downPayment?: number }) {
+  function handleApplyHousingPlan(style: HousingStyle) {
     const current = runRef.current
     if (!current) return
-    const next = acquireHome(current, options)
+    const next = applyHousingPlan(current, style)
     if (!next) return
     runRef.current = next
     setRun(next)
+    if (current.unlockedAssets.house) {
+      soundEngine.playSfx('confirm')
+      triggerEffects([], {
+        id: `housing-${Date.now()}`,
+        text: `Moved to ${HOUSING_STYLES[style].label}. Your monthly budget has been updated.`,
+        tone: 'positive',
+      })
+      return
+    }
     soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createAssetUnlockEffects('house', performance.now())
     triggerEffects(effects, nextBanner)
@@ -538,7 +547,7 @@ export function App() {
           onClearSelectedCarListing={() => setSelectedCarListing(null)}
           onOpenBank={handleOpenBank}
           onOpenInvestments={handleOpenInvestments}
-          onAcquireHome={handleAcquireHome}
+          onApplyHousingPlan={handleApplyHousingPlan}
         />
       )}
 

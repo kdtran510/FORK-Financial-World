@@ -1,7 +1,7 @@
 import type { CarVisualSpec } from '../types/vehicle.ts'
 import type { LandmarkId, UnlockedAssets } from '../types/world.ts'
-import { getAcademicStatus, getPostGradOffer } from './collegeTimeline.ts'
-import type { StudentContext } from './collegeTimeline.ts'
+import { getAcademicStatus, getPostGradOffer, HOUSING_STYLES } from './collegeTimeline.ts'
+import type { HousingStyle, StudentContext } from './collegeTimeline.ts'
 
 export type SandboxProfile = {
   age: number
@@ -27,6 +27,7 @@ export type CarPurchase = {
 
 export type SandboxState = {
   profile: SandboxProfile
+  housingDeposit: number
   monthsElapsed: number
   checking: number
   unlockedAssets: UnlockedAssets
@@ -91,6 +92,7 @@ export function startSandbox(profile: SandboxProfile): SandboxState {
   }
   return {
     profile: normalized,
+    housingDeposit: 0,
     monthsElapsed: 0,
     checking: normalized.checking,
     unlockedAssets: createLockedAssets(),
@@ -190,39 +192,36 @@ export function openInvestmentAccount(state: SandboxState, initialContribution =
   }
 }
 
-export function acquireHome(
-  state: SandboxState,
-  options?: { price?: number; downPayment?: number },
-): SandboxState | null {
-  if (state.unlockedAssets.house) return null
+// The starting budget already covers housing. Only moves made during the run
+// exchange refundable deposits, so opening the panel never creates free cash.
+export function quoteHousing(state: SandboxState, style: HousingStyle) {
+  const student = state.profile.student
+  if (!student || !Object.hasOwn(HOUSING_STYLES, style)) return null
+  const current = HOUSING_STYLES[student.housingStyle]
+  const target = HOUSING_STYLES[style]
+  const moving = style !== student.housingStyle
+  const deposit = moving ? target.deposit : state.housingDeposit
+  const due = deposit - state.housingDeposit
+  const monthlyChange = target.monthlyRent + target.utilities - current.monthlyRent - current.utilities
+  const expenses = cents(state.profile.expenses + monthlyChange)
+  const checking = cents(state.checking - due)
+  return { moving, deposit, due, monthlyChange, expenses, checking }
+}
 
-  if (options?.price === undefined) {
-    if (options?.downPayment !== undefined) return null
-    return {
-      ...state,
-      unlockedAssets: { ...state.unlockedAssets, house: true },
-    }
-  }
-
-  if (!validMoney(options.price) || cents(options.price) === 0) return null
-  const price = cents(options.price)
-  const rawDownPayment = options.downPayment ?? 0
-  if (!validMoney(rawDownPayment)) return null
-  const downPayment = cents(rawDownPayment)
-  if (downPayment > price || downPayment > state.checking) return null
-
-  const financed = cents(price - downPayment)
-  const homeValue = cents(state.profile.homeValue + price)
-  const existingDebt = cents(state.profile.existingDebt + financed)
-  if (!validMoney(homeValue) || !validMoney(existingDebt)) return null
+export function applyHousingPlan(state: SandboxState, style: HousingStyle): SandboxState | null {
+  const quote = quoteHousing(state, style)
+  const student = state.profile.student
+  if (!student || !quote || (!quote.moving && state.unlockedAssets.house)
+    || !validMoney(quote.expenses) || (quote.due > 0 && quote.checking < 0)) return null
 
   return {
     ...state,
-    checking: cents(state.checking - downPayment),
+    checking: quote.checking,
+    housingDeposit: quote.deposit,
     profile: {
       ...state.profile,
-      homeValue,
-      existingDebt,
+      student: { ...student, housingStyle: style },
+      expenses: quote.expenses,
     },
     unlockedAssets: { ...state.unlockedAssets, house: true },
   }
@@ -312,7 +311,7 @@ export function summarizeSandbox(state: SandboxState) {
     carValue,
     carDebt,
     debt,
-    netWorth: cents(state.checking + profile.savings + profile.investments + profile.homeValue + carValue - debt),
+    netWorth: cents(state.checking + state.housingDeposit + profile.savings + profile.investments + profile.homeValue + carValue - debt),
     income: profile.income,
     expenses,
     cashFlow: cents(profile.income - expenses),

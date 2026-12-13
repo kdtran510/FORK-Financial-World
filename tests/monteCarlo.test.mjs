@@ -98,6 +98,43 @@ test('zero principal, zero contribution, and zero years handle edge cases withou
   assert.equal(zeroYears.probBeatBaseline, 0)
 })
 
+test('inflation hurdle compounds each contribution from its own deposit month', () => {
+  const noReturn = runMonteCarloForecast({
+    principal: 1000,
+    monthlyContribution: 100,
+    years: 1,
+    simulations: 100,
+    seed: 5,
+    customReturn: { meanAnnual: 0, volatilityAnnual: 0 },
+    annualInflationPct: 12,
+  })
+  // Principal accrues inflation for 12 months; contributions arrive after each month's return.
+  // With no market return, the ending balance must miss the correctly timed inflation hurdle.
+  assert.equal(noReturn.probBeatInflation, 0)
+  const monthlyFactor = 1.12 ** (1 / 12)
+  const expected = 1120 + 100 * (1.12 - 1) / (monthlyFactor - 1)
+  assert.ok(Math.abs(noReturn.inflationHurdles[1] - expected) < 1e-8)
+
+  const smallGain = runMonteCarloForecast({
+    principal: 1000, monthlyContribution: 100, years: 1,
+    customReturn: { meanAnnual: 0.02, volatilityAnnual: 0 },
+    annualInflationPct: 5,
+  })
+  assert.equal(smallGain.probBeatBaseline, 100)
+  assert.equal(smallGain.probBeatInflation, 0)
+
+  const inflationMatched = runMonteCarloForecast({
+    principal: 0,
+    monthlyContribution: 100,
+    years: 1,
+    simulations: 100,
+    seed: 5,
+    customReturn: { meanAnnual: 0, volatilityAnnual: 0 },
+    annualInflationPct: 0,
+  })
+  assert.equal(inflationMatched.probBeatInflation, 0)
+})
+
 test('forecastSandboxNetWorth integrates car payoff timing, cash flow, and shortfall detection', () => {
   const baseProfile = {
     age: 25,

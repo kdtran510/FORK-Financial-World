@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  acquireHome,
+  applyHousingPlan,
+  quoteHousing,
   advanceSandboxMonth,
   buyCar,
   isAssetUnlocked,
@@ -11,6 +12,8 @@ import {
   startSandbox,
   summarizeSandbox,
 } from '../src/game/sandbox.ts'
+
+import { sandboxPresets } from '../src/game/sandboxPresets.ts'
 
 const profile = {
   age: 25, checking: 10000, savings: 5000, investments: 1000,
@@ -204,39 +207,43 @@ test('openInvestmentAccount unlocks tree, handles $0 or affordable contributions
   assert.equal(initial.profile.investments, 1000)
 })
 
-test('acquireHome unlocks house in milestone-only or priced mode, conserves net worth, and rejects invalid inputs', () => {
-  const initial = startSandbox(profile)
+test('student housing stays changeable after unlock and only replaces rent and utilities', () => {
+  const start = startSandbox({ ...sandboxPresets[0].profile, expenses: 1200 })
+  const dorm = applyHousingPlan(start, 'dorm')
+  assert.equal(dorm.unlockedAssets.house, true)
+  assert.equal(dorm.checking, start.checking)
+  assert.equal(dorm.profile.expenses, 1200)
+  assert.equal(applyHousingPlan(dorm, 'dorm'), null)
+  const apt = applyHousingPlan(dorm, 'shared_apt')
+  assert.equal(apt.profile.student.housingStyle, 'shared_apt')
+  assert.equal(apt.profile.expenses, 1370)
+  assert.equal(apt.checking, start.checking - 850)
+  assert.equal(apt.housingDeposit, 850)
+  assert.equal(apt.profile.existingDebt, start.profile.existingDebt)
+  assert.equal(apt.profile.homeValue, 0)
+  assert.equal(summarizeSandbox(apt).netWorth, summarizeSandbox(start).netWorth)
+  const month = advanceSandboxMonth(apt)
+  assert.equal(month.checking, apt.checking + apt.profile.income - 1370)
+  const home = applyHousingPlan(month, 'commuter')
+  assert.equal(home.checking, month.checking + 850)
+  assert.equal(home.profile.expenses, 750)
+  assert.equal(home.housingDeposit, 0)
+  assert.equal(applyHousingPlan(home, 'dorm').profile.expenses, 1200)
+  assert.equal(start.unlockedAssets.house, false)
+})
 
-  const milestoneOnly = acquireHome(initial)
-  assert.ok(milestoneOnly)
-  assert.equal(milestoneOnly.unlockedAssets.house, true)
-  assert.equal(milestoneOnly.checking, initial.checking)
-  assert.equal(milestoneOnly.profile.homeValue, initial.profile.homeValue)
-  assert.equal(milestoneOnly.profile.existingDebt, initial.profile.existingDebt)
-  assert.equal(initial.unlockedAssets.house, false)
-  assert.equal(acquireHome(milestoneOnly), null)
-
-  const boughtHome = acquireHome(initial, { price: 150000, downPayment: 5000 })
-  assert.ok(boughtHome)
-  assert.equal(boughtHome.unlockedAssets.house, true)
-  assert.equal(boughtHome.checking, 5000)
-  assert.equal(boughtHome.profile.homeValue, 150000)
-  assert.equal(boughtHome.profile.existingDebt, 147000)
-  assert.equal(summarizeSandbox(boughtHome).netWorth, summarizeSandbox(initial).netWorth)
-  assert.equal(acquireHome(boughtHome, { price: 150000, downPayment: 0 }), null)
-
-  for (const invalid of [
-    { downPayment: 100 },
-    { price: 0, downPayment: 0 },
-    { price: -1000, downPayment: 0 },
-    { price: Number.NaN, downPayment: 0 },
-    { price: 100000, downPayment: -1 },
-    { price: 5000, downPayment: 6000 },
-    { price: 100000, downPayment: 10001 },
-  ]) {
-    assert.equal(acquireHome(initial, invalid), null)
-  }
-  assert.equal(initial.unlockedAssets.house, false)
+test('housing rejects unaffordable deposits and applies refunds toward the next move', () => {
+  const start = startSandbox({ ...sandboxPresets[0].profile, checking: 850 })
+  const apt = applyHousingPlan(start, 'shared_apt')
+  assert.equal(apt.checking, 0)
+  assert.equal(quoteHousing(apt, 'dorm').due, -550)
+  const dorm = applyHousingPlan(apt, 'dorm')
+  assert.equal(dorm.checking, 550)
+  assert.equal(applyHousingPlan(dorm, 'shared_apt').checking, 0)
+  const poor = startSandbox({ ...start.profile, checking: 849 })
+  assert.equal(applyHousingPlan(poor, 'shared_apt'), null)
+  assert.equal(applyHousingPlan(poor, 'invalid'), null)
+  assert.equal(applyHousingPlan(poor, { price: 240000, downPayment: 12000 }), null)
 })
 
 test('isAssetUnlocked returns true when sandbox state is null or landmark is player', () => {
@@ -250,17 +257,6 @@ test('isAssetUnlocked returns true when sandbox state is null or landmark is pla
   assert.equal(isAssetUnlocked(initial, 'car'), false)
   assert.equal(isAssetUnlocked(initial, 'bank'), false)
   assert.equal(isAssetUnlocked(initial, 'tree'), false)
-})
-
-test('acquireHome preserves existing homeValue and conserves net worth when homeValue > 0', () => {
-  const withHome = startSandbox({ ...profile, homeValue: 200000 })
-  const next = acquireHome(withHome, { price: 150000, downPayment: 5000 })
-  assert.ok(next)
-  assert.equal(next.unlockedAssets.house, true)
-  assert.equal(next.checking, 5000)
-  assert.equal(next.profile.homeValue, 350000)
-  assert.equal(next.profile.existingDebt, 147000)
-  assert.equal(summarizeSandbox(next).netWorth, summarizeSandbox(withHome).netWorth)
 })
 
 test('openInvestmentAccount allows $0 contribution during negative checking shortfall while rejecting positive unaffordable amounts', () => {
