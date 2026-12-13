@@ -133,6 +133,18 @@ test('macroAnalytics predictions satisfy monotonicity, inflation deflation, and 
   })
   assert.equal(calibrated.forecast.points.length, 11)
   assert.ok(calibrated.forecast.finalP10 <= calibrated.forecast.finalP50)
+  assert.ok(calibrated.forecast.probBeatInflation >= 0 && calibrated.forecast.probBeatInflation <= 100)
+
+  const inflationThreshold = runMonteCarloForecast({
+    principal: 18750,
+    monthlyContribution: 250,
+    years: 10,
+    simulations: 400,
+    seed: 42,
+    customReturn: { meanAnnual: model.expectedNominalReturn, volatilityAnnual: model.expectedVolatility },
+    annualInflationPct: model.expectedInflationPct,
+  })
+  assert.equal(calibrated.forecast.probBeatInflation, inflationThreshold.probBeatInflation)
 
   const sandboxRun = startSandbox({
     age: 25,

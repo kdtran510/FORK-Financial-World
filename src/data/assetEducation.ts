@@ -58,14 +58,14 @@ export const ASSET_EDUCATION: Record<LandmarkId, AssetEducation> = {
   house: {
     id: 'house',
     title: 'Cedar Cottage',
-    subtitle: 'Student Housing · Dorm, Shared Apt & Post-Grad',
-    hoverSummary: 'Compare dorms, shared apartments, and commuting—and preview what housing costs look like after graduation.',
+    subtitle: 'Student Housing · Rent & Utilities',
+    hoverSummary: 'Compare dorms, shared apartments and commuting. See how moving changes checking and monthly cash flow.',
     summary:
-      'Housing is usually a college student’s largest monthly expense. On campus, dorms bundle utilities into predictable semester bills; off campus, a shared apartment with roommates requires a security deposit, monthly rent, and split utilities; commuting from home lowers rent while increasing transit trade-offs. Managing student housing smoothly sets up your credit and savings for your first post-grad apartment or future home down payment.',
+      'Dorm rent includes utilities. A shared apartment has separate bills, while commuting from home costs less in rent but may mean a longer trip to class.',
     usesOrOptions: [
-      'Campus Dorm vs. Shared Apt vs. Commuter: Compare fixed monthly rent, utilities, and upfront security deposits against your student income.',
-      'Post-grad move-in fund: Save a little each month toward first-month rent, deposit, and furniture after graduation.',
-      'Future home preview: Explore how FRED 30-year mortgage rates and down payments affect long-term housing affordability.',
+      'Keep your starting plan at no extra cost or choose another option at any time.',
+      'When you move, your old deposit returns to checking and your new deposit is set aside. It still counts toward net worth.',
+      'The US rent inflation chart gives historical context. Your plan costs stay fixed until you move.',
     ],
     responsibilities: [
       'Keep enough cash reserves for deposits, utilities, and summer sublet gaps so housing never drains checking.',

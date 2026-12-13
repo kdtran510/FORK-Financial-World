@@ -72,6 +72,7 @@ export type MonteCarloResult = {
   finalP90: number
   finalBaseline: number
   probBeatBaseline: number
+  probBeatInflation: number
   medianMaxDrawdownPct: number
 }
 
@@ -111,6 +112,7 @@ export function runMonteCarloForecast({
   simulations = 400,
   seed = 42,
   customReturn,
+  annualInflationPct = 0,
 }: {
   principal: number
   monthlyContribution: number
@@ -124,7 +126,8 @@ export function runMonteCarloForecast({
     label?: string
     description?: string
   }
-}): MonteCarloResult {
+  annualInflationPct?: number
+}): MonteCarloResult & { inflationHurdles: number[] } {
   const baseSpec = MARKET_REGIMES[regime]
   const spec: MarketRegime = customReturn
     ? {
@@ -148,10 +151,19 @@ export function runMonteCarloForecast({
     ? (Math.log(Math.max(0.05, 1 + spec.shockYear1)) - 0.5 * sigma * sigma) / 12
     : normalDrift
   const monthlyVol = sigma / Math.sqrt(12)
+  const safeInflation = Math.max(0, Number.isFinite(annualInflationPct) ? annualInflationPct : 0) / 100
+  const monthlyInflation = (1 + safeInflation) ** (1 / 12)
 
   const buckets: number[][] = Array.from({ length: safeYears + 1 }, () => new Array<number>(simCount))
   const drawdowns = new Array<number>(simCount)
   const totalMonths = safeYears * 12
+  // Contributions arrive at month-end. All paths share the same hurdle.
+  let inflationBenchmark = safePrincipal
+  const hurdles = [safePrincipal]
+  for (let month = 1; month <= totalMonths; month++) {
+    inflationBenchmark = inflationBenchmark * monthlyInflation + safeMonthly
+    if (month % 12 === 0) hurdles.push(inflationBenchmark)
+  }
 
   for (let s = 0; s < simCount; s++) {
     let balance = safePrincipal
@@ -194,9 +206,11 @@ export function runMonteCarloForecast({
   const finalBucket = buckets[safeYears]
   const finalBaseline = points[safeYears].baseline
   let beatCount = 0
+  let beatInflationCount = 0
   if (safeYears > 0) {
     for (let s = 0; s < simCount; s++) {
       if (finalBucket[s] > finalBaseline) beatCount++
+      if (finalBucket[s] > inflationBenchmark) beatInflationCount++
     }
   }
 
@@ -204,6 +218,7 @@ export function runMonteCarloForecast({
   const finalPoint = points[safeYears]
 
   return {
+    inflationHurdles: hurdles,
     regime: spec,
     years: safeYears,
     simulations: simCount,
@@ -213,6 +228,7 @@ export function runMonteCarloForecast({
     finalP90: finalPoint.p90,
     finalBaseline,
     probBeatBaseline: safeYears > 0 ? Math.round((beatCount / simCount) * 100) : 0,
+    probBeatInflation: safeYears > 0 ? Math.round((beatInflationCount / simCount) * 100) : 0,
     medianMaxDrawdownPct: Math.round(percentile(drawdowns, 0.5) * 100),
   }
 }
@@ -229,6 +245,7 @@ export function forecastSandboxNetWorth(
     label?: string
     description?: string
   },
+  annualInflationPct = 0,
 ): MonteCarloResult & {
   projectedDebtFreeMonth: number | null
   endsInShortfall: boolean
@@ -266,6 +283,7 @@ export function forecastSandboxNetWorth(
     simulations,
     seed,
     customReturn,
+    annualInflationPct,
   })
 
   const points: ForecastPoint[] = invForecast.points.map((pt, y) => {
@@ -293,6 +311,7 @@ export function forecastSandboxNetWorth(
     finalP90: finalPoint.p90,
     finalBaseline: finalPoint.baseline,
     probBeatBaseline: run.profile.investments > 0 ? invForecast.probBeatBaseline : 0,
+    probBeatInflation: run.profile.investments > 0 ? invForecast.probBeatInflation : 0,
     medianMaxDrawdownPct: run.profile.investments > 0 ? invForecast.medianMaxDrawdownPct : 0,
     projectedDebtFreeMonth,
     endsInShortfall,

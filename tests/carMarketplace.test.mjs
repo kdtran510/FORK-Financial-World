@@ -10,7 +10,7 @@ import {
   priceForModelYear,
   searchCarCatalog,
 } from '../src/lib/carLookup.ts'
-import { buyCar, startSandbox, summarizeSandbox, tradeInCar } from '../src/game/sandbox.ts'
+import { advanceSandboxMonth, buyCar, startSandbox, summarizeSandbox, tradeInCar } from '../src/game/sandbox.ts'
 import { createCarPurchaseEffects } from '../src/game/sandboxEffects.ts'
 import { sandboxPresets } from '../src/game/sandboxPresets.ts'
 import { getPedestalCacheKey } from '../src/rendering/pedestalSpec.ts'
@@ -19,6 +19,8 @@ let server
 let CarMarketplace
 let VoxelCarPreview
 let SandboxCar
+let getCarDealDefaults
+let fred
 let AssetShowcase
 
 before(async () => {
@@ -29,7 +31,8 @@ before(async () => {
   })
   ;({ CarMarketplace } = await server.ssrLoadModule('/src/components/dashboard/CarMarketplace.tsx'))
   ;({ VoxelCarPreview } = await server.ssrLoadModule('/src/components/dashboard/VoxelCarPreview.tsx'))
-  ;({ SandboxCar } = await server.ssrLoadModule('/src/components/dashboard/Sandbox.tsx'))
+  ;({ SandboxCar, getCarDealDefaults } = await server.ssrLoadModule('/src/components/dashboard/Sandbox.tsx'))
+  ;({ defaultFredDataset: fred } = await server.ssrLoadModule('/src/data/fredBenchmarks.ts'))
   ;({ AssetShowcase } = await server.ssrLoadModule('/src/components/dashboard/AssetShowcase.tsx'))
 })
 
@@ -174,6 +177,30 @@ test('getPedestalCacheKey tracks custom car visual while preserving default key'
     getPedestalCacheKey('car', 'winter', '#2f6f4e', { bodyStyle: 'truck', paint: '#2e74c7', trim: 'bedliner' }),
     'car:winter:truck:#2e74c7:bedliner',
   )
+})
+
+test('clearing a marketplace listing restores the default deal price and upkeep', () => {
+  const listingDefaults = getCarDealDefaults(searchCarCatalog('f150')[0])
+  assert.equal(listingDefaults.price, searchCarCatalog('f150')[0].avgPrice)
+  assert.equal(listingDefaults.monthlyCosts, searchCarCatalog('f150')[0].monthlyCosts)
+
+  const resetDefaults = getCarDealDefaults(null)
+  assert.equal(resetDefaults.price, 8500)
+  assert.equal(resetDefaults.monthlyCosts, 220)
+})
+
+test('trade-in preview excludes an installment after the old loan is paid off', () => {
+  const start = startSandbox({ ...sandboxPresets[0].profile, income: 2000, expenses: 1000 })
+  const run = advanceSandboxMonth(buyCar(start, {
+    price: 250, downPayment: 0, termMonths: 1, annualRate: 0, monthlyCosts: 100,
+  }))
+  assert.equal(run.car.balance, 0)
+  const listing = { ...searchCarCatalog('f150')[0], avgPrice: 12000, monthlyCosts: 100 }
+  const html = renderToStaticMarkup(createElement(SandboxCar, {
+    run, selectedListing: listing, fred: { ...fred, series: { ...fred.series, auto48: { ...fred.series.auto48, latest: 0 } } },
+  }))
+  // $1,000 surplus less $100 upkeep and ($12,000 - $1,750) / 48.
+  assert.match(html, /\+\$900 → \+\$686\.46\/mo/)
 })
 
 test('CarMarketplace, SandboxCar trade-in, and VoxelCarPreview render cleanly via SSR', () => {

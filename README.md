@@ -14,7 +14,7 @@
 - **5-Beat Cinematic Welcome Cutscene (`WelcomeCutscene.tsx`, `welcomeCutscene.ts`)**: Letterboxed 3D camera tour panning across the player, island overview, Bank & Cottage, Car & Growth Oak, and full island with an RPG typewriter dialogue box welcoming the player to adulthood and college finances before handing straight into free play.
 
 ### 2. College-to-Post-Grad Financial Sandbox
-- **Locked-to-Unlocked Progression (`src/game/sandbox.ts`, `src/data/assetEducation.ts`)**: Start with locked translucent slots on Fernwood Island; hover any site to learn what owning a vehicle, opening a bank account, investing in a Roth IRA, or acquiring housing entails before unlocking it.
+- **Locked-to-Unlocked Progression (`src/game/sandbox.ts`, `src/data/assetEducation.ts`)**: Start with locked translucent slots on Fernwood Island; hover any site to learn what owning a vehicle, opening a bank account, investing in a Roth IRA, or choosing student housing entails before unlocking it.
 - **Academic Timeline & Graduation (`src/game/collegeTimeline.ts`)**: Tracks semesters (`Freshman · Fall` → `Senior`), graduation countdown, golden **Graduated!** milestone callouts, and a one-click transition into a major-calibrated first post-grad career.
 - **Integrated Camera Focus & Asset Showcase (`AssetShowcase.tsx`, `cameraFocus.ts`)**: Clicking any landmark smoothly pans and zooms the orthographic 3D camera off-center while sliding in an integrated side-by-side financial explorer (down-payment sliders, HYSA vs. checking inflation comparison, Roth IRA compounding, outfit studio, and full educational breakdowns).
 - **Dynamic Car Marketplace & Procedural Voxel Vehicles (`CarMarketplace.tsx`, `carLookup.ts`, `VoxelCar.tsx`)**:
@@ -39,6 +39,10 @@
 
 ---
 
+## Student housing
+
+Cedar Cottage lets students keep their current plan or switch between a dorm, shared apartment and commuting. Starting expenses include rent and utilities. Changing plans adjusts only those costs. The initial deposit is waived. Later moves return the previous refundable deposit and reserve the next one from checking. Held deposits count toward net worth. Growth Oak compares investment outcomes with the purchasing power of the initial balance and each month-end contribution.
+
 ## Data Science & Quantitative Modeling
 
 FORK grounds its financial explorers and forecasts in real U.S. macroeconomic data and stochastic simulation rather than static placeholder percentages.
@@ -47,12 +51,12 @@ FORK grounds its financial explorers and forecasts in real U.S. macroeconomic da
 - **Six Real Federal Reserve Economic Data (FRED) Series** (`scripts/fetch-fred-benchmarks.py`, `src/lib/fredData.ts`, `src/game/useFredBenchmarks.ts`):
   | Series ID | Metric | In-Game Usage |
   | --- | --- | --- |
-  | `MORTGAGE30US` | 30-Year Fixed Mortgage Rate | Prices Cedar Cottage down-payment & mortgage explorer + 10-Yr sparkline |
+  | `MORTGAGE30US` | 30-Year Fixed Mortgage Rate | Included in the dataset for reference only |
   | `TERMCBAUTO48NS` | 48-Month New Auto Loan APR | Defaults Car Marketplace / Trail GT loan APR & compares user APR to US average |
   | `FEDFUNDS` | Effective Federal Funds Rate | Anchors HYSA yield & long-term nominal return model + 10-Yr sparkline |
   | `CPIAUCSL` | Consumer Price Index (YoY Inflation) | Deflates nominal forecasts into real (today's) dollars & models cash erosion |
   | `PSAVERT` | Personal Saving Rate | Empirical distribution for player savings-rate percentile & Z-score ranking |
-  | `CUSR0000SEHA` | US Rent of Primary Residence (YoY) | Drives Cedar Cottage campus housing rent-inflation context |
+  | `CUSR0000SEHA` | US Rent of Primary Residence (YoY) | Historical context in Cedar Cottage. Student rents are fixed by plan. |
 - **Resilient Runtime Loading**: In development, Vite proxies `/api/fred` to `fred.stlouisfed.org` and caches parsed monthly series in `localStorage` for 24 hours. When offline or in static/production builds without a proxy, the app seamlessly uses the bundled real-FRED snapshot (`src/data/fredBenchmarks.json` / `src/data/fredBenchmarks.ts`).
 - **Reproducible Python ETL**: Refresh the bundled FRED snapshot anytime with:
   ```bash
@@ -63,13 +67,13 @@ FORK grounds its financial explorers and forecasts in real U.S. macroeconomic da
 - **Mean-Reverted Inflation Expectation**: Weights current YoY CPI alongside the historical empirical US median:
   `expectedInflationPct = 0.65 * latestCPI + 0.35 * medianCPI`
 - **Risk-Free + Equity Risk Premium Return Anchor**: Blends current and historical median `FEDFUNDS` with a `4.2%` equity risk premium (clamped to `5.5%–9.5%` nominal, `14.5%` volatility) so Growth Oak and Field Journal projections react smoothly to real macro conditions without overwhelming players with manual rate knobs.
-- **Real-Dollar Deflation (`deflateForecastToReal`)**: Discounts every forecast percentile (`p10`–`p90`) and baseline by `(1 + expectedInflation)^year` so players see purchasing power in **today's dollars**.
+- **Real-Dollar Deflation (`deflateForecastToReal`)**: Discounts every forecast percentile (`p10`–`p90`) and the cash baseline by `(1 + expectedInflation)^year` so players see purchasing power in **today's dollars**.
 - **Real Cash Purchasing Power (`predictRealCashPower`)**: Compares 5-year inflation-adjusted value of Checking (`0.1%` APY) vs. High-Yield Savings (`max(0.25%, FEDFUNDS - 0.5%)`) in Fernwood Bank.
-- **Empirical Savings Rate & Auto APR Benchmarking (`rankSavingsRate`, `compareAutoAprToFred`)**: Computes exact empirical percentiles and standardized **Z-scores** (`(rate - mean) / std`) against historical FRED `PSAVERT` and `TERMCBAUTO48NS` samples.
+- **Empirical Savings Rate & Auto APR Benchmarking (`rankSavingsRate`, `compareAutoAprToFred`)**: Both comparisons report historical percentiles. Savings rates also get a Z-score against `PSAVERT`. Auto APRs show the percentage-point difference from the current `TERMCBAUTO48NS` average.
 
 ### 3. Deterministic Monte Carlo Simulation (`src/lib/monteCarlo.ts`)
 - **Seeded Log-Normal Geometric Brownian Motion (`runMonteCarloForecast`)**: Runs deterministic-seeded multi-path simulations (`300–400` trials) using Box-Muller normal draws across 4 educational market regimes (`Balanced Index`, `Steady Bonds`, `High-Growth Equity`, and `Crash Start` with a `-32%` Year-1 shock) or FRED-calibrated parameters.
-- **Risk & Uncertainty Metrics**: Computes yearly empirical percentiles (`p10`, `p25`, `p50`, `p75`, `p90`), probability of beating cash/inflation, and median peak-to-trough **maximum drawdown**, visualized via interactive SVG fan charts (`src/components/ui/VoxelFanChart.tsx`) and 10-year macro sparklines (`src/components/ui/VoxelSparkline.tsx`).
+- **Risk & Uncertainty Metrics**: Computes yearly empirical percentiles (`p10`, `p25`, `p50`, `p75`, `p90`), separate probabilities of exceeding total deposits and beating inflation on each deposit from its contribution date, and median peak-to-trough **maximum drawdown**, visualized via interactive SVG fan charts (`src/components/ui/VoxelFanChart.tsx`) and 10-year macro sparklines (`src/components/ui/VoxelSparkline.tsx`).
 - **Integrated 5-Year Sandbox Net Worth Outlook (`forecastSandboxNetWorth`, `predictSandboxOutlook`)**: Combines monthly sandbox cash flow, exact car loan payoff timing, and stochastic investment paths into a unified 5-year real-dollar net worth range in the Field Journal.
 
 ---

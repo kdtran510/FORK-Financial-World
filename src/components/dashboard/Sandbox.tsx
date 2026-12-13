@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowUpRight, CheckCircle2, RefreshCw, Sparkles, Store } from 'lucide-react'
 import { defaultFredDataset } from '../../data/fredBenchmarks'
@@ -30,17 +30,16 @@ import { DEFAULT_CAR_VISUAL } from '../../types/vehicle'
 import { Progress } from '../ui/display'
 import { VoxelCarPreview } from './VoxelCarPreview'
 
-type NumericProfileKey = Exclude<keyof SandboxProfile, 'student'>
+type NumericProfileKey = Exclude<keyof SandboxProfile, 'student' | 'homeValue'>
 
 const profileLabels: Record<NumericProfileKey, string> = {
   age: 'Starting age',
   checking: 'Checking',
   savings: 'Savings',
   investments: 'Investments',
-  homeValue: 'Home value if owned',
   existingDebt: 'Student / existing debt',
   income: 'Monthly income',
-  expenses: 'Regular monthly expenses',
+  expenses: 'Monthly expenses including housing',
 }
 
 function safePreview(profile: SandboxProfile) {
@@ -266,6 +265,13 @@ export function SandboxSetup({ onStart, onCancel }: { onStart: (profile: Sandbox
 
 type DealMode = 'loan48' | 'loan60' | 'cash'
 
+export function getCarDealDefaults(selectedListing: CarListing | null | undefined) {
+  return {
+    price: selectedListing?.avgPrice ?? trailGt.value,
+    monthlyCosts: selectedListing?.monthlyCosts ?? (trailGt.fuel + trailGt.insurance + trailGt.upkeep),
+  }
+}
+
 export function SandboxCar({
   run,
   fred = defaultFredDataset,
@@ -285,27 +291,17 @@ export function SandboxCar({
   onOpenMarketplace?: () => void
   onClearSelectedListing?: () => void
 }) {
-  const initialPrice = selectedListing?.avgPrice ?? trailGt.value
-  const initialCosts = selectedListing?.monthlyCosts ?? (trailGt.fuel + trailGt.insurance + trailGt.upkeep)
-  const initialDown = Math.min(initialPrice, Math.max(0, Math.floor(Math.min(run.checking, initialPrice * 0.2) / 250) * 250))
+  const { price: initialPrice, monthlyCosts: initialCosts } = getCarDealDefaults(selectedListing)
+  const initialDown = selectedListing
+    ? Math.min(initialPrice, Math.round(initialPrice * 0.15 / 250) * 250)
+    : Math.max(0, Math.min(1500, Math.floor(run.checking / 250) * 250))
   const defaultApr = Number(fred.series.auto48.latest.toFixed(2))
   const [mode, setMode] = useState<DealMode>('loan48')
   const [price, setPrice] = useState<number>(initialPrice)
-  const [downPayment, setDownPayment] = useState<number>(Math.min(1500, initialDown || Math.floor(run.checking / 250) * 250))
+  const [downPayment, setDownPayment] = useState<number>(initialDown)
   const [annualRate, setAnnualRate] = useState<number>(defaultApr)
   const [termMonths, setTermMonths] = useState<number>(48)
   const [monthlyCosts, setMonthlyCosts] = useState<number>(initialCosts)
-
-  useEffect(() => {
-    if (!selectedListing) return
-    setPrice(selectedListing.avgPrice)
-    setMonthlyCosts(selectedListing.monthlyCosts)
-    const targetDown = Math.min(
-      selectedListing.avgPrice,
-      Math.max(0, Math.round((selectedListing.avgPrice * 0.15) / 250) * 250),
-    )
-    setDownPayment(targetDown)
-  }, [selectedListing])
 
   const effectiveDown = mode === 'cash' ? price : downPayment
   const isTradeIn = Boolean(run.car && selectedListing)
@@ -405,7 +401,7 @@ export function SandboxCar({
   const shortfall = shortfallAmount > 0
   const remainingChecking = Math.round((run.checking - netCashDue) * 100) / 100
   const cashUsedPct = run.checking > 0 ? Math.min(100, Math.max(0, (effectiveCashRequired / run.checking) * 100)) : 100
-  const oldMonthlyCar = isTradeIn && car ? car.monthlyPayment + car.monthlyCosts : 0
+  const oldMonthlyCar = isTradeIn ? currentTotals.expenses - run.profile.expenses : 0
   const afterCashFlow = quote ? Math.round((currentTotals.cashFlow + oldMonthlyCar - quote.monthlyTotal) * 100) / 100 : currentTotals.cashFlow
   const downPct = price > 0 ? Math.round((effectiveDown / price) * 100) : 0
   const aprBenchmark = mode !== 'cash' ? compareAutoAprToFred(annualRate, fred) : null

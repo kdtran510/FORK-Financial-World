@@ -196,9 +196,9 @@ const ASSET_UNLOCK_COPY: Record<
     bannerText: 'Growth Oak unlocked — your investment account is now active.',
   },
   house: {
-    text: 'Home unlocked!',
+    text: 'Housing unlocked!',
     detail: 'Cedar Cottage',
-    bannerText: 'Cedar Cottage unlocked — housing asset revealed on the island.',
+    bannerText: 'Cedar Cottage unlocked! You can change housing plans here anytime.',
   },
 }
 

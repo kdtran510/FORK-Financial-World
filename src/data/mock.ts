@@ -32,9 +32,9 @@ export const trailGt = { value: 8500, fuel: 95, insurance: 85, upkeep: 40, depre
 export const landmarks: Record<LandmarkId, Landmark> = {
   house: {
     name: 'Cedar Cottage', category: 'Student Housing',
-    stats: [['Campus dorm avg', dollars(760)], ['Shared apt avg', dollars(820)], ['Post-grad move-in saved', dollars(goals[1].saved)]],
-    lesson: 'Campus rent & post-grad planning',
-    explanation: 'Choosing between a dorm, shared apartment, or commuting shapes your semester budget—and prepares you for your first lease or home after graduation.',
+    stats: [['Campus dorm avg', dollars(760)], ['Shared apt avg', dollars(820)], ['Commuter rent', dollars(250)]],
+    lesson: 'Campus rent and utilities',
+    explanation: 'Compare the rent and utilities you’ll pay every month with the deposit you need on move-in day.',
     action: 'Explore Housing Options',
   },
   car: {

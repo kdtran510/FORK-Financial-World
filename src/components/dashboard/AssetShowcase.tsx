@@ -29,9 +29,9 @@ import {
 } from '../../game/collegeTimeline'
 import type { HousingStyle } from '../../game/collegeTimeline'
 import { outfits } from '../../game/player'
-import { isAssetUnlocked, summarizeSandbox } from '../../game/sandbox'
+import { isAssetUnlocked, quoteHousing, summarizeSandbox } from '../../game/sandbox'
 import type { CarPurchase, SandboxState } from '../../game/sandbox'
-import { dollars, estimateHousingMonthly, goalProgress, sandboxDollars } from '../../lib/finance'
+import { dollars, goalProgress, sandboxDollars } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
 import { predictFredCalibratedGrowth, predictRealCashPower } from '../../lib/macroAnalytics'
 import { LANDMARK_ORDER } from '../../rendering/cameraFocus'
@@ -146,100 +146,28 @@ function AssetExplanationPanel({
 function HouseShowcase({
   run,
   fred,
-  onAcquireHome,
+  onApplyHousingPlan,
 }: {
   run: SandboxState | null
   fred: FredDataset
-  onAcquireHome?: (options?: { price?: number; downPayment?: number }) => void
+  onApplyHousingPlan?: (style: HousingStyle) => void
 }) {
   const [selectedHousing, setSelectedHousing] = useState<HousingStyle>(run?.profile.student?.housingStyle ?? 'dorm')
-  const [downPercent, setDownPercent] = useState(15)
-  const [unlockMode, setUnlockMode] = useState<'plan' | 'purchase'>('plan')
-  const totals = run ? summarizeSandbox(run) : undefined
-  const homePrice = totals && totals.homeValue > 0 ? totals.homeValue : 240000
-  const moveInGoal = goals[1]
-  const goalPct = goalProgress(moveInGoal.saved, moveInGoal.target)
-  const mortgageRate = fred.series.mortgage30.latest
-  const rentCpi = fred.series.rentInflation.latest
-  const estimate = estimateHousingMonthly(homePrice, downPercent, mortgageRate)
+  const current = run?.profile.student?.housingStyle
   const housingSpec = HOUSING_STYLES[selectedHousing]
-  const isLocked = Boolean(run && !run.unlockedAssets.house)
-  const purchaseDown = 12000
-  const canAffordPurchase = Boolean(run && run.checking >= purchaseDown)
-
-  const mortgagePct = estimate.total > 0 ? (estimate.mortgage / estimate.total) * 100 : 0
-  const utilitiesPct = estimate.total > 0 ? (estimate.utilities / estimate.total) * 100 : 0
-  const maintenancePct = estimate.total > 0 ? Math.max(0, 100 - mortgagePct - utilitiesPct) : 0
+  const quote = run && quoteHousing(run, selectedHousing)
+  const rentCpi = fred.series.rentInflation.latest
+  const locked = run && !run.unlockedAssets.house
+  const shortfall = quote && quote.due > 0 && quote.checking < 0
 
   return (
     <>
-      {isLocked && run && (
-        <section className="showcase-unlock-card" aria-label="Unlock Cedar Cottage">
-          <div className="showcase-card-head">
-            <h3><Lock size={14} aria-hidden="true" /> Unlock Housing Plan</h3>
-            <span className="showcase-pill">Locked</span>
-          </div>
-          <p className="showcase-note">
-            Reveal Cedar Cottage on the island by unlocking your student housing plan now, or plan an off-campus/post-grad purchase.
-          </p>
-          <div className="showcase-unlock-options" role="group" aria-label="Housing unlock options">
-            <button
-              type="button"
-              className="journal-button showcase-mini-btn"
-              aria-pressed={unlockMode === 'plan'}
-              onClick={() => setUnlockMode('plan')}
-            >
-              Student plan ($0 upfront)
-            </button>
-            <button
-              type="button"
-              className="journal-button showcase-mini-btn"
-              aria-pressed={unlockMode === 'purchase'}
-              disabled={!canAffordPurchase}
-              onClick={() => setUnlockMode('purchase')}
-            >
-              Buy ({dollars(purchaseDown)} down)
-            </button>
-          </div>
-          {!canAffordPurchase && (
-            <p className="showcase-note">
-              Checking ({sandboxDollars(run.checking)}) is below {dollars(purchaseDown)}; unlock your student housing plan first.
-            </p>
-          )}
-          <button
-            type="button"
-            className="text-button showcase-cta"
-            onClick={() => {
-              if (unlockMode === 'purchase' && canAffordPurchase) {
-                onAcquireHome?.({ price: 240000, downPayment: purchaseDown })
-              } else {
-                onAcquireHome?.()
-              }
-            }}
-          >
-            Acquire Cedar Cottage
-          </button>
-        </section>
-      )}
-
-      <div className="showcase-hero-grid">
-        <div className="showcase-stat-box">
-          <span>{housingSpec.label} est.</span>
-          <strong>{dollars(housingSpec.monthlyRent + housingSpec.utilities)}/mo</strong>
-          <small>Deposit: {dollars(housingSpec.deposit)}</small>
-        </div>
-        <div className="showcase-stat-box">
-          <span>Post-grad move-in fund</span>
-          <strong>{dollars(moveInGoal.saved)} / {dollars(moveInGoal.target)}</strong>
-          <Progress value={goalPct} label="Post-grad move-in goal" tone="gold" />
-        </div>
-      </div>
-
       <section className="showcase-card" aria-label="Campus housing explorer">
         <div className="showcase-card-head">
-          <h3>Campus housing options</h3>
-          <span className="showcase-pill">Rent CPI +{rentCpi.toFixed(1)}%</span>
+          <h3>{locked ? 'Unlock Housing Plan' : 'Student housing'}</h3>
+          <span className="showcase-pill">US rent CPI {rentCpi.toFixed(1)}%</span>
         </div>
+        {current && <p className="showcase-note">Current plan · {HOUSING_STYLES[current].label}. Rent and utilities are already in your monthly budget.</p>}
 
         <div className="housing-option-grid" role="group" aria-label="Compare campus housing">
           {HOUSING_STYLE_ORDER.map(style => {
@@ -261,9 +189,37 @@ function HouseShowcase({
         <div className="showcase-legend">
           <span>Rent {dollars(housingSpec.monthlyRent)}/mo</span>
           <span>Utilities {dollars(housingSpec.utilities)}/mo</span>
-          <span>Upfront deposit {dollars(housingSpec.deposit)}</span>
+          <span>Total {dollars(housingSpec.monthlyRent + housingSpec.utilities)}/mo</span>
         </div>
 
+        {quote && run && (
+          <>
+            <div className="showcase-hero-grid" aria-live="polite">
+              <div className="showcase-stat-box">
+                <span>Checking after deposit</span>
+                <strong>{sandboxDollars(quote.checking)}</strong>
+                <small>{quote.due < 0 ? 'Refund' : 'Due now'} {dollars(Math.abs(quote.due))}</small>
+              </div>
+              <div className="showcase-stat-box">
+                <span>Monthly cash flow</span>
+                <strong>{sandboxDollars(summarizeSandbox(run).cashFlow - quote.monthlyChange)}</strong>
+                <small>{quote.monthlyChange === 0 ? 'No change' : dollars(Math.abs(quote.monthlyChange)) + (quote.monthlyChange > 0 ? ' more rent & utilities' : ' less rent & utilities')}</small>
+              </div>
+            </div>
+            <p className="showcase-note">
+              {quote.moving
+                ? `New deposit ${dollars(quote.deposit)}. You get ${dollars(run.housingDeposit)} back from your current plan.`
+                : `Refundable deposit held · ${dollars(run.housingDeposit)}.`}
+            </p>
+            {shortfall && <p className="sandbox-alert">Save {sandboxDollars(-quote.checking)} more for this deposit.</p>}
+            {quote.expenses < 0 && <p className="sandbox-alert">Your custom expenses are too low for this rent reduction.</p>}
+            <button className="text-button showcase-cta" type="button"
+              disabled={Boolean(shortfall || quote.expenses < 0 || (!locked && !quote.moving))}
+              onClick={() => onApplyHousingPlan?.(selectedHousing)}>
+              {quote.moving ? `Move to ${housingSpec.label}` : locked ? 'Keep plan & unlock' : 'Current plan'}
+            </button>
+          </>
+        )}
         <VoxelSparkline
           label="10-Yr US Rent Inflation (FRED)"
           points={fred.series.rentInflation.trend}
@@ -271,36 +227,6 @@ function HouseShowcase({
           tone="gold"
         />
       </section>
-
-      <details className="sandbox-customizer">
-        <summary>Looking ahead: first home after college (FRED {mortgageRate.toFixed(2)}%)</summary>
-        <div className="showcase-card" style={{ marginTop: 8 }}>
-          <label className="deal-slider-field">
-            <div className="deal-slider-head">
-              <span>{downPercent}% down on {dollars(homePrice)}</span>
-              <strong>{dollars(estimate.downPayment)}</strong>
-            </div>
-            <input
-              className="deal-slider"
-              type="range"
-              min={5}
-              max={25}
-              step={5}
-              value={downPercent}
-              onChange={event => setDownPercent(Number(event.target.value))}
-            />
-          </label>
-          <div className="showcase-split-meta">
-            <span>Est. post-grad monthly</span>
-            <strong>{dollars(estimate.total)}/mo</strong>
-          </div>
-          <div className="showcase-split-bar" role="img" aria-label={`Monthly housing total ${dollars(estimate.total)}`}>
-            <span style={{ width: `${mortgagePct}%`, background: '#b47a27' }} />
-            <span style={{ width: `${utilitiesPct}%`, background: '#1d708c' }} />
-            <span style={{ width: `${maintenancePct}%`, background: '#5b8f68' }} />
-          </div>
-        </div>
-      </details>
 
       <LessonStrip asset="house" />
     </>
@@ -348,6 +274,7 @@ function CarShowcase({
           </section>
         )}
         <SandboxCar
+          key={selectedListing?.id ?? 'trail-gt'}
           run={run}
           fred={fred}
           season={season}
@@ -572,8 +499,8 @@ function TreeShowcase({
     () => predictFredCalibratedGrowth({ principal: startingBalance, monthlyContribution: monthly, years, fred, realDollars: true, simulations: 400, seed: 42 }),
     [startingBalance, monthly, years, fred],
   )
-  const realAddedCash = Math.max(0, forecast.finalBaseline - startingBalance)
-  const medianRealGain = Math.max(0, forecast.finalP50 - startingBalance - realAddedCash)
+  const realAddedCash = forecast.finalBaseline - startingBalance
+  const medianRealGain = forecast.finalP50 - forecast.finalBaseline
   const isLocked = Boolean(run && !run.unlockedAssets.tree)
   const canContribute250 = Boolean(run && run.checking >= 250)
   const effectiveContribution = contribution === 250 && canContribute250 ? 250 : 0
@@ -664,17 +591,17 @@ function TreeShowcase({
           />
         </label>
 
-        <VoxelFanChart points={forecast.points} baselineLabel="Cash put in (real)" tone="green" />
+        <VoxelFanChart points={forecast.points} baselineLabel="Contributions in today’s dollars" tone="green" />
 
         <div className="fan-risk-pills">
-          <span className="is-good">Beat inflation: <strong>{forecast.probBeatBaseline}%</strong> of runs</span>
+          <span className="is-good">Beat inflation: <strong>{forecast.probBeatInflation}%</strong> of runs</span>
           <span className="is-warn">Typical max drop: <strong>-{forecast.medianMaxDrawdownPct}%</strong></span>
         </div>
 
         <div className="showcase-legend">
           <span><i style={{ background: '#52696b' }} />Start {dollars(startingBalance)}</span>
           <span><i style={{ background: '#1d708c' }} />Added {dollars(realAddedCash)}</span>
-          <span><i style={{ background: '#367343' }} />Real gain +{dollars(medianRealGain)}</span>
+          <span><i style={{ background: '#367343' }} />Median real change {dollars(medianRealGain)}</span>
         </div>
         <p className="showcase-note">
           Calibrated automatically with FRED Fed Funds ({fred.series.fedFunds.latest.toFixed(1)}%) &amp; {model.expectedInflationPct.toFixed(1)}% CPI inflation as of {fred.asOf}.
@@ -786,7 +713,7 @@ export function AssetShowcase({
   onClearSelectedCarListing,
   onOpenBank,
   onOpenInvestments,
-  onAcquireHome,
+  onApplyHousingPlan,
 }: {
   asset: LandmarkId
   outfit: string
@@ -806,7 +733,7 @@ export function AssetShowcase({
   onClearSelectedCarListing?: () => void
   onOpenBank?: () => void
   onOpenInvestments?: (initialContribution?: number) => void
-  onAcquireHome?: (options?: { price?: number; downPayment?: number }) => void
+  onApplyHousingPlan?: (style: HousingStyle) => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const toolsAnchor = useRef<HTMLDivElement>(null)
@@ -914,7 +841,7 @@ export function AssetShowcase({
           />
 
           <div ref={toolsAnchor} className="showcase-tools-section">
-            {asset === 'house' && <HouseShowcase run={run} fred={fred} onAcquireHome={onAcquireHome} />}
+            {asset === 'house' && <HouseShowcase run={run} fred={fred} onApplyHousingPlan={onApplyHousingPlan} />}
             {asset === 'car' && (
               <CarShowcase
                 run={run}

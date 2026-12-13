@@ -61,7 +61,7 @@ function makeShowcaseProps(overrides) {
     onBuyCar: () => {},
     onOpenBank: () => {},
     onOpenInvestments: () => {},
-    onAcquireHome: () => {},
+    onApplyHousingPlan: () => {},
     ...overrides,
   }
 }
@@ -126,7 +126,8 @@ test('AssetShowcase renders locked state and unlock CTAs for car, bank, tree, an
   const houseHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'house', run: lockedRun })))
   assert.match(houseHtml, /is-locked/)
   assert.match(houseHtml, /Unlock Housing Plan/)
-  assert.match(houseHtml, /Acquire Cedar Cottage/)
+  assert.match(houseHtml, /Keep plan &amp; unlock/)
+  assert.doesNotMatch(houseHtml, /Acquire Cedar Cottage|mortgage|down payment/i)
 })
 
 test('AssetShowcase with showExplanation renders full educational summary, uses/options, and responsibilities', () => {
@@ -193,11 +194,13 @@ test('AssetShowcase reflects unlocked/owned status after acquiring each asset', 
   assert.doesNotMatch(treeHtml, /Locked Investment Slot/)
   assert.doesNotMatch(treeHtml, /Open Investment Account/)
 
-  const houseUnlockedRun = sandbox.acquireHome(baseRun)
+  const houseUnlockedRun = sandbox.applyHousingPlan(baseRun, 'dorm')
   const houseHtml = renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({ asset: 'house', run: houseUnlockedRun })))
   assert.match(houseHtml, /is-unlocked/)
   assert.doesNotMatch(houseHtml, /Unlock Housing Plan/)
-  assert.doesNotMatch(houseHtml, /Acquire Cedar Cottage/)
+  assert.match(houseHtml, /Current plan/)
+  assert.match(houseHtml, /Shared Apartment/)
+  assert.doesNotMatch(houseHtml, /Acquire Cedar Cottage|mortgage|down payment/i)
 })
 
 test('App initial SSR render starts on intro screen rather than main menu or island', () => {
