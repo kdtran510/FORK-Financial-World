@@ -1,3 +1,7 @@
+import { BankDesk } from './Wallet'
+import { LocationScene } from '../ui/LocationScene'
+import { ForkButton } from '../forks/ForkActions'
+import { applyHousingPlan, openInvestmentAccount } from '../../game/sandbox'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -220,6 +224,9 @@ function HouseShowcase({
               onClick={() => onApplyHousingPlan?.(selectedHousing)}>
               {quote.moving ? `Move to ${housingSpec.label}` : locked ? 'Keep plan & unlock' : 'Current plan'}
             </button>
+            {quote.moving && !shortfall && quote.expenses >= 0 &&
+              <ForkButton title="Student housing" keep="Stay put" alternative={housingSpec.label}
+                run={run} next={()=>applyHousingPlan(run,selectedHousing)}/>}
           </>
         )}
         <VoxelSparkline
@@ -338,10 +345,12 @@ function CarShowcase({
 }
 
 function BankShowcase({
+  onWallet,
   run,
   fred,
   onOpenBank,
 }: {
+  onWallet: () => void
   run: SandboxState | null
   fred: FredDataset
   onOpenBank?: () => void
@@ -369,6 +378,7 @@ function BankShowcase({
 
   return (
     <>
+      {run && <BankDesk run={run} open={onOpenBank} wallet={onWallet}/>}
       {isLocked && (
         <section className="showcase-unlock-card" aria-label="Unlock Fernwood Bank">
           <div className="showcase-card-head">
@@ -419,7 +429,7 @@ function BankShowcase({
         </p>
       </section>
 
-      <section className="showcase-card" aria-label="Savings transfer planner">
+      {!run && <section className="showcase-card" aria-label="Savings transfer planner">
         <div className="showcase-card-head">
           <h3>Plan a transfer</h3>
           <span className="showcase-pill">{sandboxDollars(effectiveTransfer)}</span>
@@ -451,7 +461,7 @@ function BankShowcase({
           <span><i style={{ background: '#1d708c' }} />Checking {sandboxDollars(checking - effectiveTransfer)}</span>
           <span><i style={{ background: '#8e631b' }} />Savings {sandboxDollars(afterSavings)}</span>
         </div>
-      </section>
+      </section>}
 
       <section className="showcase-card" aria-label="5-year buying power vs inflation">
         <div className="showcase-card-head">
@@ -544,6 +554,8 @@ function TreeShowcase({
           >
             Open Investment Account
           </button>
+          {run && <ForkButton title="Investments" keep="Keep cash" alternative="Open account"
+            run={run} next={()=>openInvestmentAccount(run,effectiveContribution)}/>}
         </section>
       )}
 
@@ -754,9 +766,24 @@ export function AssetShowcase({
     return landmarks[id].name
   }
   const currentTitle = displayNameFor(asset)
+  const [task, setTask] = useState<LandmarkId | null>(null)
+  const scene = asset === 'house' ? 'housing' : asset === 'tree' ? 'investments' : asset === 'player' ? 'setup' : 'car'
+  const actionLabel = {house:'Compare rent', car:run?.car && !selectedCarListing ? 'My car' : 'Pricing', tree:locked?'Explore':'Forecast',player:'Outfit',bank:'Bank'}[asset]
+  function startTask() {
+    setTask(asset)
+    const target = toolsAnchor.current?.querySelector<HTMLElement>(
+      asset === 'house' ? '.housing-option-grid button' : asset === 'car' ? '.deal-modes button, .car-owned-card button' :
+      asset === 'player' ? '[aria-label="Outfit studio"] button' : '.showcase-unlock-options button, .showcase-pills-row button'
+    )
+    if (!target) return handleNextStep()
+    target.focus({preventScroll:true})
+    target.scrollIntoView({block:'center'})
+  }
 
   useEffect(() => {
+    setTask(null)
     heading.current?.focus()
+    toolsAnchor.current?.closest('.showcase-body')?.scrollTo(0,0)
   }, [asset])
 
   useEffect(() => {
@@ -833,6 +860,20 @@ export function AssetShowcase({
         </div>
 
         <div className="showcase-body">
+          {asset !== 'bank' && <>
+            <LocationScene place={scene} owned={!!run?.car} paint={selectedCarListing?.defaultPaint ?? run?.car?.visual?.paint}
+              housing={run?.profile.student?.housingStyle} investments={totals?.investments}
+              collapsed={task===asset} actions={[
+                {label:actionLabel,onClick:startTask},
+                ...(asset==='car' && onOpenMarketplace ? [{label:'Showroom',onClick:onOpenMarketplace}] : []),
+              ]}/>
+            {task===asset && <button type="button" className="fern-btn" onClick={()=>{
+              setTask(null)
+              const body=toolsAnchor.current?.closest('.showcase-body')
+              body?.scrollTo(0,0)
+              body?.querySelector<HTMLButtonElement>('.location-scene button')?.focus()
+            }}>Back to scene</button>}
+          </>}
           <AssetExplanationPanel
             asset={asset}
             titleOverride={asset === 'car' || asset === 'player' ? currentTitle : undefined}
@@ -842,7 +883,9 @@ export function AssetShowcase({
             onNextStep={handleNextStep}
           />
 
-          <div ref={toolsAnchor} className="showcase-tools-section">
+          <div ref={toolsAnchor} className="showcase-tools-section" onChangeCapture={() => {
+            if (asset !== 'bank') setTask(asset)
+          }}>
             {asset === 'house' && <HouseShowcase run={run} fred={fred} onApplyHousingPlan={onApplyHousingPlan} />}
             {asset === 'car' && (
               <CarShowcase
@@ -857,7 +900,7 @@ export function AssetShowcase({
                 onClearSelectedListing={onClearSelectedCarListing}
               />
             )}
-            {asset === 'bank' && <BankShowcase run={run} fred={fred} onOpenBank={onOpenBank} />}
+            {asset === 'bank' && <BankShowcase onWallet={()=>onOpenJournal('wallet')} run={run} fred={fred} onOpenBank={onOpenBank} />}
             {asset === 'tree' && <TreeShowcase run={run} fred={fred} onOpenInvestments={onOpenInvestments} />}
             {asset === 'player' && <PlayerShowcase run={run} outfit={outfit} onOutfit={onOutfit} onOpenJournal={onOpenJournal} />}
           </div>

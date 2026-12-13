@@ -5,6 +5,7 @@ import { getRealWorldSeason } from '../../rendering/seasons.ts'
 import type { SeasonId } from '../../rendering/seasons.ts'
 import { PixelSky } from '../world/PixelSky.tsx'
 import './intro-menu.css'
+import './opening.css'
 
 export type IntroSequenceProps = {
   onComplete: () => void

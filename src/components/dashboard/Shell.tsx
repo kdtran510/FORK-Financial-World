@@ -13,7 +13,7 @@ const navigation = [
 export type Destination = typeof navigation[number]['name']
 export const previews: Record<Exclude<Destination, 'World' | 'Simulate'>, string> = {
   Marketplace: 'Browse fictional purchases and compare the costs that come with them.',
-  Learn: 'Explore short lessons and earn XP as you practice financial skills.',
+  Learn: 'Visit an island location and select Read Full Explanation for a short lesson. Open Wallet to review upcoming costs or Journey to explore your forecast.',
 }
 
 export function Shell({ active = 'World', onNavigate, onProfile }: {

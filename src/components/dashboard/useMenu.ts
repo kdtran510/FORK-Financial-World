@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { LandmarkId } from '../../types/world'
 import type { Destination } from './Shell'
 
-export type Dashboard = 'accounts' | 'progress'
+export type Dashboard = 'accounts' | 'progress' | 'wallet'
 export type MenuView =
   | { asset: LandmarkId; showExplanation?: boolean }
   | { destination: Exclude<Destination, 'World'> }
@@ -14,8 +14,14 @@ export function useMenu() {
 
   const close = useCallback(() => {
     setView(null)
-    restoreFocus.current?.focus()
   }, [])
+
+  // Restore after React reveals the compact HUD again.
+  useLayoutEffect(() => {
+    if (view) return
+    restoreFocus.current?.focus({preventScroll:true})
+    restoreFocus.current = null
+  }, [view])
 
   useEffect(() => {
     if (!view) return

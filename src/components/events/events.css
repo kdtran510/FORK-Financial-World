@@ -18,11 +18,11 @@
   font-variant-numeric: tabular-nums;
 }
 .event-panel::backdrop {background: #112d46a6}
-.event-panel-frame {display:flex; flex-direction:column; max-height:min(89dvh,850px); margin:8px; border:2px solid var(--edge); background:var(--paper)}
+.event-panel-frame {display:flex; flex-direction:column; max-height:min(89dvh,850px); margin:8px; border:2px solid var(--edge); background:var(--fern-paper)}
 .event-panel-header, .event-navigation, .event-actions, .event-section-title, .event-filters, .event-badges, .event-panel-kicker, .event-poster-label, .event-choice-title, .event-funding-row, .event-ledger div, .event-balances dt, .event-term-options, .event-collection-progress {
   display:flex; align-items:center; gap:8px;
 }
-.event-panel-header {justify-content:space-between; padding:12px 20px; color:#ffefbc; background:linear-gradient(#285e67 50%, #215560 50%); border-bottom:3px solid var(--edge)}
+.event-panel-header {justify-content:space-between; padding:12px 20px; color:#ffefbc; background:var(--fern-teal); border-bottom:3px solid var(--edge)}
 .event-panel-kicker {flex-wrap:wrap; text-transform:uppercase; letter-spacing:1px; font-size:13px; color:#fff4c7}
 .event-panel-kicker span + span {color:#abe9dd}
 .event-panel h2 {font: 690 clamp(23px,3vw,34px)/1.12 Bitcount,monospace; color:#fff6d6; text-shadow:0 3px #153448; outline:0}

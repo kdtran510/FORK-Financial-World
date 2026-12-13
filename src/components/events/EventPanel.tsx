@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { ForkContext } from '../forks/ForkActions'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, CalendarClock, Compass, CreditCard, Grid2X2, Settings2, X } from 'lucide-react'
 import {
@@ -49,8 +51,8 @@ const headings: Record<MainPage, string> = {
 
 const modeDescriptions: Record<EventMode, [string, string]> = {
   Peaceful: ['Manual events only', 'Choose scenarios in Simulate and try available follow-ups from the original receipt.'],
-  Realistic: ['35% chance in an eligible month', 'Up to one automatic card each month. A due follow-up takes the place of the random draw.'],
-  Challenging: ['65% chance in an eligible month', 'Up to two automatic cards can arrive when consequences overlap, with at most one random draw.'],
+  Realistic: ['35% monthly draw chance', 'One shared draw. Ineligible cards are skipped. Follow-ups can arrive alongside it.'],
+  Challenging: ['65% monthly draw chance', 'More emergencies and deadlines. Ineligible cards are skipped. Follow-ups can arrive alongside the shared draw.'],
 }
 
 function entryRoute(initial: EventPanelEntry, run: SandboxState): Route {
@@ -207,6 +209,8 @@ export function EventPanel({ run, fred, initial, collection, onChange, onAdvance
   onChange: (next: SandboxState) => void
   onClose: () => void
 }) {
+  const forks = useContext(ForkContext)
+  const [first,setFirst] = useState<EventDecisionPreview>()
   const [route, setRoute] = useState<Route>(() => entryRoute(initial, run))
   const [feedback, setFeedback] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -281,6 +285,27 @@ export function EventPanel({ run, fred, initial, collection, onChange, onAdvance
   const date = receipt?.month ?? occurrence?.openedMonth ?? run.monthsElapsed
   const kicker = receipt ? 'Decision receipt' : route.page === 'payment' ? 'Review decision' : 'Fernwood events'
 
+  const pinned = first && first.occurrenceId===occurrence?.id && first.month===run.monthsElapsed ? first : undefined
+  function compare(preview:EventDecisionPreview) {
+    if(!pinned){
+      setFirst(preview)
+      go({page:'card',id:preview.occurrenceId})
+      return
+    }
+    const a=confirmEventDecision(run,pinned)
+    const b=confirmEventDecision(run,preview)
+    if(!a || !b){
+      setFirst(undefined)
+      setFeedback('Balances changed. Select the first choice again.')
+      return
+    }
+    if(pinned.choice.id===preview.choice.id && JSON.stringify(pinned.payment)===JSON.stringify(preview.payment)){
+      setFeedback('Choose a different response or payment split for path B.')
+      return
+    }
+    forks?.compare(card?.title ?? 'Event',[pinned.choice.title,a],[preview.choice.title,b])
+  }
+
   let content
   switch (route.page) {
     case 'deck':
@@ -309,7 +334,8 @@ export function EventPanel({ run, fred, initial, collection, onChange, onAdvance
         onChoose={choiceId => go({ page: 'payment', id: route.id, choiceId })} onStart={() => start(card)} onClose={onClose} />
       break
     case 'payment':
-      if (quote) content = <EventPayment key={`${route.id}/${route.choiceId}`} run={run} quote={quote} onBack={() => go({ page: 'card', id: route.id })} onConfirm={confirm} />
+      if (quote) content = <EventPayment key={`${route.id}/${route.choiceId}`} run={run} quote={quote} onBack={() => go({ page: 'card', id: route.id })} onConfirm={confirm}
+        onFork={forks && forks.active===undefined ? compare : undefined} paired={!!pinned} />
       break
     case 'receipt':
       if (receipt) content = <ReceiptDetail run={run} receipt={receipt} onReceipt={id => go({ page: 'receipt', id })} onFollowUp={id => showNewEncounter(triggerEventFollowUp(run, id, benchmarkApr))} />
@@ -336,6 +362,9 @@ export function EventPanel({ run, fred, initial, collection, onChange, onAdvance
       </nav>
       <div ref={bodyRef} className="event-panel-body">
         {collection.sessionOnly && <p className="event-notice" role="status">Collection progress is available for this session only. Browser storage is unavailable.</p>}
+        {pinned && <div className="event-notice">Path A · {pinned.choice.title}. Choose a response or another payment split for B.
+          <button type="button" className="event-button event-button--text" onClick={()=>setFirst(undefined)}>Clear comparison</button>
+        </div>}
         {feedback && <p className="event-notice" role="alert">{feedback}</p>}
         {'id' in route && route.page !== 'payment' && <div className="event-back"><button type="button" className="event-button event-button--text" onClick={() => go({ page: active })}>
           <ArrowLeft size={15} aria-hidden="true" />Back to {headings[active].toLowerCase()}

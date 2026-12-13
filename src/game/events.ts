@@ -1,3 +1,4 @@
+import { drawOpportunity, followUpDraw } from './forks/calendar.ts'
 import { EVENT_DECK, EVENT_FOLLOW_UPS } from '../data/events.ts'
 import { defaultFredDataset } from '../data/fredBenchmarks.ts'
 import { isMoney, nextInstallment, quoteMonthlyInstallment, roundMoney } from '../lib/installments.ts'
@@ -13,7 +14,7 @@ import type {
 export * from './eventTypes.ts'
 export { EVENT_DECK, EVENT_FOLLOW_UPS } from '../data/events.ts'
 
-export const EVENT_DRAW_CHANCE: Record<EventMode, number> = { Peaceful: 0, Realistic: 0.35, Challenging: 0.65 }
+export { EVENT_DRAW_CHANCE } from './forks/calendar.ts'
 export const EVENT_REVEAL_LIMIT: Record<EventMode, number> = { Peaceful: 0, Realistic: 1, Challenging: 2 }
 export const DEFAULT_EVENT_BENCHMARK = defaultFredDataset.series.fedFunds.latest
 
@@ -100,12 +101,14 @@ function createOccurrence(
   benchmarkApr: number,
   followUp?: EventFollowUp,
   recordReceipts = true,
+  opportunityKey?: string,
 ): SandboxState {
   const sequence = state.events.sequence + 1
   const occurrence: EventOccurrence = {
     id: `event-${state.events.seed}-${sequence}`,
     eventId: definition.id,
     origin,
+    ...(opportunityKey ? { opportunityKey } : {}),
     openedMonth: state.monthsElapsed,
     deadlineMonth: definition.deadlineMonths === undefined ? null : state.monthsElapsed + definition.deadlineMonths,
     benchmarkApr: isMoney(benchmarkApr) ? benchmarkApr : DEFAULT_EVENT_BENCHMARK,
@@ -321,14 +324,6 @@ export function previewEventDecision(
   }
 }
 
-function draw(seed: number, month: number, salt: string): number {
-  let value = (seed | 0) ^ Math.imul(month + 1, 0x9e3779b9)
-  for (let index = 0; index < salt.length; index++) value = Math.imul(value ^ salt.charCodeAt(index), 0x01000193)
-  value = Math.imul(value ^ (value >>> 16), 0x85ebca6b)
-  value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35)
-  return ((value ^ (value >>> 16)) >>> 0) / 0x100000000
-}
-
 function applyEventDecision(
   state: SandboxState,
   preview: EventDecisionPreview,
@@ -344,6 +339,7 @@ function applyEventDecision(
   const followUps = [...afterHousing.events.followUps]
   if (choice.followUp) {
     const { eventId, afterMonths, chance } = choice.followUp
+    const parent = occurrence.opportunityKey ?? `${occurrence.origin}-${occurrence.eventId}-${occurrence.openedMonth}`
     followUps.push({
       id: `follow-up-${occurrence.id}-${eventId}`,
       eventId,
@@ -352,7 +348,7 @@ function applyEventDecision(
       chance,
       leaseVersion: occurrence.leaseVersion,
       vehicleVersion: occurrence.vehicleVersion,
-      automaticEligible: draw(state.events.seed, receiptMonth, `follow-up-${occurrence.eventId}-${eventId}`) < chance,
+      automaticEligible: followUpDraw(state.events.seed, receiptMonth, parent, choice.id, eventId) < chance,
     })
   }
   const next: SandboxState = {
@@ -377,6 +373,7 @@ function applyEventDecision(
     occurrenceId: occurrence.id,
     eventId: occurrence.eventId,
     origin: occurrence.origin,
+    opportunityKey: occurrence.opportunityKey,
     openedMonth: occurrence.openedMonth,
     deadlineMonth: occurrence.deadlineMonth,
     parentReceiptId: occurrence.parentReceiptId,
@@ -432,6 +429,7 @@ function expireWithoutChoice(
     occurrenceId: occurrence.id,
     eventId: occurrence.eventId,
     origin: occurrence.origin,
+    opportunityKey: occurrence.opportunityKey,
     openedMonth: occurrence.openedMonth,
     deadlineMonth: occurrence.deadlineMonth,
     parentReceiptId: occurrence.parentReceiptId,
@@ -507,40 +505,32 @@ export function getEventInstallments(state: SandboxState, month: number) {
   }
 }
 
-function naturalCandidate(state: SandboxState, seed: number): EventDefinition | undefined {
-  let winner: EventDefinition | undefined
-  let bestRank = Infinity
-  const month = state.monthsElapsed
-  for (const definition of EVENT_DECK) {
-    const lastMonth = state.events.lastNaturalMonth[definition.id]
-    if ((lastMonth !== undefined && month - lastMonth < definition.cooldownMonths)
-      || state.events.pending.some((item) => item.eventId === definition.id)
-      || eventEligibility(state, definition, 'natural')) continue
-    let weight = definition.weight ?? 1
-    if (state.events.mode === 'Challenging' && (
-      definition.urgency === 'emergency' || definition.urgency === 'deadline'
-    )) weight *= 1.4
-    // Each card has a fixed monthly random rank. Filtering one card cannot reorder the others.
-    const rank = -Math.log(1 - draw(seed, month, definition.id)) / weight
-    if (rank < bestRank) {
-      winner = definition
-      bestRank = rank
-    }
-  }
-  return winner
+function canDeliver(state: SandboxState, definition: EventDefinition): boolean {
+  const last = state.events.lastNaturalMonth[definition.id]
+  return !definition.followUpOnly && (last === undefined || state.monthsElapsed - last >= definition.cooldownMonths)
+    && !state.events.pending.some((item) => item.eventId === definition.id)
+    && !eventEligibility(state, definition, 'natural')
 }
 
 export function revealMonthlyEvents(state: SandboxState, options: EventMonthOptions): SandboxState {
   const recordReceipts = options.recordReceipts !== false
   let next = reconcileEventContext(state, recordReceipts)
-  const limit = options.revealEvents ? EVENT_REVEAL_LIMIT[state.events.mode] : 0
+  const { opportunity } = options
+  const mode = opportunity?.mode ?? state.events.mode
+  const limit = options.revealEvents ? EVENT_REVEAL_LIMIT[mode] : 0
   if (limit === 0) return next
   const month = state.monthsElapsed
   const seed = options.seed ?? state.events.seed
   const benchmarkApr = options.benchmarkApr ?? DEFAULT_EVENT_BENCHMARK
+  if (opportunity?.eventId && opportunity.month === month) {
+    const card = getEventDefinition(opportunity.eventId)
+    if (card && canDeliver(next, card)) {
+      next = createOccurrence(next, card, 'natural', benchmarkApr, undefined, recordReceipts, opportunity.key)
+    }
+  }
   const due = next.events.followUps
     .filter((item) => item.automaticEligible && item.dueMonth <= month)
-    .sort((first, second) => first.dueMonth - second.dueMonth || first.id.localeCompare(second.id))
+    .sort((first, second) => first.dueMonth - second.dueMonth || first.parentReceiptId.localeCompare(second.parentReceiptId) || first.id.localeCompare(second.id))
   let revealed = 0
   for (const followUp of due) {
     const definition = getEventDefinition(followUp.eventId)
@@ -548,9 +538,10 @@ export function revealMonthlyEvents(state: SandboxState, options: EventMonthOpti
       || next.events.pending.some((item) => item.eventId === followUp.eventId)) continue
     next = createOccurrence(next, definition, 'natural', benchmarkApr, followUp, recordReceipts)
     revealed++
-    if (revealed === limit) return next
+    if (!opportunity && revealed === limit) return next
   }
-  if (draw(seed, month, 'new-event') >= EVENT_DRAW_CHANCE[state.events.mode]) return next
-  const candidate = naturalCandidate(next, seed)
+  // A recorded quiet or skipped month also consumes the shared draw.
+  if (opportunity) return next
+  const candidate = drawOpportunity(seed, month, mode, (card) => canDeliver(next, card))
   return candidate ? createOccurrence(next, candidate, 'natural', benchmarkApr, undefined, recordReceipts) : next
 }

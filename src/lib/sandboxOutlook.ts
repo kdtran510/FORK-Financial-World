@@ -57,7 +57,7 @@ export function getJobSearchExpenses(run: SandboxState) {
   return roundMoney(getPostGradOffer(run.profile.student).expenses * ESSENTIAL_EXPENSE_SHARE)
 }
 
-function drawJobDelay(draw: number) {
+export function drawJobDelay(draw: number) {
   let threshold = 0
   for (const { months, share } of JOB_DELAY_SCENARIOS) {
     threshold += share / 100
@@ -120,7 +120,7 @@ function compareDecisions(a: EventDecisionPreview, b: EventDecisionPreview) {
   return a.payment.financed - b.payment.financed || a.payment.termMonths - b.payment.termMonths
 }
 
-function selectEventDecision(state: SandboxState, occurrence: EventOccurrence, behavior: BehaviorProfile, remainingMonths: number) {
+export function selectEventDecision(state: SandboxState, occurrence: EventOccurrence, behavior: BehaviorProfile, remainingMonths: number) {
   const definition = getEventDefinition(occurrence.eventId)
   const reserve = summarizeSandbox(state).expenses
   const studentRemaining = getAcademicStatus(state.monthsElapsed, state.profile.student).monthsRemaining
@@ -171,7 +171,7 @@ function cloneForecastRun(run: SandboxState, eventsEnabled: boolean, eventMode: 
   }
 }
 
-function applyProjectedBudget(state: SandboxState, jobStartMonth: number, temporaryIncome: number, essentialCosts: number) {
+export function applyProjectedBudget(state: SandboxState, jobStartMonth: number, temporaryIncome: number, essentialCosts: number) {
   if (state.postGradStarted || !getAcademicStatus(state.monthsElapsed, state.profile.student).isGraduated) return state
   if (state.monthsElapsed >= jobStartMonth) return launchPostGradCareer(state) ?? state
   return { ...state, profile: { ...state.profile, income: temporaryIncome, expenses: essentialCosts } }

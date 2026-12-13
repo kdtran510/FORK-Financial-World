@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { ArrowLeft, Compass, X } from 'lucide-react'
 import { ISLAND_TOUR_STOPS } from '../../game/appFlow.ts'
 import './onboarding.css'
+import '../intro/opening.css'
 
 export type IslandTourProps = {
   stepIndex: number
@@ -13,6 +14,28 @@ export type IslandTourProps = {
 export function IslandTour({ stepIndex, onNext, onBack, onSkip }: IslandTourProps) {
   const safeIndex = Math.max(0, Math.min(ISLAND_TOUR_STOPS.length - 1, stepIndex))
   const stop = ISLAND_TOUR_STOPS[safeIndex]
+
+  useEffect(() => {
+    const selectors = stop.id === 'locked-slots' ? ['.landmark-menu'] :
+      stop.id === 'floating-signs' ? ['.hud-accounts', '.hud-progress'] : ['.advance-button']
+    const targets = selectors.map(selector => document.querySelector(selector))
+    const boxes = document.querySelectorAll<HTMLElement>('.tour-beacon-box')
+    const update = () => targets.forEach((target,i) => {
+      if (!target || !boxes[i]) return
+      const rect = target.getBoundingClientRect()
+      Object.assign(boxes[i].style, {display:'block', transform:'none', left:rect.left-5+'px',
+        top:rect.top-5+'px', width:rect.width+10+'px',height:rect.height+10+'px'})
+    })
+    const observer = new ResizeObserver(update)
+    for (const target of targets) if (target) observer.observe(target)
+    update()
+    window.addEventListener('resize',update)
+    document.querySelector<HTMLButtonElement>('.tour-actions button:last-child')?.focus()
+    return () => {
+      window.removeEventListener('resize',update)
+      observer.disconnect()
+    }
+  }, [stop])
 
   useEffect(() => {
     if (typeof window === 'undefined') return

@@ -12,8 +12,9 @@ import { SandboxSetup } from './Sandbox'
 import { previews } from './Shell'
 import type { Dashboard, MenuView } from './useMenu'
 
-export function Details({ onEvents, view, onClose, onQuest, run, season = 'summer', pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
+export function Details({ onTour, onEvents, view, onClose, onQuest, run, season = 'summer', pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
   view: Exclude<MenuView, { asset: unknown }>
+  onTour?: () => void
   onEvents?: () => void
   onClose: () => void
   onQuest: (trigger: HTMLButtonElement) => void
@@ -39,9 +40,12 @@ export function Details({ onEvents, view, onClose, onQuest, run, season = 'summe
   const sandboxPanel = destination === 'Simulate'
   const marketplacePanel = destination === 'Marketplace'
   const title = dashboard ? 'Field Journal' : sandboxPanel ? 'Student Sandbox' : marketplacePanel ? 'Car Marketplace' : destination
-  const category = sandboxPanel ? 'College setup' : marketplacePanel ? 'Vehicle dealership' : destination ? 'Coming soon' : null
+  const category = sandboxPanel ? 'College setup' : marketplacePanel ? 'Vehicle dealership' : destination ? 'Fernwood guide' : null
 
-  useEffect(() => { heading.current?.focus() }, [view])
+  useEffect(() => {
+    heading.current?.focus()
+    heading.current?.closest('.detail-panel')?.querySelector('.detail-content')?.scrollTo(0,0)
+  }, [view])
 
   return (
     <section
@@ -90,6 +94,7 @@ export function Details({ onEvents, view, onClose, onQuest, run, season = 'summe
           />
         )}
         {destination && !sandboxPanel && !marketplacePanel && <p className="preview-copy">{previews[destination]}</p>}
+        {destination === 'Learn' && run && <button className="fern-btn" type="button" onClick={onTour}>Take the island tour</button>}
         {onReturnToMenu && (
           <div className="detail-menu-return">
             <button type="button" className="text-button" onClick={onReturnToMenu}>

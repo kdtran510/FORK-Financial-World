@@ -1,3 +1,4 @@
+import { LocationScene } from '../ui/LocationScene'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowUpRight, CarFront, CheckCircle2, Fuel, Globe2, Search, Sparkles } from 'lucide-react'
@@ -121,6 +122,7 @@ export function CarMarketplace({
     trim: resolvedListing.trim ?? 'standard',
   }
 
+  const inspect = () => run ? onSelectForDeal(resolvedListing) : onStartSandbox()
   const ownedCar = run?.car ?? null
   const tradeInEquity = ownedCar ? Math.round((ownedCar.value - ownedCar.balance) * 100) / 100 : 0
   const sandboxTotals = run ? summarizeSandbox(run) : null
@@ -156,6 +158,8 @@ export function CarMarketplace({
 
   return (
     <div className="car-marketplace" data-testid="car-marketplace">
+      <LocationScene place="car" paint={activeVisual.paint} owned={!!ownedCar} collapsed
+        actions={[{label:run ? ownedCar ? 'Price trade-in' : 'Price this car' : 'Start Sandbox',onClick:inspect}]}/>
       <div className="car-mkt-top">
         <form className="car-mkt-search" onSubmit={handleCustomLookup} role="search" aria-label="Search cars">
           <Search className="car-mkt-search-icon" size={16} aria-hidden="true" />
@@ -310,7 +314,7 @@ export function CarMarketplace({
             <button
               type="button"
               className="text-button deal-buy-btn"
-              onClick={() => onSelectForDeal(resolvedListing)}
+              onClick={inspect}
             >
               <CarFront size={15} aria-hidden="true" />
               <span>{ownedCar ? 'Trade In & Price Swap on Island' : 'Inspect & Price Deal on Island'}</span>
@@ -320,7 +324,7 @@ export function CarMarketplace({
             <button
               type="button"
               className="text-button deal-buy-btn"
-              onClick={onStartSandbox}
+              onClick={inspect}
             >
               <Sparkles size={15} aria-hidden="true" />
               <span>Start Sandbox to Finance This Car</span>

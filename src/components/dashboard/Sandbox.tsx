@@ -1,3 +1,5 @@
+import { ForkButton } from '../forks/ForkActions'
+import { buyCar, tradeInCar } from '../../game/sandbox'
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowUpRight, CheckCircle2, RefreshCw, Sparkles, Store } from 'lucide-react'
@@ -555,6 +557,9 @@ export function SandboxCar({
         {isTradeIn && <RefreshCw size={14} aria-hidden="true" />}
         <span>{isTradeIn ? `Trade In for ${activeName}` : `Buy ${activeName}`}</span>
       </button>
+      {quote && !shortfall && <ForkButton title={isTradeIn?'Vehicle trade':'Vehicle purchase'}
+        keep={isTradeIn?'Keep current car':'No car'} alternative={activeName} run={run}
+        next={()=>isTradeIn?tradeInCar(run,draft):buyCar(run,draft)}/>}
     </div>
   )
 }
