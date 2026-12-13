@@ -1,0 +1,175 @@
+/* Shared surfaces for the opening sequence and the guided arrival. */
+:is(.intro-screen, .title-menu, .onboarding-screen, .island-tour-layer, .welcome-cutscene-layer) {
+  --opening-paper: var(--fern-paper);
+  --opening-teal: var(--fern-teal);
+  --opening-bark: #563320;
+  color-scheme: light;
+}
+
+.title-menu .title-board,
+.onboarding-screen :is(.id-card, .onboarding-board),
+.island-tour-layer .tour-card,
+.welcome-cutscene-layer .cutscene-dialogue-box {
+  min-width: 0;
+  border: 8px solid #bc743e;
+  border-radius: 7px;
+  background: var(--opening-paper);
+  color: #3e2c1b;
+  box-shadow: inset 0 0 0 2px var(--opening-bark), 0 -2px #efb16d,
+    0 0 0 3px #482d22, 0 5px #432719;
+  clip-path: none;
+  overflow-wrap: anywhere;
+}
+
+.title-menu :is(.title-brand-glyph, .title-board-heading),
+.intro-screen .intro-crest-frame,
+.onboarding-screen :is(.id-card-header, .onboarding-panel-head h2),
+.island-tour-layer .tour-card-top,
+.welcome-cutscene-layer .cutscene-speaker-plate {
+  background: var(--opening-teal);
+  border: 2px solid var(--opening-bark);
+  color: #fffae4;
+  text-shadow: 0 2px #123945;
+}
+
+.title-menu .title-board-heading,
+.onboarding-screen .onboarding-panel-head h2,
+.island-tour-layer .tour-card-top {
+  margin: -10px -10px 0;
+  padding: 9px 12px;
+  font: 680 clamp(22px, 3vw, 26px)/1.1 var(--display);
+  text-transform: none;
+  letter-spacing: -.5px;
+}
+
+.title-menu .title-board-heading { margin: -18px -18px 3px; }
+.title-menu .title-btn-primary .title-btn-label,
+.island-tour-layer .tour-title,
+.onboarding-screen .onboarding-review-tile strong {
+  font: 700 22px/1.12 var(--display);
+}
+
+.title-menu .title-btn-play {
+  border: 2px solid #153b32;
+  background: #267154;
+  box-shadow: inset 0 2px #49a77c, inset 0 -2px #164f43;
+}
+
+.title-menu .title-btn-desc { color: #59381d; line-height: 1.3; }
+.title-menu .title-btn-label { white-space: normal; }
+.title-menu .title-nav { gap: 14px; }
+.intro-screen { background: linear-gradient(#439acc, #98d6ee 65%, #ffedbd); }
+
+:is(.intro-screen, .title-menu, .onboarding-screen, .island-tour-layer, .welcome-cutscene-layer)
+:is(.intro-skip, .title-btn-primary, .onboarding-step-pill, .onboarding-back-btn, .onboarding-secondary-btn,
+    .onboarding-primary-btn, .onboarding-choice-pill, .onboarding-preset-btn, .tour-skip-btn, .cutscene-skip-btn) {
+  border: 2px solid #693f25;
+  border-radius: 4px;
+  background: #ffefc3;
+  color: #482917;
+  box-shadow: inset 0 2px #fff9e6, inset 0 -3px #e4b571, 0 2px #794b29;
+  text-shadow: none;
+  min-height: 36px;
+}
+
+.title-menu .title-btn.title-btn-primary,
+:is(.onboarding-screen, .island-tour-layer, .welcome-cutscene-layer) button.onboarding-primary-btn,
+.onboarding-screen :is(.onboarding-step-pill[aria-current], .onboarding-choice-pill[aria-pressed=true]) {
+  background: #ffce62;
+  box-shadow: inset 0 3px #ffe8a2, inset 0 -3px #db8f33, 0 2px #603e27;
+  min-height: 40px;
+}
+
+.onboarding-screen .onboarding-preset-btn { background: #fff9e4; }
+.onboarding-screen .onboarding-preset-btn[aria-pressed=true] {
+  background: #e4efcb;
+  border-color: #165747;
+  box-shadow: inset 5px 0 #267154, 0 2px #165747;
+  color: #164937;
+}
+.onboarding-screen .onboarding-preset-btn[aria-pressed=true] strong::before { content: '✓ '; }
+
+.registration-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.registration-desk .location-scene button span { font-family: var(--font-sans); }
+.onboarding-screen .registration-desk .location-scene button:focus-visible { outline-offset: -4px; outline-color: white; }
+.onboarding-screen .id-card { border-width: 5px; }
+.onboarding-screen .id-card-header { margin: -10px -10px 0; }
+.onboarding-screen .onboarding-panel-head h2 { margin: -18px -20px 0; }
+.onboarding-screen .onboarding-panel-head p { margin-top: 10px; }
+.onboarding-screen .onboarding-board { scroll-margin-top: 16px; }
+.onboarding-screen :is(.onboarding-review-tile, .id-card-finance, .onboarding-customizer) {
+  border: 2px solid #bd9053;
+  background: #fff9e4;
+  min-width: 0;
+}
+.onboarding-screen input { min-width: 0; max-width: 100%; font-size: 16px; }
+.onboarding-screen .onboarding-actions { gap: 12px; }
+.onboarding-screen .onboarding-review-tile strong.tone-clay { color: #983d2c; }
+.onboarding-screen .onboarding-review-tile strong.tone-green { color: #165747; }
+
+.island-tour-layer .tour-card-top { margin: -14px -16px 2px; }
+.island-tour-layer .tour-title { color: #214c49; }
+.welcome-cutscene-layer .cutscene-speaker-plate { font: 700 18px/1.2 var(--display); }
+.welcome-cutscene-layer .cutscene-dialogue-box { max-height: calc(100dvh - 110px); overflow-y: auto; }
+:is(.island-tour-layer, .welcome-cutscene-layer) :is(.tour-footer, .tour-actions, .cutscene-footer, .cutscene-actions) {
+  flex-wrap: wrap;
+}
+
+:is(.title-menu, .intro-screen, .onboarding-screen, .island-tour-layer, .welcome-cutscene-layer)
+:is(button, input, summary):focus-visible {
+  outline: 3px solid #176b9b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 860px) {
+  .onboarding-screen .onboarding-content { grid-template-columns: minmax(0, 1fr); }
+  .onboarding-screen .registration-desk { display: contents; }
+  .onboarding-screen .id-card { order: 1; }
+  .onboarding-screen .onboarding-topbar { width: min(500px, 100%); }
+  .onboarding-screen .onboarding-topbar-tools { display: contents; }
+  .onboarding-screen .onboarding-stepper {
+    order: 1;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .onboarding-screen .onboarding-step-pill { padding: 4px; justify-content: center; min-height: 44px; }
+}
+
+@media (max-width: 480px) {
+  .title-menu { padding: 62px 12px 16px; }
+  .title-menu .title-content { grid-template-columns: minmax(0, 1fr); }
+  .title-menu .title-btn-primary { padding: 10px 8px; }
+  .title-menu .title-btn-play { padding: 5px; }
+  .title-menu .title-btn-utility { gap: 3px; padding: 0 2px; }
+  .title-menu .title-tagline { line-height: 1.25; }
+  .onboarding-screen .onboarding-board { padding: 14px 12px; }
+  .onboarding-screen .onboarding-panel-head h2 { margin: -14px -12px 0; }
+  .onboarding-screen .onboarding-actions button { flex: 1 1 auto; padding: 6px; }
+  .onboarding-screen .id-card-finance { padding: 8px 4px; }
+  .onboarding-screen .id-stat strong { font-size: 13px; }
+}
+
+@media (max-height: 490px) {
+  .island-tour-layer[data-tour-stop] .tour-card {
+    top: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  :is(.onboarding-screen, .island-tour-layer, .welcome-cutscene-layer) button:not(:disabled) { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.onboarding-screen, .island-tour-layer, .welcome-cutscene-layer) button { transition: none; }
+  :is(.onboarding-screen, .island-tour-layer, .welcome-cutscene-layer) button:active { transform: none; }
+  .welcome-cutscene-layer .cutscene-caret { animation: none; }
+}

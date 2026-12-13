@@ -1,0 +1,107 @@
+.location-scene {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 176 / 68;
+  min-height: 104px;
+  max-height: 238px;
+  overflow: hidden;
+  background: #442a26;
+  border: 2px solid #442a26;
+  border-radius: 6px;
+}
+
+.location-scene[data-compact="true"] {
+  aspect-ratio: 3.3;
+  min-height: 86px;
+  max-height: 138px;
+}
+
+.location-scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: -2;
+}
+
+.location-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 34% 18%, #ffcb5380, transparent 10%),
+    radial-gradient(circle at 66% 18%, #ffcb5380, transparent 10%);
+}
+
+.location-scene > button {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  padding: 0 4px 6px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+}
+
+.location-scene > button > span {
+  position: relative;
+  background: #fff0b8;
+  border: 2px solid #442a26;
+  border-radius: 5px;
+  box-shadow: 0 2px #442a26, inset 0 -3px #ecad54;
+  padding: 4px 10px 6px;
+  color: #36211e;
+  font: 800 15px/1.05 "Barlow Semi Condensed", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.location-scene > button > span::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: inherit;
+  border: solid #442a26;
+  border-width: 2px 0 0 2px;
+}
+
+.location-scene > button:is(:hover, :focus-visible) > span {
+  background: #ffda60;
+}
+
+.location-scene > button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px #20374a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .location-scene::before {
+    animation: location-lamp 2.8s ease-in-out infinite alternate;
+  }
+
+  .location-scene > button > span {
+    transition: transform 140ms ease-out;
+  }
+
+  .location-scene > button:is(:hover, :focus-visible) > span {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes location-lamp {
+  from { opacity: 0.25; }
+  to { opacity: 0.9; }
+}

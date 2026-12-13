@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Compass, Sparkles } from 'lucide-react'
 import { ONBOARDING_STEPS } from '../../game/appFlow.ts'
@@ -21,10 +21,12 @@ import { signedMoney } from '../../game/sandboxEffects.ts'
 import { sandboxPresets } from '../../game/sandboxPresets.ts'
 import { sandboxDollars } from '../../lib/finance.ts'
 import type { SeasonId } from '../../rendering/seasons.ts'
+import { LocationScene } from '../ui/LocationScene.tsx'
 import { AudioControl } from '../ui/AudioControl.tsx'
 import { PixelSky } from '../world/PixelSky.tsx'
 import { StudentIdCard } from './StudentIdCard.tsx'
 import './onboarding.css'
+import '../intro/opening.css'
 
 type NumericProfileKey = Exclude<keyof SandboxProfile, 'student' | 'homeValue'>
 
@@ -71,7 +73,25 @@ export function SandboxOnboarding({
   onBack,
   onComplete,
 }: SandboxOnboardingProps) {
-  const [step, setStep] = useState<OnboardingStepId>('path')
+  const [step, selectStep] = useState<OnboardingStepId>('path')
+  const board = useRef<HTMLElement>(null)
+  const focusBoard = useRef(false)
+
+  function setStep(next: OnboardingStepId) {
+    setError('')
+    if (next === step) {
+      board.current?.focus()
+      return
+    }
+    focusBoard.current = true
+    selectStep(next)
+  }
+
+  useLayoutEffect(() => {
+    if (focusBoard.current) board.current?.focus()
+    focusBoard.current = false
+  }, [step])
+
   const [selectedPresetId, setSelectedPresetId] = useState<string>(
     initialProfile ? 'custom' : sandboxPresets[0].id,
   )
@@ -164,10 +184,7 @@ export function SandboxOnboarding({
                 className="onboarding-step-pill"
                 data-sfx="tab"
                 aria-current={step === item.id ? 'step' : undefined}
-                onClick={() => {
-                  setError('')
-                  setStep(item.id)
-                }}
+                onClick={() => setStep(item.id)}
               >
                 <span className="step-num">{item.number}.</span>
                 <span>{item.label}</span>
@@ -179,9 +196,18 @@ export function SandboxOnboarding({
       </header>
 
       <div className="onboarding-content">
-        <StudentIdCard student={student} profile={profile} outfit={outfit} />
+        <div className="registration-desk">
+          <LocationScene
+            place="setup"
+            actions={[
+              { label: 'Campus Profile', onClick: () => setStep('campus') },
+              { label: 'Ready to Land', onClick: () => setStep('launch') },
+            ]}
+          />
+          <StudentIdCard student={student} profile={profile} outfit={outfit} />
+        </div>
 
-        <section className="onboarding-board" aria-label="Student profile setup">
+        <section ref={board} tabIndex={-1} className="onboarding-board" aria-label="Student profile setup">
           {step === 'path' && (
             <div className="onboarding-step-panel">
               <div className="onboarding-panel-head">

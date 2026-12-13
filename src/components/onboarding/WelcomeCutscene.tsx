@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronRight, FastForward, Sparkles } from 'lucide-react'
 import { soundEngine } from '../../audio/soundEngine.ts'
 import type { WelcomeCutsceneBeat } from '../../game/welcomeCutscene.ts'
 import './onboarding.css'
+import '../intro/opening.css'
 
 function PixelGuidePortrait() {
   return (

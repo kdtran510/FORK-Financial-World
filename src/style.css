@@ -4496,3 +4496,15 @@ svg.lucide {
   .island-envelope { animation: envelope-hop 2.3s steps(7) infinite }
   @keyframes envelope-hop { 0%,40%,100% {transform:translateY(0)} 20% {transform:translateY(-7px)} }
 }
+
+.fork-entry {
+  display:inline-flex; align-items:center; gap:6px; justify-content:center;
+  padding:8px 12px 10px; min-height:40px; font:700 16px/1.15 var(--font-sans);
+  border:2px solid #57301c; border-radius:5px; color:#462910; background:#ffda7e;
+  box-shadow:inset 0 3px #fff2b3,inset 0 -4px #e69839,0 2px #6a402b;
+  cursor:pointer;
+}
+.fork-entry:hover {background:#ffea98}
+.fork-entry.fork-hud {display:flex; margin:7px auto 0; padding:6px 10px 8px; min-height:34px}
+.journal-nav:has(.fork-entry) {flex-wrap:wrap}
+.showcase-card .fork-entry,.fork-entry:is(.deal-buy-btn + *) {margin-top:8px;width:100%}

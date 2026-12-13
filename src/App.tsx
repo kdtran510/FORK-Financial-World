@@ -1,3 +1,8 @@
+import { WalletContext } from './components/dashboard/Wallet'
+import { achievements, transferFunds, transferHistory, transferLabels } from './game/wallet'
+import { ForkContext } from './components/forks/ForkActions'
+import { advanceSession, commitPath, createPair, markMonth, playPath, previewPair, recordRun, restorePair, startSession } from './game/forks/session'
+import type { ForkPair, ForkSession } from './game/forks/session'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useEventCollection } from './components/events/useEventCollection'
 import { getBlockingEvents, getEventDefinition } from './game/events'
@@ -23,7 +28,6 @@ import { buildWelcomeCutsceneBeats } from './game/welcomeCutscene'
 import { usePlayer } from './game/player'
 import {
   applyHousingPlan,
-  advanceSandboxMonth,
   buyCar,
   launchPostGradCareer,
   openBankAccount,
@@ -41,6 +45,7 @@ import type { CarListing } from './types/vehicle'
 import type { LandmarkId } from './types/world'
 import type { SandboxBanner, SandboxRenderState, WorldEffect } from './types/worldEffects'
 
+const ForkPanel = lazy(() => import('./components/forks/ForkPanel').then(module => ({default:module.ForkPanel})))
 const EventPanel = lazy(() => import('./components/events/EventPanel').then(module => ({ default: module.EventPanel })))
 
 const EFFECTS_MS = 3400
@@ -51,12 +56,37 @@ export function App() {
   const fredState = useFredBenchmarks()
   const { outfit, setOutfit } = usePlayer()
   const { view, selectedLandmark, showExplanation, select, openExplanation, openDashboard, navigate, close } = useMenu()
-  const [run, setRun] = useState<SandboxState | null>(null)
+  const [session, setSession] = useState<ForkSession | null>(null)
+  const sessionRef = useRef<ForkSession | null>(null)
+  const [forkView, setForkView] = useState<{preview?:ForkPair} | null>(null)
+  const run = session?.paths[session.active].run ?? null
+  const runRef = useRef<SandboxState | null>(null)
+  const install = useCallback((next: ForkSession) => {
+    sessionRef.current = next
+    runRef.current = next.paths[next.active].run
+    setSession(next)
+  }, [])
+  function record(next: SandboxState, label: string) {
+    if (session && sessionRef.current === session) install(recordRun(session,next,label))
+  }
+  const wallet = useMemo(() => session ? {
+    awards: achievements(session),
+    history: transferHistory(session),
+    post(expected: SandboxState, direction: 'deposit' | 'withdraw', amount: number) {
+      if (sessionRef.current !== session || runRef.current !== expected || advanceTimer.current !== null) return false
+      const next = transferFunds(expected, direction, amount)
+      if (!next) return false
+      install(recordRun(session, next, transferLabels[direction]))
+      soundEngine.playSfx('confirm')
+      return true
+    },
+  } : null, [session, install])
+  const liveData = useRef(fredState.dataset)
+  liveData.current = fredState.dataset
+  const runData = run && session ? session.datasets[run.monthsElapsed] ?? fredState.dataset : fredState.dataset
   const [eventPage, setEventPage] = useState<string | null>(null)
   const eventCollection = useEventCollection(run)
   const [eventSpot, setEventSpot] = useState<LandmarkId | null>(null)
-  const benchmarkApr = useRef(fredState.dataset.series.fedFunds.latest)
-  benchmarkApr.current = fredState.dataset.series.fedFunds.latest
 
   useEffect(() => {
     if (!eventSpot) return
@@ -66,8 +96,6 @@ export function App() {
 
   const [selectedCarListing, setSelectedCarListing] = useState<CarListing | null>(null)
   const [pedestalSnapshots, setPedestalSnapshots] = useState<Partial<Record<LandmarkId, string>>>({})
-  const runRef = useRef<SandboxState | null>(null)
-  runRef.current = run
 
   const [transitionStartedAt, setTransitionStartedAt] = useState<number | null>(null)
   const [worldEffects, setWorldEffects] = useState<WorldEffect[]>([])
@@ -130,13 +158,16 @@ export function App() {
   const advanceMonth = useCallback(() => {
     const current = runRef.current
     if (!current) return
-    const next = advanceSandboxMonth(current, { revealEvents: true, benchmarkApr: benchmarkApr.current })
+    const previous = sessionRef.current
+    if (!previous) return
+    const updated = advanceSession(previous,liveData.current)
+    if (updated === previous) return
+    const next = updated.paths[updated.active].run
     const fresh = next.events.pending.find(item => item.openedMonth === next.monthsElapsed)
     if (fresh) setEventSpot(getEventDefinition(fresh.eventId)?.landmark ?? null)
     const receipt = next.events.receipts.slice(current.events.receipts.length)
       .find(item => item.status === 'resolved')
-    runRef.current = next
-    setRun(next)
+    install(updated)
     const { effects, banner: nextBanner } = createMonthEffects(current, next, performance.now())
     triggerEffects(effects, nextBanner ?? (fresh ? {
       id: fresh.id, text: 'New event! Open the island envelope or check Simulate.', tone: 'milestone',
@@ -153,7 +184,7 @@ export function App() {
     } else {
       soundEngine.playSfx('cashPositive')
     }
-  }, [triggerEffects])
+  }, [triggerEffects, install])
 
   const finishMonthTransition = useCallback(() => {
     if (advanceTimer.current === null) return
@@ -180,13 +211,13 @@ export function App() {
   }, [clearEffectTimers, finishMonthTransition])
 
   useEffect(() => {
-    if (!simMenuOpen || view || eventPage) return
+    if (!simMenuOpen || view || eventPage || forkView) return
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') setSimMenuOpen(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [simMenuOpen, view, eventPage])
+  }, [simMenuOpen, view, eventPage, forkView])
 
   const handleIntroComplete = useCallback(() => {
     setScreen(current => (current === 'intro' ? 'main_menu' : current))
@@ -229,8 +260,8 @@ export function App() {
     setEventSpot(null)
     setEventPage(null)
     const next = startSandbox(profile, { mode: 'Realistic', seed: Math.floor(Math.random() * 0x7fffffff) })
-    runRef.current = next
-    setRun(next)
+    install(startSession(next,liveData.current))
+    setForkView(null)
     setSimMenuOpen(false)
     close()
     setScreen('island')
@@ -241,7 +272,7 @@ export function App() {
         tone: 'positive',
       })
     }
-  }, [clearEffectTimers, close, triggerEffects])
+  }, [clearEffectTimers, close, triggerEffects, install])
 
   function handleStartSandbox(profile: SandboxProfile) {
     setArrivalSwoop(false)
@@ -274,8 +305,7 @@ export function App() {
     if (!current) return
     const next = launchPostGradCareer(current)
     if (!next) return
-    runRef.current = next
-    setRun(next)
+    record(next,'Started career')
     soundEngine.playSfx('milestone')
     const { effects, banner: nextBanner } = createPostGradLaunchEffects(next, performance.now())
     triggerEffects(effects, nextBanner)
@@ -286,8 +316,7 @@ export function App() {
     if (!current) return
     const next = buyCar(current, purchase)
     if (!next) return
-    runRef.current = next
-    setRun(next)
+    record(next,'Purchased ' + next.car?.name)
     setSelectedCarListing(null)
     soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createCarPurchaseEffects(current, next, purchase, performance.now())
@@ -299,8 +328,7 @@ export function App() {
     if (!current) return
     const next = tradeInCar(current, purchase)
     if (!next) return
-    runRef.current = next
-    setRun(next)
+    record(next,'Traded for ' + next.car?.name)
     setSelectedCarListing(null)
     soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createCarPurchaseEffects(current, next, purchase, performance.now())
@@ -312,8 +340,7 @@ export function App() {
     if (!current) return
     const next = openBankAccount(current)
     if (!next) return
-    runRef.current = next
-    setRun(next)
+    record(next,'Opened bank account')
     soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createAssetUnlockEffects('bank', performance.now())
     triggerEffects(effects, nextBanner)
@@ -324,8 +351,7 @@ export function App() {
     if (!current) return
     const next = openInvestmentAccount(current, initialContribution)
     if (!next) return
-    runRef.current = next
-    setRun(next)
+    record(next,'Opened investment account')
     soundEngine.playSfx('unlock')
     const { effects, banner: nextBanner } = createAssetUnlockEffects('tree', performance.now())
     triggerEffects(effects, nextBanner)
@@ -336,8 +362,7 @@ export function App() {
     if (!current) return
     const next = applyHousingPlan(current, style)
     if (!next) return
-    runRef.current = next
-    setRun(next)
+    record(next,'Housing · '+HOUSING_STYLES[style].label)
     if (current.unlockedAssets.house) {
       soundEngine.playSfx('confirm')
       triggerEffects([], {
@@ -358,6 +383,8 @@ export function App() {
       setSimMenuOpen(open => !open)
       return
     }
+    setSimMenuOpen(false)
+    setTourStep(null)
     navigate(destination, trigger)
   }
 
@@ -419,6 +446,22 @@ export function App() {
     setScreen('main_menu')
   }, [clearEffectTimers, close])
 
+  function enterTimeline(next: ForkSession) {
+    if (sessionRef.current !== session || advanceTimer.current !== null) return
+    clearEffectTimers()
+    setWorldEffects([])
+    setEventSpot(null)
+    setEventPage(null)
+    setBanner(null)
+    setForkView(null)
+    setSelectedCarListing(null)
+    setSimMenuOpen(false)
+    setTourStep(null)
+    close()
+    install(next)
+    soundEngine.playSfx('confirm')
+  }
+
   const realWorldSeason = getRealWorldSeason()
   const season = run ? getSeasonForMonth(run.monthsElapsed) : realWorldSeason
   const isInspecting = selectedLandmark !== null
@@ -429,7 +472,7 @@ export function App() {
     season,
     screen,
     isCutscene,
-    isDucked: screen === 'island' && (isInspecting || Boolean(view) || Boolean(eventPage)),
+    isDucked: screen === 'island' && (isInspecting || Boolean(view) || Boolean(eventPage) || Boolean(forkView)),
   })
 
   if (screen === 'intro') {
@@ -480,6 +523,15 @@ export function App() {
         : 'World'
 
   return (
+    <WalletContext.Provider value={wallet}>
+    <ForkContext.Provider value={session && !transitionStartedAt ? {
+      open: () => { setTourStep(null); setForkView({}) },
+      active: session.paths.length===2 ? session.active : undefined,
+      compare: (title,a,b) => {
+        if (sessionRef.current===session && advanceTimer.current===null)
+          setForkView({preview:previewPair(session,title,[a,b])})
+      }
+    } : null}>
     <main
       data-screen="island"
       className={
@@ -516,6 +568,7 @@ export function App() {
       ))}
 
       <FinanceHud
+        key={session?.paths[session.active].id}
         active={view && 'dashboard' in view ? view.dashboard : null}
         season={season}
         sandboxTotals={sandboxTotals}
@@ -587,7 +640,7 @@ export function App() {
           asset={selectedLandmark}
           outfit={outfit}
           run={run}
-          fred={fredState.dataset}
+          fred={runData}
           season={season}
           selectedCarListing={selectedCarListing}
           showExplanation={showExplanation}
@@ -629,6 +682,11 @@ export function App() {
           onStartSandbox={handleStartSandbox}
           onOpenSetup={() => navigate('Simulate')}
           onReturnToMenu={handleReturnToMenu}
+          onTour={() => {
+            close()
+            setBanner(null)
+            setTourStep(0)
+          }}
           onEvents={() => openEvents('journal')}
         />
       )}
@@ -639,17 +697,32 @@ export function App() {
             onAdvance={eventPage === 'review' ? () => requestMonthAdvance(true) : undefined}
             run={run}
             collection={eventCollection}
-            fred={fredState.dataset}
+            fred={runData}
             onChange={next => {
               if (runRef.current !== run) return
-              runRef.current = next
-              setRun(next)
+              const receipt = next.events.receipts.length > run.events.receipts.length ? next.events.receipts.at(-1) : null
+              record(next,receipt?.choiceTitle ?? 'Event settings or scenario')
               if (next.events.receipts.length > run.events.receipts.length) soundEngine.playSfx('confirm')
             }}
             onClose={() => setEventPage(null)}
           />
         </Suspense>
       )}
+      {session && forkView && (
+        <Suspense fallback={<p role="status" className="scene-message">Opening timelines…</p>}>
+          <ForkPanel key={forkView.preview ? 'preview' : 'journal'}
+            session={session} preview={forkView.preview} fred={runData}
+            onClose={()=>setForkView(null)}
+            onBookmark={()=>{if(sessionRef.current===session) install(markMonth(session))}}
+            onRestore={id=>setForkView({preview:restorePair(session,id)})}
+            onCreate={i=>{if(forkView.preview) enterTimeline(createPair(session,forkView.preview,i))}}
+            onPlay={i=>enterTimeline(playPath(session,i))}
+            onCommit={(i,archive)=>enterTimeline(commitPath(session,i,archive))}
+          />
+        </Suspense>
+      )}
     </main>
+    </ForkContext.Provider>
+    </WalletContext.Provider>
   )
 }

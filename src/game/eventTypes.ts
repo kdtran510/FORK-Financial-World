@@ -1,3 +1,4 @@
+import type { CalendarMonth } from './forks/calendar.ts'
 import type { LandmarkId } from '../types/world.ts'
 import type { HousingStyle } from './collegeTimeline.ts'
 
@@ -60,6 +61,7 @@ export type EventOccurrence = {
   id: string
   eventId: string
   origin: EventOrigin
+  opportunityKey?: string
   openedMonth: number
   deadlineMonth: number | null
   benchmarkApr: number
@@ -126,6 +128,7 @@ export type EventReceipt = {
   occurrenceId: string
   eventId: string
   origin: EventOrigin
+  opportunityKey?: string
   month: number
   openedMonth: number
   deadlineMonth: number | null
@@ -189,6 +192,7 @@ export type EventRunState = {
 }
 
 export type EventMonthOptions = {
+  opportunity?: CalendarMonth
   revealEvents?: boolean
   benchmarkApr?: number
   seed?: number

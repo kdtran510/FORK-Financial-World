@@ -309,3 +309,28 @@ test('FieldJournal and JournalArt render seasonal effects, custom car visual/sna
   assert.match(journalHtml, /data-body-style="sedan"/)
   assert.match(journalHtml, /Inspect on Island/)
 })
+
+test('wallet keeps negative checking visible, separates income and lists a reserve gap', () => {
+  const run = sandbox.startSandbox(sandboxPresets[0].profile)
+  const html = renderToStaticMarkup(createElement(FieldJournal, {
+    run: {...run, checking: -50}, page: 'wallet', onPage() {}, onQuest() {},
+  }))
+  assert.match(html, /Checking<\/span><strong>-\$50</)
+  assert.match(html, /Safe to spend<\/span><strong>\$0</)
+  assert.match(html, /\$1,230 short before income/)
+  assert.match(html, /Expected income<\/span><strong>\$1,650</)
+  assert.match(html, /Projected closing checking<\/span><strong>\$420</)
+  assert.match(html, /Visit bank/)
+})
+
+test('bank starts locked and exposes both scene and labeled actions after opening', () => {
+  const run = sandbox.startSandbox(sandboxPresets[0].profile)
+  const renderBank = run => renderToStaticMarkup(createElement(AssetShowcase, makeShowcaseProps({asset:'bank',run})))
+  assert.doesNotMatch(renderBank(run), />Withdraw</)
+  const opened = renderBank(sandbox.openBankAccount(run))
+  assert.match(opened, /class="location-scene"/)
+  assert.equal(opened.match(/>Deposit</g)?.length, 2)
+  assert.equal(opened.match(/>Withdraw</g)?.length, 2)
+  assert.match(opened, /Safe to spend<\/span><strong>\$820</)
+  assert.doesNotMatch(opened, /Plan a transfer/)
+})

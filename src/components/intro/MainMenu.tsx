@@ -7,6 +7,7 @@ import { AudioControl } from '../ui/AudioControl.tsx'
 import { PixelSky } from '../world/PixelSky.tsx'
 import { TitleIslandArt } from './TitleIslandArt.tsx'
 import './intro-menu.css'
+import './opening.css'
 
 export type MainMenuProps = {
   onStartSandbox: () => void

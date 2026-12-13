@@ -6,11 +6,25 @@
 
 ## Key Features
 
+### Wallet and illustrated locations
+
+Open **Wallet** on the island to review checking, savings, net worth and monthly cash flow. Safe to spend reserves the next month’s scheduled expenses from current checking before income. A shortfall shows as a separate gap. Pending financial decisions can change the estimate.
+
+Visit **Bank**, open the account and choose Deposit or Withdraw from the scene or the controls. Enter an amount in dollars and cents. Deposits that leave checking below scheduled expenses trigger a warning. Adjust the amount or confirm to continue. Transfers change the two balances on the active path without advancing time or changing net worth. Withdrawals can cover part of a negative checking balance.
+
+Check Wallet for transfers and stamps. Reaching $3,000 in savings earns a crest that stays on that timeline even after a withdrawal. Bookmarks retain the progress earned at that point. Stamps and transfer records reset with the temporary Sandbox run. **Learn → Take the island tour** highlights controls.
+
+### Alternate timelines
+
+Use **Simulate → Forks** to bookmark a moment or compare options directly from financial decisions. Preview both paths, then create them to play independently. **Field Journal → Forks** compares the same month on both islands. Expand **Explain the gap** for the contribution of each expense or gain and each path’s decision history. Keep either path at its actual played date to archive the comparison and free up another fork. Reloading clears the run, bookmarks and archives.
+
+Beyond played dates, the journal estimates nominal outcomes with 300 paired trials up to five years past the latest played month. Both paths share market shocks, job delays and monthly event opportunities. Projections reuse recorded opportunities and try matching known event decisions and funding. The selected behavior profile chooses when a payment is infeasible or the decision is unknown. Projections leave both islands and the collection untouched.
+
 ### Financial and Life Event Cards
 
 Open **Simulate → Scenario Deck** to try any of 25 scenarios that fit your run. Starting a scenario affects this run and marks the card as simulated. After sunrise, open island envelopes or check **Field Journal → Events & payments** for pending decisions, receipts, the collection and repayment history. Only automatic encounters unlock collectible artwork. The browser stores badge and outcome IDs under `fork.event-collection.v1`. Balances and full decisions stay in the current run.
 
-**Simulate → Events** changes the mode. Peaceful allows manual cards and follow-ups from the original receipt. Realistic (default) allows one automatic reveal per month. Challenging allows two when follow-ups overlap and gives extra weight to emergencies and deadlines. Due branches go first, then at most one random draw if space remains. Selection uses a fresh seed per run, monthly card rankings, eligibility filters and cooldowns. The regression sample of 10,000 eligible September draws using seeds 0–9,999 produced 35.68% in Realistic and 65.57% in Challenging. The target rates of 35% and 65% are game settings.
+**Simulate → Events** changes the mode. Peaceful allows manual cards and follow-ups from the original receipt. Realistic (default) and Challenging use monthly draw chances of 35% and 65%. Challenging favors emergencies and deadlines. The session draws one opportunity per month before checking each path’s eligibility and cooldowns. Skipped cards have no replacement, so actual encounter rates can be lower. Due consequences can arrive alongside the shared card.
 
 **Monthly order.** Resolve emergencies before advancing. Review expiring defaults, then post income, regular bills and existing obligations once at sunrise. Record the month before revealing new cards. Later decisions have separate dated receipts. Changing mode preserves commitments. Eligible purchases lock the federal funds benchmark at card opening plus a fictional premium. The next month's payment covers rounded interest and principal. The last payment clears rounding differences.
 

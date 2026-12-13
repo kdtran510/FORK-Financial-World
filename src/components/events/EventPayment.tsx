@@ -55,10 +55,12 @@ function allocationError(quote: EventChoiceQuote, payment: Payment, amountOver: 
   return ''
 }
 
-export function EventPayment({ run, quote, onBack, onConfirm }: {
+export function EventPayment({ run, quote, onBack, onConfirm, onFork, paired }: {
   run: SandboxState
   quote: EventChoiceQuote
   onBack: () => void
+  paired?: boolean
+  onFork?: (preview: EventDecisionPreview) => void
   onConfirm: (preview: EventDecisionPreview) => void
 }) {
   const [amounts, setAmounts] = useState(() => useCash(quote, quote.terms.length ? ['checking'] : sources.map(source => source.id)))
@@ -137,6 +139,8 @@ export function EventPayment({ run, quote, onBack, onConfirm }: {
     </div>
     <div className="event-actions">
       <button type="button" className="event-button" onClick={onBack}><ArrowLeft size={17} aria-hidden="true" />Back to the card</button>
+      {onFork && <button type="button" className="event-button" disabled={!preview}
+        onClick={()=>preview && onFork(preview)}>{paired?'Preview both paths':'Compare another choice'}</button>}
       <button type="submit" className="event-button event-button--primary" disabled={!preview}><CircleCheck size={17} aria-hidden="true" />Confirm decision</button>
     </div>
   </form>

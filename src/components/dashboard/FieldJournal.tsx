@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react'
+import { WalletPage, WalletContext, Stamps } from './Wallet'
+import { LocationScene } from '../ui/LocationScene'
+import { ForkLink } from '../forks/ForkActions'
+import { useContext, useMemo, useState } from 'react'
 import { ArrowUpRight, BookOpen, Briefcase, CarFront, GraduationCap, House, ReceiptText, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
 import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { accounts, player, summary, trailGt } from '../../data/mock'
@@ -93,15 +96,18 @@ function JournalAssets({
       </button>)}
     </div>
     <div className="journal-asset-card">
-      <JournalArt
-        key={`${selected}-${season}-${car?.name ?? 'default'}`}
-        asset={selected}
-        season={season}
-        locked={isLocked}
-        snapshot={pedestalSnapshots?.[landmarkId]}
-        carVisual={car?.visual}
-        label={item.title}
-      />
+      <button type="button" className="fern-sprite" disabled={!onInspectLandmark}
+        aria-label={'Inspect '+item.title+' on island'} onClick={()=>onInspectLandmark?.(landmarkId)}>
+        <JournalArt
+          key={`${selected}-${season}-${car?.name ?? 'default'}`}
+          asset={selected}
+          season={season}
+          locked={isLocked}
+          snapshot={pedestalSnapshots?.[landmarkId]}
+          carVisual={car?.visual}
+          label={item.title}
+        />
+      </button>
       <div className="journal-asset-detail" aria-live="polite">
         {item.tag && <span className={`journal-status-badge is-${item.statusTone}`}>{item.tag}</span>}
         <h4>{item.title}</h4>
@@ -319,16 +325,26 @@ export function FieldJournal({
   onInspectLandmark?: (id: LandmarkId) => void
   onQuest: (trigger: HTMLButtonElement) => void
 }) {
+  const wallet = useContext(WalletContext)
   return <div className="journal-content">
     <nav className="journal-nav" aria-label="Field Journal pages">
-      <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Wallet size={16} aria-hidden="true" /> Assets</button>
+      {run && <button type="button" className="journal-button" aria-current={page === 'wallet' ? 'page' : undefined} onClick={() => onPage('wallet')}><Wallet size={16} aria-hidden="true"/> Wallet</button>}
+      <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Briefcase size={16} aria-hidden="true" /> Assets</button>
       <button type="button" className="journal-button" aria-current={page === 'progress' ? 'page' : undefined} onClick={() => onPage('progress')}><BookOpen size={16} aria-hidden="true" /> Journey</button>
+      {run && <ForkLink />}
       {run && onEvents && <button type="button" className="journal-button journal-events-link" onClick={onEvents}>
         <ReceiptText size={16} aria-hidden="true" /> Events &amp; payments{run.events.pending.length > 0 && ` (${run.events.pending.length} pending)`}
       </button>}
     </nav>
-    {page === 'accounts'
+    {page === 'wallet' && run ? <WalletPage run={run} visit={()=>onInspectLandmark?.('bank')}/> : page === 'accounts'
       ? <JournalAssets run={run} season={season} pedestalSnapshots={pedestalSnapshots} onInspectLandmark={onInspectLandmark} />
-      : <Journey run={run} fred={fred} fredSource={fredSource} fredLoading={fredLoading} onRefreshFred={onRefreshFred} onLaunchPostGrad={onLaunchPostGrad} onQuest={onQuest} />}
+      : <>
+        <LocationScene place="journal" collapsed earned={!!wallet?.awards.length} actions={[
+          {label:'Assets',onClick:()=>onPage('accounts')},
+          ...(run ? [{label:'Wallet',onClick:()=>onPage('wallet')}] : []),
+        ]}/>
+        <Journey run={run} fred={fred} fredSource={fredSource} fredLoading={fredLoading} onRefreshFred={onRefreshFred} onLaunchPostGrad={onLaunchPostGrad} onQuest={onQuest} />
+        <Stamps/>
+      </>}
   </div>
 }

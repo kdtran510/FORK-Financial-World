@@ -26,7 +26,8 @@ export function FinanceHud({
   const balances = sandboxTotals ?? accounts
   const format = sandboxTotals ? sandboxDollars : dollars
   const snow = season === 'winter'
-  const netWorthFormatted = sandboxTotals ? sandboxDollars(sandboxTotals.netWorth) : dollars(summary.netWorth)
+  const compact = (amount: number) => format(amount).length <= 10 ? format(amount) :
+    new Intl.NumberFormat('en-US', {style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1}).format(amount)
   const monthCompactLabel = sandboxTotals
     ? sandboxMonth && sandboxMonth > 0
       ? `Mo ${sandboxMonth}`
@@ -41,8 +42,12 @@ export function FinanceHud({
             type="button"
             className="stat-island-trigger hud-heading"
             aria-label="Expand accounts"
-            aria-expanded={active === 'accounts'}
-            onClick={event => onOpen('accounts', event.currentTarget)}
+            aria-description={sandboxTotals && [
+              'Wallet', 'Checking '+format(balances.checking), 'Savings '+format(balances.savings),
+              'Monthly flow '+format(sandboxTotals.cashFlow), 'Net worth '+format(sandboxTotals.netWorth),
+            ].join('. ')}
+            aria-expanded={active === 'accounts' || active === 'wallet'}
+            onClick={event => onOpen(sandboxTotals ? 'wallet' : 'accounts', event.currentTarget)}
           >
             <span className="stat-sign-stack is-accounts">
               <span className="stat-posts" aria-hidden="true">
@@ -52,17 +57,17 @@ export function FinanceHud({
 
               <span className="stat-plank-header">
                 <Wallet className="stat-header-icon" size={15} strokeWidth={2.3} aria-hidden="true" />
-                <span className="stat-header-label">Accounts</span>
-                <span className="stat-mobile-val">{netWorthFormatted}</span>
+                <span className="stat-header-label">{sandboxTotals ? 'Wallet' : 'Accounts'}</span>
+                <span className="stat-mobile-val">{compact(sandboxTotals?.checking ?? summary.netWorth)}</span>
                 <ArrowUpRight className="stat-mobile-arrow" size={14} aria-hidden="true" />
               </span>
               {snow && <PixelSnowCap wide />}
 
               <span className="stat-board-hero">
-                <span className="stat-board-label">Net worth</span>
+                <span className="stat-board-label">{sandboxTotals ? 'Checking' : 'Net worth'}</span>
                 <span className="stat-board-value">
                   {sandboxTotals ? (
-                    <AnimatedCurrency value={sandboxTotals.netWorth} />
+                    <AnimatedCurrency value={sandboxTotals.checking} format={compact} />
                   ) : (
                     <strong>{dollars(summary.netWorth)}</strong>
                   )}
@@ -71,19 +76,19 @@ export function FinanceHud({
 
               <span className="stat-plank-rows">
                 <span className="stat-plank-row">
-                  <span className="stat-row-label">Checking</span>
+                  <span className="stat-row-label">{sandboxTotals ? 'Monthly flow' : 'Checking'}</span>
                   <span className="stat-row-val">
                     {sandboxTotals ? (
-                      <AnimatedCurrency value={balances.checking} />
+                      <strong>{sandboxTotals.cashFlow > 0 && '+'}{compact(sandboxTotals.cashFlow)}</strong>
                     ) : (
                       <strong>{format(balances.checking)}</strong>
                     )}
                   </span>
                 </span>
                 <span className="stat-plank-row">
-                  <span className="stat-row-label">Savings</span>
+                  <span className="stat-row-label">{sandboxTotals ? 'Net worth' : 'Savings'}</span>
                   <span className="stat-row-val">
-                    <strong>{format(balances.savings)}</strong>
+                    <strong>{compact(sandboxTotals?.netWorth ?? balances.savings)}</strong>
                   </span>
                 </span>
               </span>

@@ -1,3 +1,4 @@
+import { ForkLink } from '../forks/ForkActions'
 import {
   AlertTriangle,
   Layers, Mail,
@@ -115,6 +116,7 @@ export function SimulateBar({
         </button>
       </div>
 
+      {!open && !advancing && <ForkLink hud />}
       {!open && count > 0 && !advancing && (
         <button className="island-mail" type="button" onClick={() => onEvents('pending')}>
           <Mail size={16} /> {count} pending {count === 1 ? 'event' : 'events'}
@@ -133,6 +135,7 @@ export function SimulateBar({
       {open && (
         <div className="simulate-popdown">
           <div className="island-deck-row">
+            <ForkLink />
             <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('deck')}>
               <Layers size={16} /> Scenario Deck
             </button>

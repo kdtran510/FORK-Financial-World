@@ -1,0 +1,111 @@
+.forks-journal{container-type:inline-size;padding:4px 3px 10px;font:600 16px/1.25 var(--font-sans);--bark:#563320;--pine:#155747;--sand:#fff3ce;--teal:#205867;color-scheme:light}
+.forks-journal *{box-sizing:border-box}
+.forks-journal .stage{color:#3e2c1b;background:#bc743e;box-shadow:inset 0 3px #efb16d,0 5px #432719,0 7px 0 #47221938;border:3px solid #482d22;padding:6px;border-radius:9px}
+.forks-journal .paper{background:var(--fern-paper);border:2px solid var(--bark)}
+.forks-journal .head{background:var(--fern-teal);color:#ffefbd;padding:10px 16px;border-bottom:3px solid var(--bark);display:flex;gap:12px;align-items:center}
+.forks-journal .mast{flex:auto}
+.forks-journal .tag{font:600 12px/1.25 var(--font-sans);text-transform:uppercase;letter-spacing:1.2px;color:#ffdf90}
+.forks-journal .title{font:660 clamp(22px,4.3cqw,31px)/1.05 var(--display);letter-spacing:-.5px;text-shadow:0 3px #123945;color:#fffae4}
+.forks-journal button,.forks-journal select{font:600 16px/1.15 var(--font-sans);min-height:36px;background:#ffefc3;color:#482917;border:2px solid #693f25;border-radius:4px;box-shadow:var(--fern-raised);padding:6px 11px 8px;cursor:pointer;text-align:center;overflow-wrap:anywhere;max-width:100%}
+.forks-journal button:not(:disabled):hover{filter:brightness(1.06);transform:translateY(-1px)}
+.forks-journal button:active{transform:translateY(1px)}
+.forks-journal .go{background:#267154;color:#fff8d4;box-shadow:inset 0 3px #49a77c,inset 0 -3px #164f43,0 2px #483121;border-color:#153b32}
+.forks-journal .gold{background:#ffce62;box-shadow:inset 0 3px #ffe8a2,inset 0 -3px #db8f33,0 2px #603e27}
+.forks-journal .body{padding:12px 15px 14px}
+.forks-journal .row,.forks-journal .pair,.forks-journal .trail{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.forks-journal .trail{background:#efd197;border-bottom:2px solid #b78850;padding:7px 15px}
+.forks-journal .trail select{font-size:15px;padding:4px 6px 5px;min-height:30px;text-align:left}
+.forks-journal .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.forks-journal .isle{border:2px solid #79502c;background:#fff9e4;border-radius:5px;overflow:hidden;box-shadow:0 3px #ce9958;display:flex;flex-direction:column;min-width:0}
+.forks-journal .isle h3{font:650 22px/1.1 var(--display);min-width:0;letter-spacing:-.45px;color:#fff8d7;margin:0;text-shadow:0 2px #1c3545}
+.forks-journal .name{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#276d59;border-bottom:2px solid #274c44}
+.forks-journal .second{background:#375d8f;border-color:#263f68}
+.forks-journal .letter{flex:none;padding:2px 7px;color:#482e21;background:#ffdc77;box-shadow:0 2px #a77243;border-radius:2px;font:800 16px/1.15 var(--display)}
+.forks-journal .land{display:block;width:100%;image-rendering:pixelated;aspect-ratio:2.15;background:#73cef5;border-bottom:2px solid #987248}
+.forks-journal .stats{padding:10px 12px 11px;display:grid;gap:5px;flex:auto;align-content:start}
+.forks-journal .num{font:700 26px/1.05 var(--display);letter-spacing:-.6px;color:#174a3d;overflow-wrap:anywhere}
+.forks-journal .stats .row{font-size:15px;gap:2px 5px}
+.forks-journal .badge{display:inline-block;color:#1d573b;background:#dcf0c8;padding:2px 6px;border:1px solid #a1bd78;font-size:13px;border-radius:3px}
+.forks-journal .project{background:#e1eafb;border-color:#9db7dc;color:#214f72}
+.forks-journal .small{font-size:14px;color:#735037}
+.forks-journal .rule{border-bottom:1px dashed #caa773;padding-bottom:5px}
+.forks-journal .isle button{margin:0 10px 12px}
+.forks-journal .strip{margin-top:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#225743;background:#e4edc9;padding:10px 12px;border:2px solid #849858;box-shadow:inset 0 2px #f5facf}
+.forks-journal .strip strong{font:700 21px/1.15 var(--display);letter-spacing:-.4px}
+.forks-journal .strip>div{flex:1 1 220px}
+.forks-journal .foot{margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.forks-journal .foot>span{flex:1 1 215px}
+.forks-journal .stack{display:grid;gap:12px}
+.forks-journal .inset{border-left:4px solid #b37231;background:#f5dfae;padding:10px 13px;color:#53311b}
+.forks-journal .section{font:680 23px/1.12 var(--display);color:#214c49;margin:0;letter-spacing:-.6px}
+.forks-journal .ledger{margin:8px 0;padding:3px 10px;background:#fff9eb;border:2px solid #d1a971}
+.forks-journal details{border-bottom:1px dashed #bf9b69;padding:8px 0}
+.forks-journal details:last-child{border:0}
+.forks-journal summary{cursor:pointer;color:#49301a;display:flex;gap:8px;align-items:center}
+.forks-journal summary:before{content:'+';color:var(--pine);font:700 20px var(--display)}
+.forks-journal details[open] summary:before{content:'−'}
+.forks-journal summary span{margin-left:auto;color:var(--pine);white-space:nowrap}
+.forks-journal details p{margin:5px 0 3px 21px;color:#674b30;font:600 15px/1.4 var(--font-sans)}
+.forks-journal .choices{display:flex;flex-wrap:wrap;gap:8px}
+.forks-journal .choices button{flex:1 1 120px}
+.forks-journal .solo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:center}
+.forks-journal .solo canvas{border:2px solid #785539;border-radius:5px}
+.forks-journal .solo .row{border-bottom:1px dashed #c59960;padding-bottom:5px}
+.forks-journal .hero{font:660 22px/1.15 var(--display);color:#1f5d4e;letter-spacing:-.4px}
+.forks-journal .tagline{font-size:13px;color:#755333;margin-top:8px}
+@container(max-width:520px){
+ .forks-journal .stage{padding:4px}
+ .forks-journal .head{padding:9px;gap:7px}
+ .forks-journal .body{padding:9px}
+ .forks-journal .trail{padding:7px 9px}
+ .forks-journal .pair{gap:7px}
+ .forks-journal .name{gap:5px;padding:6px 5px;flex-wrap:wrap}
+ .forks-journal .isle h3{font-size:18px}
+ .forks-journal .stats{padding:8px 6px}
+ .forks-journal .stats .row{font-size:14px}
+ .forks-journal .num{font-size:21px}
+ .forks-journal .letter{font-size:14px;padding:2px 4px}
+ .forks-journal .isle button{margin:0 5px 9px;font-size:15px;padding:6px 4px 8px}
+ .forks-journal .solo{grid-template-columns:1fr}
+ .forks-journal .solo canvas{max-width:330px;margin:auto}
+ .forks-journal .strip button,.forks-journal .foot button{flex:auto}
+ .forks-journal .strip{gap:10px}
+}
+@container(max-width:385px){
+ .forks-journal .title {font-size:19px}
+}
+@container(max-width:450px){
+ .forks-journal .pair {grid-template-columns:minmax(0,1fr);gap:13px}
+ .forks-journal .stats .row {font-size:16px}
+ .forks-journal .head>svg {display:none}
+}
+.forks-journal {
+  background:transparent;
+  margin:auto;
+  width:min(760px,98vw);
+  max-width:none;
+  max-height:98dvh;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.forks-journal::backdrop {background:#152e42a6}
+.forks-journal :is(button,select,summary,input):focus-visible {outline:3px solid #1e87ba;outline-offset:1px}
+.forks-journal .head button {padding:5px;flex:none}
+.forks-journal canvas {width:100%;display:block;image-rendering:pixelated;aspect-ratio:176/82}
+.forks-journal .isle canvas {border-bottom:2px solid #987248}
+.forks-journal .trail label {min-width:0;max-width:100%}
+.forks-journal input {max-width:100px;background:#fff9eb;border:2px solid #987248;padding:4px}
+.forks-journal .record {padding:10px 0;border-bottom:1px dashed #caa773}
+.forks-journal .record:last-child {border:none}
+.forks-journal .inset + .pair {margin-top:12px}
+.forks-journal .ledger summary {flex-wrap:wrap}
+.forks-journal .choices {margin-top:10px}
+@media(pointer:coarse) {
+ .forks-journal :is(button,summary,select),.forks-journal .trail select {min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ .forks-journal button:not(:disabled):hover,.forks-journal button:active {transform:none}
+}
+.forks-journal .head{position:sticky;top:0;z-index:3}
+.forks-journal{scroll-padding-top:90px}
