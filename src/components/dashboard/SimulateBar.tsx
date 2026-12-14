@@ -1,17 +1,12 @@
 import { ForkLink } from '../forks/ForkActions'
 import {
-  AlertTriangle,
-  Layers, Mail,
   ArrowUpRight,
   Briefcase,
   CarFront,
-  Flower2,
-  Leaf,
-  Play,
-  Snowflake,
-  Sparkles,
-  Sun,
-  X,
+  Layers,
+  Mail,
+  Newspaper,
+  StickyNote,
 } from 'lucide-react'
 import { DEGREE_TRACKS, getAcademicStatus } from '../../game/collegeTimeline'
 import { getBlockingEvents } from '../../game/events'
@@ -19,10 +14,12 @@ import { summarizeSandbox } from '../../game/sandbox'
 import type { SandboxState } from '../../game/sandbox'
 import { getCashFlowBreakdown, signedMoney } from '../../game/sandboxEffects'
 import { sandboxDollars } from '../../lib/finance'
-import { SEASONS, getSeasonForMonth } from '../../rendering/seasons'
+import { getSeasonForMonth } from '../../rendering/seasons'
 import type { SeasonId } from '../../rendering/seasons'
 import type { SandboxBanner } from '../../types/worldEffects'
 import { AnimatedCurrency } from '../ui/AnimatedCurrency'
+import { GazetteClipping } from '../ui/FernwoodGazette'
+import { WallCalendar } from '../ui/WallCalendar'
 
 export function SimulateBar({
   run,
@@ -30,6 +27,8 @@ export function SimulateBar({
   advancing,
   open,
   banner,
+  hasUnreadGazette = false,
+  onOpenGazette,
   onEvents,
   onAdvance,
   onToggle,
@@ -44,6 +43,8 @@ export function SimulateBar({
   advancing: boolean
   open: boolean
   banner: SandboxBanner | null
+  hasUnreadGazette?: boolean
+  onOpenGazette?: () => void
   onEvents: (page: string) => void
   onAdvance: () => void
   onToggle: () => void
@@ -60,14 +61,6 @@ export function SimulateBar({
   const month = run.lastMonth
   const academic = getAcademicStatus(run.monthsElapsed, run.profile.student)
   const activeSeason = season ?? getSeasonForMonth(run.monthsElapsed)
-  const seasonMeta = SEASONS[activeSeason]
-  const SeasonIcon = activeSeason === 'autumn'
-    ? Leaf
-    : activeSeason === 'winter'
-      ? Snowflake
-      : activeSeason === 'spring'
-        ? Flower2
-        : Sun
   const carBadge = run.car ? (run.car.balance === 0 ? 'Car paid off' : 'Car financed') : null
   const studentInfo = run.profile.student
 
@@ -78,38 +71,38 @@ export function SimulateBar({
   return (
     <section className={'simulate-bar' + (open ? ' is-open' : '')} data-season={activeSeason} aria-label="Sandbox simulation controls">
       <div className="simulate-bar-top">
-        <div
-          className={`simulate-clock is-${activeSeason}`}
-          data-season={activeSeason}
-          role="status"
-          title={`Age ${totals.age} · Month ${run.monthsElapsed} · ${seasonMeta.label}`}
-        >
-          <strong>{academic.shortLabel}</strong>
-          <span className="clock-meta">Mo {run.monthsElapsed} ·</span>
-          <span className={`season-chip is-${activeSeason}`} data-season={activeSeason}>
-            <SeasonIcon size={11} aria-hidden="true" />
-            <span>{seasonMeta.label}</span>
-          </span>
-        </div>
+        <WallCalendar
+          monthsElapsed={run.monthsElapsed}
+          termShortLabel={academic.shortLabel}
+          season={activeSeason}
+          advancing={advancing}
+          blocked={blocked}
+          onAdvance={onAdvance}
+          title={`Age ${totals.age} · Month ${run.monthsElapsed}`}
+        />
+
+        {onOpenGazette && (
+          <button
+            type="button"
+            className="gazette-trigger-btn"
+            aria-label="Read The Fernwood Gazette"
+            onClick={onOpenGazette}
+            title="Open monthly newspaper & FRED summary"
+          >
+            <Newspaper size={14} aria-hidden="true" />
+            <span>Gazette</span>
+            {hasUnreadGazette && <span className="gazette-unread-dot" aria-label="New edition" />}
+          </button>
+        )}
 
         <button
           type="button"
-          className={'advance-button' + (advancing ? ' is-advancing' : '')}
-          aria-disabled={advancing}
-          onClick={onAdvance}
-        >
-          {advancing && <span className="advance-progress" aria-hidden="true" />}
-          <Play size={13} fill="currentColor" aria-hidden="true" />
-          <span>{advancing ? 'Passing…' : blocked ? 'Resolve event' : 'Advance month'}</span>
-        </button>
-
-        <button
-          type="button"
-          className="simulate-flow-pill simulate-toggle-btn"
+          className="simulate-flow-pill simulate-toggle-btn budget-note-btn"
           aria-expanded={open}
           onClick={onToggle}
-          title="Toggle simulation overview"
+          title="Toggle pinned monthly budget note"
         >
+          <StickyNote size={13} aria-hidden="true" />
           <span className={totals.cashFlow < 0 ? 'tone-clay' : 'tone-green'}>
             {signedMoney(totals.cashFlow)}/mo
           </span>
@@ -123,13 +116,11 @@ export function SimulateBar({
         </button>
       )}
       {banner && (
-        <div className={`simulate-toast is-${banner.tone}`} role="status">
-          {banner.tone === 'negative' ? <AlertTriangle size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
-          <span>{banner.text}</span>
-          <button type="button" className="simulate-toast-close" aria-label="Dismiss notification" onClick={onDismissBanner}>
-            <X size={13} />
-          </button>
-        </div>
+        <GazetteClipping
+          banner={banner}
+          onOpenEdition={onOpenGazette}
+          onDismiss={onDismissBanner}
+        />
       )}
 
       {open && (

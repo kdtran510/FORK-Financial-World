@@ -7,19 +7,20 @@ import type { SeasonId } from '../../rendering/seasons'
 import type { CarListing } from '../../types/vehicle'
 import type { LandmarkId } from '../../types/world'
 import { CarMarketplace } from './CarMarketplace'
+import { CampusBulletinBoard } from './CampusBulletinBoard'
 import { FieldJournal } from './FieldJournal'
 import { SandboxSetup } from './Sandbox'
-import { previews } from './Shell'
 import type { Dashboard, MenuView } from './useMenu'
 
-export function Details({ onTour, onEvents, view, onClose, onQuest, run, season = 'summer', pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
+export function Details({ onTour, onEvents, view, onClose, onQuest, run, season = 'summer', webglFallback = false, pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onBuyPersonalBike, onJoinResearchLab, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
   view: Exclude<MenuView, { asset: unknown }>
   onTour?: () => void
-  onEvents?: () => void
+  onEvents?: (page?: string) => void
   onClose: () => void
   onQuest: (trigger: HTMLButtonElement) => void
   run: SandboxState | null
   season?: SeasonId
+  webglFallback?: boolean
   pedestalSnapshots?: Partial<Record<LandmarkId, string>>
   onInspectLandmark?: (id: LandmarkId) => void
   selectedCarListing?: CarListing | null
@@ -29,6 +30,8 @@ export function Details({ onTour, onEvents, view, onClose, onQuest, run, season 
   fredLoading?: boolean
   onRefreshFred?: () => void
   onLaunchPostGrad?: () => void
+  onBuyPersonalBike?: () => void
+  onJoinResearchLab?: () => void
   onOpenJournal: (page: Dashboard) => void
   onStartSandbox: (profile: SandboxProfile) => void
   onOpenSetup?: () => void
@@ -39,8 +42,9 @@ export function Details({ onTour, onEvents, view, onClose, onQuest, run, season 
   const dashboard = 'dashboard' in view ? view.dashboard : null
   const sandboxPanel = destination === 'Simulate'
   const marketplacePanel = destination === 'Marketplace'
-  const title = dashboard ? 'Field Journal' : sandboxPanel ? 'Student Sandbox' : marketplacePanel ? 'Car Marketplace' : destination
-  const category = sandboxPanel ? 'College setup' : marketplacePanel ? 'Vehicle dealership' : destination ? 'Fernwood guide' : null
+  const learnPanel = destination === 'Learn'
+  const title = dashboard ? 'Field Journal' : sandboxPanel ? 'Student Sandbox' : marketplacePanel ? 'Fernwood Auto Lot' : learnPanel ? 'Campus Bulletin Board' : destination
+  const category = sandboxPanel ? 'College setup' : marketplacePanel ? 'Physical dealership' : learnPanel ? 'Opportunities & guide' : destination ? 'Fernwood guide' : null
 
   useEffect(() => {
     heading.current?.focus()
@@ -68,7 +72,7 @@ export function Details({ onTour, onEvents, view, onClose, onQuest, run, season 
         {dashboard && (
           <FieldJournal
             key={dashboard}
-            onEvents={onEvents}
+            onEvents={onEvents ? () => onEvents('journal') : undefined}
             page={dashboard}
             run={run}
             season={season}
@@ -88,13 +92,24 @@ export function Details({ onTour, onEvents, view, onClose, onQuest, run, season 
           <CarMarketplace
             run={run}
             season={season}
+            webglFallback={webglFallback}
             selectedListing={selectedCarListing}
             onSelectForDeal={listing => onSelectCarListing?.(listing)}
             onStartSandbox={() => onOpenSetup?.()}
           />
         )}
-        {destination && !sandboxPanel && !marketplacePanel && <p className="preview-copy">{previews[destination]}</p>}
-        {destination === 'Learn' && run && <button className="fern-btn" type="button" onClick={onTour}>Take the island tour</button>}
+        {learnPanel && (
+          <CampusBulletinBoard
+            run={run}
+            onBuyPersonalBike={onBuyPersonalBike}
+            onJoinResearchLab={onJoinResearchLab}
+            onLaunchPostGrad={onLaunchPostGrad}
+            onOpenEvents={page => onEvents?.(page)}
+            onInspectLandmark={onInspectLandmark}
+            onStartSandbox={onOpenSetup}
+            onTour={onTour}
+          />
+        )}
         {onReturnToMenu && (
           <div className="detail-menu-return">
             <button type="button" className="text-button" onClick={onReturnToMenu}>

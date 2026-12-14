@@ -249,3 +249,79 @@ export function createPostGradLaunchEffects(
   }
   return { effects, banner }
 }
+
+export function createInvestmentContributionEffects(
+  amount: number,
+  stageLabel: string,
+  promoted: boolean,
+  now: number,
+): { effects: WorldEffect[]; banner: SandboxBanner } {
+  return {
+    effects: [
+      {
+        id: `invest-contrib-${now}`,
+        landmark: 'tree',
+        text: `+${sandboxDollars(amount)}`,
+        detail: promoted ? `${stageLabel}!` : 'Growth Oak',
+        tone: promoted ? 'milestone' : 'positive',
+        delayMs: 0,
+        createdAt: now,
+      },
+    ],
+    banner: {
+      id: `invest-banner-${now}`,
+      text: promoted
+        ? `Growth Oak evolved into ${stageLabel}!`
+        : `Invested ${sandboxDollars(amount)} into Growth Oak.`,
+      tone: promoted ? 'milestone' : 'positive',
+    },
+  }
+}
+
+export function createPersonalBikeEffects(
+  cost: number,
+  now: number,
+): { effects: WorldEffect[]; banner: SandboxBanner } {
+  return {
+    effects: [
+      {
+        id: `bike-buy-${now}`,
+        landmark: 'house',
+        text: `-${sandboxDollars(cost)}`,
+        detail: 'Campus Bike parked',
+        tone: 'milestone',
+        delayMs: 0,
+        createdAt: now,
+      },
+    ],
+    banner: {
+      id: `bike-banner-${now}`,
+      text: `Personal bicycle purchased (${sandboxDollars(cost)}) and parked by your residence!`,
+      tone: 'milestone',
+    },
+  }
+}
+
+export function createResearchLabEffects(
+  stipend: number,
+  now: number,
+): { effects: WorldEffect[]; banner: SandboxBanner } {
+  return {
+    effects: [
+      {
+        id: `lab-join-${now}`,
+        landmark: 'player',
+        text: `+${sandboxDollars(stipend)}/mo`,
+        detail: 'Research Lab active',
+        tone: 'milestone',
+        delayMs: 0,
+        createdAt: now,
+      },
+    ],
+    banner: {
+      id: `lab-banner-${now}`,
+      text: `Joined the campus research lab (+${sandboxDollars(stipend)}/mo)! Lab gear added to Fernwood Island.`,
+      tone: 'milestone',
+    },
+  }
+}

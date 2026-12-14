@@ -1,0 +1,937 @@
+/* Shared World-Native Diegetic Props CSS (Storybook Pixel-Wood & Paper System) */
+
+/* --- Layering & Aspect-Ratio Safety --- */
+.main-menu[data-screen] .masthead {
+  z-index: 30;
+}
+.main-menu[data-screen] :is(.showcase-body, .detail-content) {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.main-menu[data-screen] .location-scene {
+  flex: none;
+  width: 100%;
+  height: auto;
+}
+
+/* --- Shared Rubber Ink Stamps --- */
+.diegetic-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  padding: 3px 8px;
+  border: 2px dashed #2e6d4b;
+  border-radius: 3px;
+  background: #e6f5dc;
+  color: #1e5035;
+  font: 800 10.5px/1.1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-1.4deg);
+  box-shadow: 0 1px 0 rgba(65, 43, 29, 0.14);
+}
+.diegetic-stamp.is-alert {
+  border-color: #a3322c;
+  background: #fde5dd;
+  color: #7e221d;
+}
+.diegetic-stamp.is-gold {
+  border-color: #8f561c;
+  background: #ffeaac;
+  color: #5e340e;
+}
+.diegetic-stamp.is-teal {
+  border-color: #205e6c;
+  background: #def3f7;
+  color: #174652;
+}
+
+/* --- 6. Animated Wall Calendar & Top Simulation Rail --- */
+.simulate-bar {
+  max-width: min(560px, calc(100% - var(--hud-gap) * 2)) !important;
+}
+.simulate-bar-top {
+  flex-wrap: nowrap !important;
+  gap: 7px !important;
+}
+.wall-calendar {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  background: #fff9e6;
+  border: 2px solid #563320;
+  border-radius: 5px;
+  box-shadow: 0 3px #714020;
+  overflow: visible;
+}
+.wall-calendar-rail {
+  position: absolute;
+  top: -5px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 3;
+}
+.wall-calendar-ring {
+  width: 7px;
+  height: 9px;
+  border: 2px solid #563320;
+  border-radius: 3px;
+  background: #f5c352;
+  box-shadow: inset 0 1px #fff4b8;
+}
+.wall-calendar-stacks {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: stretch;
+  min-width: 148px;
+}
+.wall-calendar-under {
+  position: absolute;
+  inset: 2px 2px -2px 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f7ead0;
+  border-radius: 3px;
+  color: #6a4d34;
+  font: 700 10px/1 var(--mono);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 0;
+}
+.wall-calendar-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px 4px;
+  background: #fffbef;
+  border-right: 2px solid #c99c5f;
+  border-radius: 3px 0 0 3px;
+  transform-origin: top center;
+}
+.wall-calendar-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 3px;
+  border: 1.5px solid #563320;
+  font: 800 10.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.wall-calendar-header.is-autumn { background: #e87a3d; color: #fff8e8; }
+.wall-calendar-header.is-winter { background: #3b729c; color: #f1f8ff; }
+.wall-calendar-header.is-spring { background: #d4628d; color: #fff4f8; }
+.wall-calendar-header.is-summer { background: #2c7c57; color: #fff8dc; }
+.wall-calendar-page-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+.wall-calendar-page-info strong {
+  font: 700 14px/1.05 var(--display);
+  color: #2f2014;
+}
+.wall-calendar-page-info span {
+  font: 650 10px/1.1 var(--mono);
+  color: #705338;
+}
+.wall-calendar-tear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 11px;
+  border: 0 !important;
+  border-radius: 0 3px 3px 0 !important;
+  box-shadow: inset 0 2px #49a77c, inset 0 -2px #164f43 !important;
+  background: #267154 !important;
+  color: #fff8d4 !important;
+  font: 750 12.5px/1 var(--font-sans) !important;
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.wall-calendar-tear:hover:enabled:not([aria-disabled="true"]) {
+  filter: brightness(1.07);
+}
+.wall-calendar-tear.is-blocked {
+  background: #b56522 !important;
+  box-shadow: inset 0 2px #efb062, inset 0 -2px #723b0d !important;
+}
+.wall-calendar-sheet.is-tearing {
+  animation: calendarTear 0.9s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+@keyframes calendarTear {
+  0% { transform: perspective(340px) rotateX(0deg) translateY(0); opacity: 1; }
+  45% { transform: perspective(340px) rotateX(-52deg) translateY(4px); opacity: 0.92; background: #fff0c6; }
+  100% { transform: perspective(340px) rotateX(-115deg) translateY(16px); opacity: 0.15; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-calendar-sheet.is-tearing { animation: none; }
+}
+
+.budget-note-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 10px !important;
+  background: #fff4cc !important;
+  border: 2px solid #8c5a2b !important;
+  box-shadow: 0 3px #b78548 !important;
+}
+.gazette-trigger-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 5px 9px;
+  border: 2px solid #563320;
+  border-radius: 5px;
+  background: #f3e8d0;
+  color: #362417;
+  font: 700 12.5px/1 var(--font-sans);
+  box-shadow: inset 0 2px #fff9ea, inset 0 -2px #d9c59d, 0 2px #6e4526;
+}
+.gazette-trigger-btn:hover { filter: brightness(1.04); translate: 0 -1px; }
+.gazette-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #c93b2b;
+  border: 1px solid #fff7e6;
+}
+
+/* --- 3. Monthly Newspaper (Gazette Clipping & Broadsheet Modal) --- */
+.gazette-clipping {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  background: repeating-linear-gradient(#f5ecd5 0 4px, #efe3c5 4px 8px);
+  border: 2px solid #5d4028;
+  border-radius: 4px;
+  box-shadow: 0 2px #805c3c;
+  color: #2f2014;
+}
+.main-menu[data-screen] .simulate-bar.is-open .gazette-clipping {
+  display: none;
+}
+.gazette-clipping.is-negative {
+  border-color: #9e3128;
+  background: repeating-linear-gradient(#fce7dc 0 4px, #f7d9cb 4px 8px);
+}
+.gazette-clipping.is-milestone {
+  border-color: #9b6b1d;
+  background: repeating-linear-gradient(#fff2c7 0 4px, #fbe6ab 4px 8px);
+}
+.gazette-clipping-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.gazette-kicker {
+  flex: none;
+  padding: 2px 5px;
+  background: #2f2014;
+  color: #fff6dc;
+  font: 800 9.5px/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+.gazette-clipping-text {
+  font: 650 12.5px/1.3 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.gazette-clipping-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+.gazette-read-link {
+  padding: 4px 8px;
+  border: 1.5px solid #563320;
+  border-radius: 3px;
+  background: #fff9e5;
+  color: #362214;
+  font: 700 11.5px/1 var(--font-sans);
+}
+.gazette-read-link:hover { background: #ffe49c; }
+
+.gazette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(29, 22, 17, 0.56);
+}
+.gazette-sheet {
+  width: min(680px, 100%);
+  max-height: min(86vh, 720px);
+  overflow: auto;
+  background: #f5ebd2;
+  color: #241910;
+  border: 4px solid #482d1c;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #c2a77c, 0 12px 0 #341f12, 0 22px 40px rgba(0, 0, 0, 0.4);
+  padding: 16px 18px 18px;
+  display: grid;
+  gap: 14px;
+}
+.gazette-masthead {
+  border-top: 3px double #2f2014;
+  border-bottom: 3px double #2f2014;
+  padding: 8px 46px;
+  text-align: center;
+  position: relative;
+}
+.gazette-masthead h2 {
+  margin: 0;
+  font: 800 clamp(22px, 3.4vw, 34px)/1.05 var(--display);
+  color: #241910;
+  letter-spacing: 0.02em;
+}
+.gazette-meta-bar {
+  margin-top: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 10px;
+  font: 700 11px/1.2 var(--mono);
+  color: #5c432c;
+  text-transform: uppercase;
+}
+.gazette-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 4px;
+}
+.gazette-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.gazette-lead {
+  padding: 12px;
+  background: #fbf4e2;
+  border: 2px solid #8a6d49;
+  border-radius: 4px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.gazette-lead h3 {
+  margin: 0;
+  font: 700 clamp(19px, 2.2vw, 23px)/1.15 var(--display);
+  color: #1f3d39;
+}
+.gazette-lead p {
+  margin: 0;
+  font: 550 14px/1.45 var(--font-sans);
+  color: #4a3522;
+}
+.gazette-economy-box {
+  padding: 11px;
+  background: #ede0c2;
+  border: 2px solid #6b5237;
+  border-radius: 4px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.gazette-economy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1.5px solid #8e704c;
+  padding-bottom: 5px;
+}
+.gazette-economy-head h4, .gazette-briefs-head {
+  margin: 0;
+  font: 700 14px/1.1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #362417;
+}
+.gazette-economy-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.gazette-economy-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  border-bottom: 1px dashed #a98e68;
+  padding-bottom: 4px;
+  font-size: 13px;
+}
+.gazette-economy-list dt { font-weight: 600; color: #523b26; }
+.gazette-economy-list dd { margin: 0; font: 750 13px/1.1 var(--mono); color: #204b41; text-align: right; }
+.gazette-economy-list small { display: block; font: 600 10px/1.1 var(--mono); color: #6e563c; }
+.gazette-briefs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 9px;
+}
+.gazette-brief-card {
+  padding: 9px 10px;
+  background: #fbf5e4;
+  border: 2px solid #96774d;
+  border-radius: 4px;
+  display: grid;
+  gap: 6px;
+  align-content: space-between;
+}
+.gazette-brief-card h5 { margin: 0; font: 700 14px/1.2 var(--font-sans); color: #224d45; }
+.gazette-brief-card p { margin: 0; font: 550 12.5px/1.35 var(--font-sans); color: #563e28; }
+
+/* --- 1. Physical Dealership Turntable, Awning, Window Sticker, Lot Bays --- */
+.dealership-awning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 2px solid #563320;
+  border-radius: 5px;
+  background: repeating-linear-gradient(
+    90deg,
+    #b8352e 0 18px,
+    #fff6de 18px 36px
+  );
+  box-shadow: 0 3px #6b3d20;
+}
+.dealership-awning-sign {
+  padding: 4px 10px;
+  background: #22464f;
+  color: #fff6d9;
+  border: 2px solid #563320;
+  border-radius: 4px;
+  font: 700 13px/1.1 var(--display);
+  letter-spacing: 0.03em;
+}
+.dealership-turntable-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 215px;
+  border-radius: 5px;
+  border: 2px solid #754b27;
+  background: radial-gradient(circle at 50% 38%, #ffecc0 0%, #c8a26a 64%, #7a583a 100%);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.dealership-turntable-canvas {
+  width: 100%;
+  height: 215px;
+  cursor: grab;
+}
+.dealership-turntable-canvas:active {
+  cursor: grabbing;
+}
+.dealership-turntable-controls {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dealership-turntable-badge {
+  padding: 3px 7px;
+  border: 1.5px solid #4c2d1b;
+  border-radius: 3px;
+  background: rgba(255, 249, 229, 0.92);
+  color: #3d2717;
+  font: 700 10.5px/1 var(--mono);
+}
+.window-sticker {
+  border: 2px solid #2b3a44 !important;
+  background: #fffdf6 !important;
+  box-shadow: 0 3px #a78e67 !important;
+  padding: 11px !important;
+  border-radius: 4px;
+}
+.window-sticker-banner {
+  margin: -11px -11px 9px;
+  padding: 6px 10px;
+  background: #1f4451;
+  color: #fff8de;
+  border-bottom: 2px solid #2b3a44;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 750 11px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.lot-bay-badge {
+  display: inline-block;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  padding: 2px 5px;
+  border-radius: 2px;
+  background: #2f2419;
+  color: #ffeaad;
+  font: 750 10px/1 var(--mono);
+}
+.main-menu[data-screen] .car-mkt-grid {
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+}
+.main-menu[data-screen] .car-mkt-card-top {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+.main-menu[data-screen] :is(.car-mkt-card-body, .car-mkt-card-top > strong) {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  flex-shrink: 0;
+}
+
+/* --- 2. Bank Statement Ledger --- */
+.bank-statement {
+  background: #fffdf4 !important;
+  border: 2px solid #563320 !important;
+  box-shadow: 0 3px #c29b62 !important;
+}
+.bank-statement-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  border-bottom: 2px double #795534;
+}
+.bank-statement-id {
+  display: grid;
+  gap: 2px;
+}
+.bank-statement-id strong {
+  font: 750 16px/1.1 var(--display);
+  color: #1f4e45;
+}
+.bank-statement-id span {
+  font: 650 11px/1.2 var(--mono);
+  color: #6b4f34;
+}
+.teller-slip-row {
+  border-left: 4px solid #2c7858;
+  padding-left: 8px !important;
+}
+.journal-ledger-page {
+  background: repeating-linear-gradient(#fffdf5 0 22px, #f2e4c7 22px 23px) !important;
+  border-left: 5px solid #965732 !important;
+}
+
+/* --- 4. Campus Bulletin Board (Corkboard & Pinned Flyers) --- */
+.bulletin-board {
+  padding: 13px;
+  border: 5px solid #5d351d;
+  border-radius: 6px;
+  background:
+    radial-gradient(#a06b3b 1px, transparent 1px),
+    radial-gradient(#be8752 1px, #b07845 1px);
+  background-size: 10px 10px;
+  background-position: 0 0, 5px 5px;
+  box-shadow: inset 0 0 0 2px #3b2010, inset 0 4px 12px rgba(42, 21, 9, 0.35), 0 4px #6b3d20;
+  display: grid;
+  gap: 12px;
+}
+.bulletin-board-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  background: #244a42;
+  color: #fff6d9;
+  border: 2px solid #3f2414;
+  border-radius: 4px;
+  box-shadow: 0 3px #4b2a17;
+}
+.bulletin-board-header h3 {
+  margin: 0;
+  color: #fff6d9 !important;
+  font: 700 18px/1.1 var(--display) !important;
+}
+.bulletin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.bulletin-flyer {
+  position: relative;
+  padding: 16px 12px 12px;
+  background: #fff9e5;
+  border: 2px solid #6b4728;
+  border-radius: 3px;
+  box-shadow: 2px 4px 0 rgba(53, 28, 12, 0.35);
+  display: grid;
+  gap: 8px;
+  align-content: space-between;
+}
+.bulletin-flyer.is-mint { background: #eef7e3; }
+.bulletin-flyer.is-blue { background: #ecf5fa; }
+.bulletin-flyer.is-gold { background: #fff3cb; }
+.bulletin-flyer-pin {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #c93b2b;
+  border: 2px solid #482118;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+.bulletin-flyer.is-mint .bulletin-flyer-pin { background: #267b56; }
+.bulletin-flyer.is-blue .bulletin-flyer-pin { background: #276e9c; }
+.bulletin-flyer.is-gold .bulletin-flyer-pin { background: #d48922; }
+.bulletin-flyer-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bulletin-flyer h4 {
+  margin: 0;
+  font: 700 17px/1.15 var(--display);
+  color: #22443d;
+}
+.bulletin-flyer p {
+  margin: 0;
+  font: 550 13px/1.4 var(--font-sans);
+  color: #4f3926;
+}
+.bulletin-quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* --- 5. Spiral Student Planner & Official Report Card --- */
+.student-planner {
+  background: #fffaf0;
+  border: 2px solid #664226;
+  border-radius: 5px;
+  box-shadow: 0 3px #c69a5c;
+  padding: 12px;
+  display: grid;
+  gap: 11px;
+}
+.planner-spiral {
+  display: flex;
+  justify-content: space-around;
+  margin-top: -17px;
+  margin-bottom: 2px;
+  pointer-events: none;
+}
+.planner-ring {
+  width: 9px;
+  height: 12px;
+  border: 2px solid #3c2617;
+  border-radius: 4px;
+  background: #c5cfd6;
+}
+.planner-years-grid {
+  display: grid;
+  gap: 6px;
+}
+.planner-year-row {
+  display: grid;
+  grid-template-columns: 78px repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  align-items: center;
+}
+.planner-year-label {
+  font: 750 12px/1.1 var(--font-sans);
+  color: #4a311e;
+}
+.planner-term-chip {
+  padding: 4px 5px;
+  border: 1.5px solid #b58d58;
+  border-radius: 3px;
+  background: #fff6dc;
+  color: #6b4e34;
+  font: 700 10.5px/1 var(--mono);
+  text-align: center;
+}
+.planner-term-chip.is-completed,
+.planner-term-chip.is-prior {
+  background: #e1f0d8;
+  border-color: #5b8b53;
+  color: #244f2c;
+}
+.planner-term-chip.is-current {
+  background: #ffda6e;
+  border-color: #8b5114;
+  color: #3f2107;
+  box-shadow: 0 0 0 1px #8b5114;
+}
+
+.report-card {
+  background: #fffdf6;
+  border: 2.5px solid #482c1a;
+  border-radius: 5px;
+  box-shadow: 0 3px #b7874d;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+.report-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 2px solid #b68a50;
+  padding-bottom: 7px;
+}
+.report-grade-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 2px solid #5e340e;
+  border-radius: 4px;
+  background: #ffdf7c;
+  color: #4b280b;
+  font: 800 15px/1 var(--display);
+}
+.report-rows {
+  display: grid;
+  gap: 6px;
+}
+.report-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 6px 8px;
+  background: #fdf6e2;
+  border: 1.5px solid #cfa56e;
+  border-radius: 3px;
+}
+.report-row-subject {
+  font: 700 13px/1.2 var(--font-sans);
+  color: #2c2015;
+}
+.report-row-remark {
+  grid-column: 1 / -1;
+  font: 550 11.5px/1.3 var(--font-sans);
+  color: #644b34;
+}
+.report-letter-box {
+  min-width: 30px;
+  padding: 3px 6px;
+  border: 2px solid #2e694a;
+  border-radius: 3px;
+  background: #e6f4dc;
+  color: #1e4d34;
+  font: 800 13px/1 var(--mono);
+  text-align: center;
+}
+.report-letter-box.is-warn {
+  border-color: #a3342a;
+  background: #fde5dd;
+  color: #79201a;
+}
+
+/* --- 7. Growth Oak Interactive Lifecycle Projector --- */
+.oak-projector {
+  background: linear-gradient(180deg, #f3fae9 0%, #fff9e5 100%);
+  border: 2px solid #598548;
+  border-radius: 5px;
+  box-shadow: 0 3px #a7bd78;
+  padding: 11px;
+  display: grid;
+  gap: 9px;
+}
+.oak-stage-track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.oak-stage-node {
+  padding: 6px 4px;
+  border: 2px solid #b5aa78;
+  border-radius: 4px;
+  background: #fffbef;
+  color: #5c4932;
+  text-align: center;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+.oak-stage-node strong {
+  font: 700 11.5px/1.1 var(--font-sans);
+}
+.oak-stage-node span {
+  font: 650 10px/1 var(--mono);
+  color: #776347;
+}
+.oak-stage-node.is-reached {
+  border-color: #2c7853;
+  background: #e1f3d7;
+  color: #194d32;
+}
+.oak-stage-node.is-current {
+  box-shadow: 0 0 0 2px #2c7853;
+}
+.oak-stage-node.is-projected {
+  border-color: #c2801f;
+  background: #fff0c2;
+  color: #5b380b;
+}
+.oak-eta-banner {
+  padding: 6px 8px;
+  border: 1.5px dashed #35704a;
+  border-radius: 3px;
+  background: #eaf7e1;
+  color: #1f4f32;
+  font: 650 12.5px/1.35 var(--font-sans);
+}
+
+/* --- 8. Student Backpack / Desk Drawer --- */
+.backpack-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 42;
+}
+.backpack-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 9px;
+  background: #ffefc3;
+  color: #482917;
+  border: 2px solid #693f25;
+  border-radius: 5px;
+  box-shadow: var(--fern-raised);
+  font: 700 13px/1 var(--font-sans);
+}
+.backpack-btn:hover { filter: brightness(1.05); translate: 0 -1px; }
+.backpack-btn.is-muted { color: #8c3728; }
+.backpack-drawer {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(338px, calc(100vw - 24px));
+  padding: 12px;
+  background: var(--fern-paper);
+  color: var(--fern-ink);
+  border: 4px solid #563320;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #c89154, 0 6px #432719, 0 14px 25px rgba(38, 22, 14, 0.35);
+  display: grid;
+  gap: 11px;
+  z-index: 50;
+}
+.backpack-pocket {
+  padding: 9px;
+  background: #fff9e6;
+  border: 2px solid #b78750;
+  border-radius: 4px;
+  display: grid;
+  gap: 7px;
+}
+.backpack-pocket-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 750 11.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #49311e;
+}
+.backpack-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.backpack-mode-grid > button {
+  white-space: nowrap !important;
+  overflow-wrap: normal !important;
+  padding: 6px 4px !important;
+  font-size: 12px !important;
+}
+.backpack-kit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.backpack-kit-grid > button {
+  min-height: 34px !important;
+  padding: 5px 7px !important;
+  font-size: 12px !important;
+}
+
+@media (max-width: 900px), (max-height: 665px) {
+  .main-menu[data-screen] .simulate-bar .gazette-clipping {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(100% + 56px);
+    width: min(460px, calc(100vw - 24px));
+    margin-top: 0;
+    z-index: 8;
+  }
+}
+@media (max-width: 720px) {
+  .simulate-bar-top { gap: 5px !important; }
+  .wall-calendar-stacks { min-width: 0; }
+  .wall-calendar-sheet { padding: 4px 6px; gap: 4px; }
+  .wall-calendar-page-info strong { font-size: 13px; }
+  .wall-calendar-tear { padding: 4px 8px !important; font-size: 11.5px !important; }
+  .gazette-trigger-btn { padding: 4px 8px; }
+  .gazette-trigger-btn > span:not(.gazette-unread-dot) { display: none; }
+  .budget-note-btn { padding: 4px 8px !important; font-size: 12px !important; }
+  .gazette-columns { grid-template-columns: minmax(0, 1fr); }
+  .oak-stage-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .planner-year-row { grid-template-columns: 66px repeat(3, minmax(0, 1fr)); }
+  .backpack-drawer { right: -4px; width: min(312px, calc(100vw - 20px)); }
+}
+@media (max-width: 630px) {
+  .main-menu[data-screen] .wall-calendar-page-info strong { display: none; }
+  .main-menu[data-screen] .budget-note-btn svg { display: none; }
+  .main-menu[data-screen] .budget-note-btn { padding: 4px 6px !important; min-height: 36px; }
+  .main-menu[data-screen].has-sandbox-bar .hud-side {
+    top: calc(var(--hud-top) + 158px);
+    z-index: 6;
+  }
+  .gazette-masthead { padding: 8px 42px 8px 8px; text-align: left; }
+}

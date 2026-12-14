@@ -5,7 +5,9 @@ import { advanceSession, commitPath, createPair, markMonth, playPath, previewPai
 import type { ForkPair, ForkSession } from './game/forks/session'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useEventCollection } from './components/events/useEventCollection'
-import { getBlockingEvents, getEventDefinition } from './game/events'
+import { getBlockingEvents, getEventDefinition, setEventMode } from './game/events'
+import type { EventMode } from './game/eventTypes'
+import { buildGazetteEdition, type GazetteActionTarget } from './game/gazette'
 import { soundEngine } from './audio/soundEngine'
 import { useGameAudio } from './audio/useGameAudio'
 import { AssetShowcase } from './components/dashboard/AssetShowcase'
@@ -21,23 +23,39 @@ import { IslandTour } from './components/onboarding/IslandTour'
 import { SandboxOnboarding } from './components/onboarding/SandboxOnboarding'
 import { WelcomeCutscene } from './components/onboarding/WelcomeCutscene'
 import { World } from './components/world/World'
+import { BackpackDrawer } from './components/ui/BackpackDrawer'
+import { FernwoodGazetteModal } from './components/ui/FernwoodGazette'
 import { ISLAND_TOUR_STOPS } from './game/appFlow'
 import type { AppScreen } from './game/appFlow'
 import { getPlayerDisplayName, HOUSING_STYLES, type HousingStyle } from './game/collegeTimeline'
+import { deriveIslandProgression, OAK_STAGE_META } from './game/islandProgression'
 import { buildWelcomeCutsceneBeats } from './game/welcomeCutscene'
 import { usePlayer } from './game/player'
 import {
   applyHousingPlan,
   buyCar,
+  buyPersonalBike,
+  contributeToInvestments,
+  joinResearchLab,
   launchPostGradCareer,
   openBankAccount,
   openInvestmentAccount,
+  PERSONAL_BIKE_COST,
+  RESEARCH_LAB_STIPEND,
   startSandbox,
   summarizeSandbox,
   tradeInCar,
 } from './game/sandbox'
 import type { CarPurchase, SandboxProfile, SandboxState } from './game/sandbox'
-import { createAssetUnlockEffects, createCarPurchaseEffects, createMonthEffects, createPostGradLaunchEffects } from './game/sandboxEffects'
+import {
+  createAssetUnlockEffects,
+  createCarPurchaseEffects,
+  createInvestmentContributionEffects,
+  createMonthEffects,
+  createPersonalBikeEffects,
+  createPostGradLaunchEffects,
+  createResearchLabEffects,
+} from './game/sandboxEffects'
 import { useFredBenchmarks } from './game/useFredBenchmarks'
 import { getRealWorldSeason, getSeasonForMonth, SEASONS } from './rendering/seasons'
 import { MONTH_TRANSITION_MS } from './types/monthTransition'
@@ -106,6 +124,8 @@ export function App() {
   const [showArrivalVeil, setShowArrivalVeil] = useState(false)
   const [cutsceneStep, setCutsceneStep] = useState<number | null>(null)
   const [tourStep, setTourStep] = useState<number | null>(null)
+  const [gazetteOpen, setGazetteOpen] = useState(false)
+  const [lastReadGazetteMonth, setLastReadGazetteMonth] = useState<number>(-1)
   const welcomeBeats = useMemo(() => buildWelcomeCutsceneBeats(run?.profile.student), [run?.profile.student])
 
   const advanceTimer = useRef<number | null>(null)
@@ -259,6 +279,8 @@ export function App() {
     setTransitionStartedAt(null)
     setEventSpot(null)
     setEventPage(null)
+    setGazetteOpen(false)
+    setLastReadGazetteMonth(-1)
     const next = startSandbox(profile, { mode: 'Realistic', seed: Math.floor(Math.random() * 0x7fffffff) })
     install(startSession(next,liveData.current))
     setForkView(null)
@@ -377,6 +399,47 @@ export function App() {
     triggerEffects(effects, nextBanner)
   }
 
+  function handleContributeInvestments(amount: number) {
+    const current = runRef.current
+    if (!current) return
+    const next = contributeToInvestments(current, amount)
+    if (!next) return
+    const prevStage = deriveIslandProgression(current).oakStage
+    const nextStage = deriveIslandProgression(next).oakStage
+    const promoted = prevStage !== nextStage
+    record(next, `Invested $${amount}`)
+    soundEngine.playSfx(promoted ? 'milestone' : 'confirm')
+    const { effects, banner: nextBanner } = createInvestmentContributionEffects(
+      amount,
+      OAK_STAGE_META[nextStage].label,
+      promoted,
+      performance.now(),
+    )
+    triggerEffects(effects, nextBanner)
+  }
+
+  function handleBuyPersonalBike() {
+    const current = runRef.current
+    if (!current) return
+    const next = buyPersonalBike(current, PERSONAL_BIKE_COST)
+    if (!next) return
+    record(next, 'Purchased campus bike')
+    soundEngine.playSfx('unlock')
+    const { effects, banner: nextBanner } = createPersonalBikeEffects(PERSONAL_BIKE_COST, performance.now())
+    triggerEffects(effects, nextBanner)
+  }
+
+  function handleJoinResearchLab() {
+    const current = runRef.current
+    if (!current) return
+    const next = joinResearchLab(current, RESEARCH_LAB_STIPEND)
+    if (!next) return
+    record(next, 'Joined research lab')
+    soundEngine.playSfx('unlock')
+    const { effects, banner: nextBanner } = createResearchLabEffects(RESEARCH_LAB_STIPEND, performance.now())
+    triggerEffects(effects, nextBanner)
+  }
+
   function handleNavigate(destination: Destination, trigger: HTMLButtonElement) {
     if (destination === 'Simulate' && runRef.current) {
       navigate('World', trigger)
@@ -442,6 +505,7 @@ export function App() {
     setArrivalSwoop(false)
     setCutsceneStep(null)
     setTourStep(null)
+    setGazetteOpen(false)
     close()
     setScreen('main_menu')
   }, [clearEffectTimers, close])
@@ -454,6 +518,7 @@ export function App() {
     setEventPage(null)
     setBanner(null)
     setForkView(null)
+    setGazetteOpen(false)
     setSelectedCarListing(null)
     setSimMenuOpen(false)
     setTourStep(null)
@@ -462,8 +527,29 @@ export function App() {
     soundEngine.playSfx('confirm')
   }
 
+  const handleSetEventMode = useCallback((mode: EventMode) => {
+    const current = runRef.current
+    if (!current || !sessionRef.current || advanceTimer.current !== null) return
+    const next = setEventMode(current, mode)
+    if (next !== current && sessionRef.current) {
+      install(recordRun(sessionRef.current, next, `Event pace · ${mode}`))
+      soundEngine.playSfx('tab')
+    }
+  }, [install])
+
+  const handleGazetteAction = useCallback((target: GazetteActionTarget) => {
+    if (target === 'events') {
+      openEvents('pending')
+    } else if (target === 'bulletin') {
+      navigate('Learn')
+    } else {
+      handleSelect(target)
+    }
+  }, [handleSelect, navigate])
+
   const realWorldSeason = getRealWorldSeason()
   const season = run ? getSeasonForMonth(run.monthsElapsed) : realWorldSeason
+  const progression = useMemo(() => deriveIslandProgression(run), [run])
   const isInspecting = selectedLandmark !== null
   const isCutscene = screen === 'island' && cutsceneStep !== null && !isInspecting && !view
   const activeCutsceneShot = isCutscene ? (welcomeBeats[cutsceneStep]?.shot ?? null) : null
@@ -472,7 +558,7 @@ export function App() {
     season,
     screen,
     isCutscene,
-    isDucked: screen === 'island' && (isInspecting || Boolean(view) || Boolean(eventPage) || Boolean(forkView)),
+    isDucked: screen === 'island' && (isInspecting || Boolean(view) || Boolean(eventPage) || Boolean(forkView) || gazetteOpen),
   })
 
   if (screen === 'intro') {
@@ -505,6 +591,7 @@ export function App() {
     carVisual: run?.car?.visual,
     shortfall: Boolean(run && run.checking < 0),
     unlockedAssets: run ? run.unlockedAssets : { house: true, car: true, bank: true, tree: true },
+    progression,
     effects: worldEffects,
     eventSpot,
     markers: !view && !isCutscene && transitionStartedAt === null ? run?.events.pending.flatMap(item => {
@@ -543,7 +630,22 @@ export function App() {
         + (webglFallback ? ' webgl-fallback' : '')
       }
     >
-      <Shell active={activeDestination} onNavigate={handleNavigate} onProfile={trigger => handleSelect('player', trigger)} />
+      <Shell
+        active={activeDestination}
+        onNavigate={handleNavigate}
+        onProfile={trigger => handleSelect('player', trigger)}
+        backpack={
+          <BackpackDrawer
+            run={run}
+            onSetEventMode={handleSetEventMode}
+            onOpenEvents={openEvents}
+            onOpenForks={session && !transitionStartedAt ? () => { setTourStep(null); setForkView({}) } : undefined}
+            onTour={run ? () => { close(); setBanner(null); setTourStep(0) } : undefined}
+            onNewRun={run ? handleNewRun : () => navigate('Simulate')}
+            onReturnToMenu={handleReturnToMenu}
+          />
+        }
+      />
 
       {!isInspecting && (run ? (
         <SimulateBar
@@ -552,6 +654,11 @@ export function App() {
           advancing={transitionStartedAt !== null}
           open={simMenuOpen}
           banner={banner}
+          hasUnreadGazette={run.monthsElapsed > 0 && lastReadGazetteMonth < run.monthsElapsed}
+          onOpenGazette={() => {
+            setGazetteOpen(true)
+            setLastReadGazetteMonth(run.monthsElapsed)
+          }}
           onAdvance={() => requestMonthAdvance()}
           onEvents={openEvents}
           onToggle={() => setSimMenuOpen(open => !open)}
@@ -649,12 +756,16 @@ export function App() {
           onClose={handleClosePanel}
           onOpenSandbox={() => navigate('Simulate')}
           onOpenJournal={page => handleOpenDashboard(page)}
+          onOpenBulletin={() => navigate('Learn')}
           onBuyCar={handleBuyCar}
           onTradeInCar={handleTradeInCar}
           onOpenMarketplace={() => navigate('Marketplace')}
           onClearSelectedCarListing={() => setSelectedCarListing(null)}
           onOpenBank={handleOpenBank}
           onOpenInvestments={handleOpenInvestments}
+          onContributeInvestments={handleContributeInvestments}
+          onBuyPersonalBike={handleBuyPersonalBike}
+          onJoinResearchLab={handleJoinResearchLab}
           onApplyHousingPlan={handleApplyHousingPlan}
         />
       )}
@@ -666,6 +777,7 @@ export function App() {
           onQuest={() => handleSelect('car')}
           run={run}
           season={season}
+          webglFallback={webglFallback}
           pedestalSnapshots={pedestalSnapshots}
           onInspectLandmark={id => handleSelect(id)}
           selectedCarListing={selectedCarListing}
@@ -678,6 +790,8 @@ export function App() {
           fredLoading={fredState.loading}
           onRefreshFred={fredState.refresh}
           onLaunchPostGrad={handleLaunchPostGrad}
+          onBuyPersonalBike={handleBuyPersonalBike}
+          onJoinResearchLab={handleJoinResearchLab}
           onOpenJournal={page => handleOpenDashboard(page)}
           onStartSandbox={handleStartSandbox}
           onOpenSetup={() => navigate('Simulate')}
@@ -687,7 +801,17 @@ export function App() {
             setBanner(null)
             setTourStep(0)
           }}
-          onEvents={() => openEvents('journal')}
+          onEvents={(page = 'journal') => openEvents(page)}
+        />
+      )}
+      {gazetteOpen && run && (
+        <FernwoodGazetteModal
+          edition={buildGazetteEdition(run, runData, banner)}
+          fredSource={fredState.source}
+          fredLoading={fredState.loading}
+          onRefreshFred={fredState.refresh}
+          onAction={handleGazetteAction}
+          onClose={() => setGazetteOpen(false)}
         />
       )}
       {eventPage && run && (

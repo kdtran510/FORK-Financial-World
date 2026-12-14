@@ -32,8 +32,16 @@ import {
   SCHOOL_TYPES,
 } from '../../game/collegeTimeline'
 import type { HousingStyle } from '../../game/collegeTimeline'
+import { deriveIslandProgression } from '../../game/islandProgression'
+import { buildStudentReportCard } from '../../game/reportCard'
 import { outfits } from '../../game/player'
-import { isAssetUnlocked, quoteHousing, summarizeSandbox } from '../../game/sandbox'
+import {
+  isAssetUnlocked,
+  PERSONAL_BIKE_COST,
+  quoteHousing,
+  RESEARCH_LAB_STIPEND,
+  summarizeSandbox,
+} from '../../game/sandbox'
 import type { CarPurchase, SandboxState } from '../../game/sandbox'
 import { dollars, goalProgress, sandboxDollars } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
@@ -46,6 +54,7 @@ import { AnimatedCurrency } from '../ui/AnimatedCurrency'
 import { VoxelFanChart } from '../ui/VoxelFanChart'
 import { VoxelSparkline } from '../ui/VoxelSparkline'
 import { IconTile, Progress } from '../ui/display'
+import { OakProjector } from './OakProjector'
 import { SandboxCar } from './Sandbox'
 import type { Dashboard } from './useMenu'
 
@@ -498,10 +507,12 @@ function TreeShowcase({
   run,
   fred,
   onOpenInvestments,
+  onContributeInvestments,
 }: {
   run: SandboxState | null
   fred: FredDataset
   onOpenInvestments?: (initialContribution?: number) => void
+  onContributeInvestments?: (amount: number) => void
 }) {
   const [monthly, setMonthly] = useState(75)
   const [years, setYears] = useState<4 | 10 | 30>(10)
@@ -516,6 +527,7 @@ function TreeShowcase({
   const isLocked = Boolean(run && !run.unlockedAssets.tree)
   const canContribute250 = Boolean(run && run.checking >= 250)
   const effectiveContribution = contribution === 250 && canContribute250 ? 250 : 0
+  const progression = deriveIslandProgression(run)
 
   return (
     <>
@@ -570,6 +582,17 @@ function TreeShowcase({
           <small>10%–90%: {dollars(forecast.finalP10)}–{dollars(forecast.finalP90)}</small>
         </div>
       </div>
+
+      <OakProjector
+        currentBalance={startingBalance}
+        currentStage={progression.oakStage}
+        projectedP50={forecast.finalP50}
+        monthlyContribution={monthly}
+        years={years}
+        canDeposit={Boolean(run && !isLocked)}
+        checking={run?.checking ?? 0}
+        onContribute={onContributeInvestments}
+      />
 
       <section className="showcase-card" aria-label="FRED-calibrated growth forecast">
         <div className="showcase-card-head">
@@ -629,18 +652,28 @@ function TreeShowcase({
 
 function PlayerShowcase({
   run,
+  fred,
   outfit,
   onOutfit,
   onOpenJournal,
+  onOpenBulletin,
+  onBuyPersonalBike,
+  onJoinResearchLab,
 }: {
   run: SandboxState | null
+  fred: FredDataset
   outfit: string
   onOutfit: (color: string) => void
   onOpenJournal: (page: Dashboard) => void
+  onOpenBulletin?: () => void
+  onBuyPersonalBike?: () => void
+  onJoinResearchLab?: () => void
 }) {
   const xpPct = Math.round((player.earned / player.xpPerLevel) * 100)
   const academic = run ? getAcademicStatus(run.monthsElapsed, run.profile.student) : null
   const studentInfo = run?.profile.student
+  const progression = deriveIslandProgression(run)
+  const reportCard = run ? buildStudentReportCard(run, fred) : null
 
   return (
     <>
@@ -651,11 +684,61 @@ function PlayerShowcase({
             <span className="showcase-pill">{academic.isGraduated ? 'Graduated' : `${academic.monthsRemaining} mo left`}</span>
           </div>
           <Progress value={academic.progressPct} label="Progress toward graduation" tone="violet" />
-          <p className="showcase-note">
-            {studentInfo
-              ? `${studentInfo.schoolName || SCHOOL_TYPES[studentInfo.schoolType].label} · ${DEGREE_TRACKS[studentInfo.degreeTrack].label}`
-              : 'College Sandbox run'}
-          </p>
+          <div className="showcase-split-meta">
+            <p className="showcase-note" style={{ margin: 0 }}>
+              {studentInfo
+                ? `${studentInfo.schoolName || SCHOOL_TYPES[studentInfo.schoolType].label} · ${DEGREE_TRACKS[studentInfo.degreeTrack].label}`
+                : 'College Sandbox run'}
+            </p>
+            {reportCard && (
+              <span className="diegetic-stamp is-gold">
+                {reportCard.overallGrade} · {reportCard.standing}
+              </span>
+            )}
+          </div>
+        </section>
+      )}
+      {run && (
+        <section className="showcase-card" aria-label="Campus life and gear">
+          <div className="showcase-card-head">
+            <h3>Campus life &amp; gear</h3>
+            <span className="showcase-pill">Visible on island</span>
+          </div>
+          <div className="showcase-unlock-options">
+            {progression.hasPersonalBike ? (
+              <span className="showcase-pill tone-green">Bicycle owned · Parked by residence</span>
+            ) : (
+              <button
+                type="button"
+                className="journal-button showcase-mini-btn"
+                disabled={run.checking < PERSONAL_BIKE_COST}
+                onClick={() => onBuyPersonalBike?.()}
+              >
+                Buy Personal Bike ({sandboxDollars(PERSONAL_BIKE_COST)})
+              </button>
+            )}
+            {progression.hasResearchLab ? (
+              <span className="showcase-pill tone-green">Research Lab active · Equipment on island</span>
+            ) : (
+              <button
+                type="button"
+                className="journal-button showcase-mini-btn"
+                disabled={Boolean(academic?.isGraduated)}
+                onClick={() => onJoinResearchLab?.()}
+              >
+                Join Research Lab (+{sandboxDollars(RESEARCH_LAB_STIPEND)}/mo)
+              </button>
+            )}
+            {onOpenBulletin && (
+              <button
+                type="button"
+                className="journal-button showcase-mini-btn"
+                onClick={onOpenBulletin}
+              >
+                Open Campus Bulletin Board <ArrowUpRight size={12} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </section>
       )}
       <section className="showcase-card" aria-label="Literacy progress">
@@ -721,12 +804,16 @@ export function AssetShowcase({
   onClose,
   onOpenSandbox,
   onOpenJournal,
+  onOpenBulletin,
   onBuyCar,
   onTradeInCar,
   onOpenMarketplace,
   onClearSelectedCarListing,
   onOpenBank,
   onOpenInvestments,
+  onContributeInvestments,
+  onBuyPersonalBike,
+  onJoinResearchLab,
   onApplyHousingPlan,
 }: {
   asset: LandmarkId
@@ -741,12 +828,16 @@ export function AssetShowcase({
   onClose: () => void
   onOpenSandbox: () => void
   onOpenJournal: (page: Dashboard) => void
+  onOpenBulletin?: () => void
   onBuyCar: (purchase: CarPurchase) => void
   onTradeInCar?: (purchase: CarPurchase) => void
   onOpenMarketplace?: () => void
   onClearSelectedCarListing?: () => void
   onOpenBank?: () => void
   onOpenInvestments?: (initialContribution?: number) => void
+  onContributeInvestments?: (amount: number) => void
+  onBuyPersonalBike?: () => void
+  onJoinResearchLab?: () => void
   onApplyHousingPlan?: (style: HousingStyle) => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -901,8 +992,26 @@ export function AssetShowcase({
               />
             )}
             {asset === 'bank' && <BankShowcase onWallet={()=>onOpenJournal('wallet')} run={run} fred={fred} onOpenBank={onOpenBank} />}
-            {asset === 'tree' && <TreeShowcase run={run} fred={fred} onOpenInvestments={onOpenInvestments} />}
-            {asset === 'player' && <PlayerShowcase run={run} outfit={outfit} onOutfit={onOutfit} onOpenJournal={onOpenJournal} />}
+            {asset === 'tree' && (
+              <TreeShowcase
+                run={run}
+                fred={fred}
+                onOpenInvestments={onOpenInvestments}
+                onContributeInvestments={onContributeInvestments}
+              />
+            )}
+            {asset === 'player' && (
+              <PlayerShowcase
+                run={run}
+                fred={fred}
+                outfit={outfit}
+                onOutfit={onOutfit}
+                onOpenJournal={onOpenJournal}
+                onOpenBulletin={onOpenBulletin}
+                onBuyPersonalBike={onBuyPersonalBike}
+                onJoinResearchLab={onJoinResearchLab}
+              />
+            )}
           </div>
         </div>
       </aside>

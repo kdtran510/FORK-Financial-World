@@ -1,4 +1,5 @@
-import { BookOpen, Compass, FlaskConical, Store } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { ClipboardList, Compass, FlaskConical, Store } from 'lucide-react'
 import { player } from '../../data/mock'
 import { AudioControl } from '../ui/AudioControl.tsx'
 import { Progress } from '../ui/display'
@@ -7,7 +8,7 @@ const navigation = [
   { name: 'World', icon: Compass },
   { name: 'Marketplace', icon: Store },
   { name: 'Simulate', icon: FlaskConical },
-  { name: 'Learn', icon: BookOpen },
+  { name: 'Learn', icon: ClipboardList },
 ] as const
 
 export type Destination = typeof navigation[number]['name']
@@ -16,10 +17,11 @@ export const previews: Record<Exclude<Destination, 'World' | 'Simulate'>, string
   Learn: 'Visit an island location and select Read Full Explanation for a short lesson. Open Wallet to review upcoming costs or Journey to explore your forecast.',
 }
 
-export function Shell({ active = 'World', onNavigate, onProfile }: {
+export function Shell({ active = 'World', onNavigate, onProfile, backpack }: {
   active?: Destination
   onNavigate: (name: Destination, trigger: HTMLButtonElement) => void
   onProfile: (trigger: HTMLButtonElement) => void
+  backpack?: ReactNode
 }) {
   return (
     <header className="masthead">
@@ -49,7 +51,7 @@ export function Shell({ active = 'World', onNavigate, onProfile }: {
             <span className="xp-readout">{player.earned}/{player.xpPerLevel} XP</span>
             <Progress value={player.earned / player.xpPerLevel * 100} label="XP to next level" tone="gold" />
           </div>
-          <AudioControl />
+          {backpack ?? <AudioControl />}
         </div>
       </div>
     </header>

@@ -1,10 +1,14 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
+import type { Ref } from 'react'
 import { Color, InstancedMesh, Object3D } from 'three'
+import type { MeshStandardMaterial } from 'three'
 
 import type { SeasonId } from '../seasons'
 import type { WorldPoint } from '../../types/world'
 import { getVoxelTexture } from './textures'
 import type { VoxelTextureKind } from './textures'
+
+export const noRaycast = () => {}
 
 export type Block = { at: WorldPoint; size: WorldPoint; color: string }
 
@@ -14,6 +18,8 @@ export type BoxProps = Block & {
   emissive?: string
   emissiveIntensity?: number
   roughness?: number
+  nonInteractive?: boolean
+  materialRef?: Ref<MeshStandardMaterial>
 }
 
 export function Box({
@@ -25,6 +31,8 @@ export function Box({
   emissive,
   emissiveIntensity,
   roughness = 0.84,
+  nonInteractive,
+  materialRef,
 }: BoxProps) {
   const map = useMemo(
     () => (texture ? getVoxelTexture(texture, season) : undefined),
@@ -32,9 +40,10 @@ export function Box({
   )
 
   return (
-    <mesh position={at} castShadow receiveShadow>
+    <mesh position={at} castShadow receiveShadow raycast={nonInteractive ? noRaycast : undefined}>
       <boxGeometry args={size} />
       <meshStandardMaterial
+        ref={materialRef}
         key={texture ? `${texture}-${season ?? 'summer'}` : 'flat'}
         color={color}
         map={map}

@@ -1,3 +1,4 @@
+import type { IslandProgression } from '../game/islandProgression.ts'
 import type { CarVisualSpec } from './vehicle.ts'
 import type { LandmarkId, UnlockedAssets } from './world.ts'
 
@@ -28,6 +29,7 @@ export type SandboxRenderState = {
   carVisual?: CarVisualSpec
   shortfall: boolean
   unlockedAssets: UnlockedAssets
+  progression?: IslandProgression
   eventSpot?: LandmarkId | null
   markers?: { landmark: LandmarkId; title: string; urgent: boolean; remaining: number | null }[]
   effects: WorldEffect[]

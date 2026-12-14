@@ -14,6 +14,7 @@ import {
   WebGLRenderTarget,
 } from 'three'
 import type { Group } from 'three'
+import type { IslandProgression } from '../game/islandProgression'
 import type { CarVisualSpec } from '../types/vehicle'
 import type { LandmarkId } from '../types/world'
 import {
@@ -29,7 +30,7 @@ import { SEASONS } from './seasons'
 import type { SeasonId } from './seasons'
 import { Box } from './voxels/blocks'
 import { Oak, Player, SportsCar } from './voxels/Figures'
-import { Bank, Cottage } from './voxels/Structures'
+import { Bank, Residence } from './voxels/Structures'
 
 const snapshotCache = new Map<string, string>()
 
@@ -124,18 +125,19 @@ function renderLandmarkModel(
   season: SeasonId,
   outfit: string,
   carVisual?: CarVisualSpec,
+  progression?: IslandProgression,
 ) {
   switch (id) {
     case 'house':
-      return <Cottage season={season} />
+      return <Residence season={season} housingStyle={progression?.housingStyle ?? 'commuter'} />
     case 'car':
       return <SportsCar visual={carVisual} />
     case 'bank':
-      return <Bank season={season} />
+      return <Bank season={season} hasSavingsCrest={progression?.hasSavingsCrest} />
     case 'tree':
-      return <Oak still season={season} />
+      return <Oak still season={season} stage={progression?.oakStage ?? 'mature'} />
     case 'player':
-      return <Player outfit={outfit} still />
+      return <Player outfit={outfit} still graduated={progression?.graduated} />
   }
 }
 
@@ -143,11 +145,13 @@ export function PedestalIconBaker({
   season,
   outfit,
   carVisual,
+  progression,
   onSnapshots,
 }: {
   season: SeasonId
   outfit: string
   carVisual?: CarVisualSpec
+  progression?: IslandProgression
   onSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
 }) {
   const gl = useThree(state => state.gl)
@@ -256,7 +260,9 @@ export function PedestalIconBaker({
     const cached: Partial<Record<LandmarkId, string>> = {}
     let allCached = true
     for (const id of PEDESTAL_LANDMARK_ORDER) {
-      const hit = snapshotCache.get(getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined))
+      const hit = snapshotCache.get(
+        getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined, progression),
+      )
       if (hit) {
         cached[id] = hit
       } else {
@@ -270,7 +276,7 @@ export function PedestalIconBaker({
     }
     dirtyRef.current = true
     invalidate()
-  }, [season, outfit, carVisual, invalidate])
+  }, [season, outfit, carVisual, progression, invalidate])
 
   const savedClearColor = useMemo(() => new Color(), [])
 
@@ -306,7 +312,7 @@ export function PedestalIconBaker({
     const nextSnapshots: Partial<Record<LandmarkId, string>> = {}
 
     for (const id of PEDESTAL_LANDMARK_ORDER) {
-      const key = getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined)
+      const key = getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined, progression)
       const cached = snapshotCache.get(key)
       if (cached) {
         nextSnapshots[id] = cached
@@ -394,7 +400,7 @@ export function PedestalIconBaker({
               rotation={[0, spec.rotationY, 0]}
               scale={spec.scale}
             >
-              {renderLandmarkModel(id, season, outfit, carVisual)}
+              {renderLandmarkModel(id, season, outfit, carVisual, progression)}
             </group>
           </group>
         )

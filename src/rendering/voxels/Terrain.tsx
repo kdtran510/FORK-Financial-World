@@ -1,6 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import type { MeshStandardMaterial, PointLight } from 'three'
+import { sampleDaylight } from '../daylight'
+import { getWindowEmissive } from '../islandLife'
 import { SEASONS } from '../seasons'
 import type { SeasonId } from '../seasons'
+import type { SolarDaylightState } from '../solarTime'
 import type { WorldPoint } from '../../types/world'
 import { BlockField, Box } from './blocks'
 import type { Block } from './blocks'
@@ -264,11 +269,35 @@ function Signpost({ at, snowCaps, season }: { at: WorldPoint; snowCaps: boolean;
   )
 }
 
-export function Terrain({ season = 'summer' }: { season?: SeasonId }) {
+export function Terrain({
+  season = 'summer',
+  transitionStartedAt = null,
+  still = false,
+  solar,
+}: {
+  season?: SeasonId
+  transitionStartedAt?: number | null
+  still?: boolean
+  solar?: SolarDaylightState
+}) {
   const layers = useMemo(() => buildTerrainLayers(season), [season])
   const palette = SEASONS[season].terrain
   const surfaceTexture = season === 'winter' ? 'snow' : 'grass'
   const lampIntensity = season === 'winter' || season === 'autumn' ? 0.78 : 0.55
+  const lampMats = useRef<(MeshStandardMaterial | null)[]>([])
+  const lampLights = useRef<(PointLight | null)[]>([])
+
+  useFrame(() => {
+    const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, { solar })
+    const emissive = getWindowEmissive(light.nightFactor, light.sunset, season) * 1.15
+    for (const mat of lampMats.current) {
+      if (mat) mat.emissiveIntensity = emissive
+    }
+    const poolIntensity = Math.max(0, (light.nightFactor - 0.1) * 1.1)
+    for (const pt of lampLights.current) {
+      if (pt) pt.intensity = poolIntensity
+    }
+  })
 
   return (
     <group>
@@ -367,17 +396,26 @@ export function Terrain({ season = 'summer' }: { season?: SeasonId }) {
       )}
 
       {/* Warm glowing storybook lamp lanterns */}
-      {[-1.55, 1.55].map(x => (
+      {[-1.55, 1.55].map((x, idx) => (
         <group key={x} position={[x, 0, 0.55]}>
           <Box at={[0, 0.06, 0]} size={[0.24, 0.12, 0.24]} color="#677080" texture="stone" season={season} />
           <Box at={[0, 0.40, 0]} size={[0.12, 0.64, 0.12]} color="#6b482c" texture="wood" season={season} />
           <Box
+            materialRef={mat => { lampMats.current[idx] = mat }}
             at={[0, 0.74, 0]}
             size={[0.21, 0.22, 0.21]}
             color={palette.lampGlow}
             emissive={palette.lampGlow}
             emissiveIntensity={lampIntensity}
             roughness={0.34}
+          />
+          <pointLight
+            ref={pt => { lampLights.current[idx] = pt }}
+            position={[0, 0.75, 0]}
+            color="#ffd173"
+            intensity={0}
+            distance={3.6}
+            decay={2}
           />
           <Box at={[0, 0.88, 0]} size={[0.29, 0.09, 0.29]} color="#4e463a" texture="stone" season={season} />
           <Box at={[0, 0.94, 0]} size={[0.11, 0.06, 0.11]} color="#3d372e" />

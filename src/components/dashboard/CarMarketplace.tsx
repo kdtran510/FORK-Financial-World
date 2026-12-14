@@ -16,7 +16,7 @@ import {
 import type { CarMarketFilter } from '../../lib/carLookup'
 import type { SeasonId } from '../../rendering/seasons'
 import type { CarBodyStyle, CarListing, CarVisualSpec } from '../../types/vehicle'
-import { VoxelCarPreview } from './VoxelCarPreview'
+import { DealershipTurntable } from './DealershipTurntable'
 
 const FILTER_OPTIONS: readonly { id: CarMarketFilter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -47,12 +47,14 @@ function pricingBadgeLabel(source: CarListing['pricingSource']): string {
 export function CarMarketplace({
   run,
   season = 'summer',
+  webglFallback = false,
   selectedListing,
   onSelectForDeal,
   onStartSandbox,
 }: {
   run: SandboxState | null
   season?: SeasonId
+  webglFallback?: boolean
   selectedListing?: CarListing | null
   onSelectForDeal: (listing: CarListing) => void
   onStartSandbox: () => void
@@ -158,6 +160,10 @@ export function CarMarketplace({
 
   return (
     <div className="car-marketplace" data-testid="car-marketplace">
+      <div className="dealership-awning" aria-label="Fernwood Auto Lot showroom awning">
+        <span className="dealership-awning-sign">FERNWOOD AUTO LOT · SHOWROOM FLOOR</span>
+        <span className="diegetic-stamp is-gold">360° Display Bay</span>
+      </div>
       <LocationScene place="car" paint={activeVisual.paint} owned={!!ownedCar} collapsed
         actions={[{label:run ? ownedCar ? 'Price trade-in' : 'Price this car' : 'Start Sandbox',onClick:inspect}]}/>
       <div className="car-mkt-top">
@@ -202,7 +208,7 @@ export function CarMarketplace({
       <section className="car-mkt-stage" aria-label={`Selected vehicle: ${resolvedListing.displayName}`}>
         <div className="car-mkt-preview-col">
           <div className="car-mkt-render-frame">
-            <VoxelCarPreview visual={activeVisual} season={season} />
+            <DealershipTurntable visual={activeVisual} season={season} webglFallback={webglFallback} />
             <div className="car-mkt-render-tags">
               <span className="showcase-pill">{BODY_STYLE_LABELS[resolvedListing.bodyStyle]}</span>
               <span className="showcase-pill">
@@ -257,7 +263,11 @@ export function CarMarketplace({
           </div>
         </div>
 
-        <div className="car-mkt-details-col">
+        <div className="car-mkt-details-col window-sticker">
+          <div className="window-sticker-banner">
+            <span>Dealership Window Sticker</span>
+            <span>{resolvedListing.year} Model</span>
+          </div>
           <div className="car-mkt-head-row">
             <span className={'car-mkt-source-badge is-' + resolvedListing.pricingSource}>
               {pricingBadgeLabel(resolvedListing.pricingSource)}
@@ -352,9 +362,10 @@ export function CarMarketplace({
         )}
       </div>
 
-      <div className="car-mkt-grid" role="list" aria-label="Vehicle catalog matches">
-        {results.map(item => {
+      <div className="car-mkt-grid" role="list" aria-label="Showroom vehicle bays">
+        {results.map((item, bayIndex) => {
           const isSelected = item.id === activeBase.id && !customListing
+          const bayCode = `BAY ${String(bayIndex + 1).padStart(2, '0')}`
           return (
             <button
               key={item.id}
@@ -365,6 +376,7 @@ export function CarMarketplace({
               onClick={() => pickCatalogCar(item)}
             >
               <div className="car-mkt-card-top">
+                <span className="lot-bay-badge">{bayCode}</span>
                 <span className="car-mkt-card-dot" style={{ backgroundColor: item.defaultPaint }} aria-hidden="true" />
                 <span className="car-mkt-card-body">{BODY_STYLE_LABELS[item.bodyStyle]}</span>
                 <strong>{dollars(item.avgPrice)}</strong>

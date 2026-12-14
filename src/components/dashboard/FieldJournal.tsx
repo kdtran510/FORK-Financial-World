@@ -2,14 +2,14 @@ import { WalletPage, WalletContext, Stamps } from './Wallet'
 import { LocationScene } from '../ui/LocationScene'
 import { ForkLink } from '../forks/ForkActions'
 import { useContext, useMemo, useState } from 'react'
-import { ArrowUpRight, BookOpen, Briefcase, CarFront, GraduationCap, House, ReceiptText, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Briefcase, CarFront, House, ReceiptText, RefreshCw, Sparkles, Sprout, Wallet } from 'lucide-react'
 import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { accounts, player, summary, trailGt } from '../../data/mock'
-import { DEGREE_TRACKS, HOUSING_STYLES, getAcademicStatus, getPostGradOffer, SCHOOL_TYPES } from '../../game/collegeTimeline'
+import { HOUSING_STYLES, getAcademicStatus } from '../../game/collegeTimeline'
 import { startSandbox, summarizeSandbox } from '../../game/sandbox'
 import type { SandboxMonthRecord, SandboxState } from '../../game/sandbox'
 import type { FredSource } from '../../game/useFredBenchmarks'
-import { dollars, sandboxDollars as money } from '../../lib/finance'
+import { sandboxDollars as money } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
 import { rankSavingsRate } from '../../lib/macroAnalytics'
 import { SEASONS } from '../../rendering/seasons'
@@ -20,6 +20,7 @@ import { LearningProgress } from './Finances'
 import { JOURNAL_TO_LANDMARK, JournalArt } from './JournalArt'
 import type { JournalAssetId } from './JournalArt'
 import { JournalOutlook } from './JournalOutlook'
+import { StudentPlanner } from './StudentPlanner'
 import type { Dashboard } from './useMenu'
 
 const slots = [
@@ -139,10 +140,10 @@ function Milestone({ month }: { month: SandboxMonthRecord }) {
   if (!month.carPaidOff && !month.carPurchased && !month.graduated) return null
   return <div className="journal-milestone">
     <Sparkles size={18} aria-hidden="true" />
-    <div>
-      {month.graduated && <p>College Graduation!</p>}
-      {month.carPurchased && <p>First car purchased</p>}
-      {month.carPaidOff && <p>Car loan paid off</p>}
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+      {month.graduated && <span className="diegetic-stamp is-gold">College Graduation!</span>}
+      {month.carPurchased && <span className="diegetic-stamp">First car purchased</span>}
+      {month.carPaidOff && <span className="diegetic-stamp is-teal">Car loan paid off</span>}
     </div>
   </div>
 }
@@ -181,7 +182,6 @@ function Journey({
     [savingsRatePct, fred],
   )
   const academic = run ? getAcademicStatus(run.monthsElapsed, run.profile.student) : null
-  const postGradOffer = run ? getPostGradOffer(run.profile.student) : null
 
   return <section aria-labelledby="journal-journey-heading">
     <div className="journal-section-heading">
@@ -189,38 +189,7 @@ function Journey({
       <p>{academic ? `${academic.termLabel} · Sandbox timeline` : 'College timeline'}</p>
     </div>
     {starting ? <>
-      {academic && run && (
-        <div className="fred-benchmark-box" style={{ marginBottom: 8 }}>
-          <div className="showcase-split-meta">
-            <span>
-              {run.profile.student
-                ? `${run.profile.student.schoolName || SCHOOL_TYPES[run.profile.student.schoolType].label} · ${DEGREE_TRACKS[run.profile.student.degreeTrack].label}`
-                : 'College Sandbox'}
-            </span>
-            <strong>{academic.isGraduated ? 'Graduated' : `${academic.monthsRemaining} mo to grad`}</strong>
-          </div>
-          <Progress value={academic.progressPct} label="Progress toward graduation" tone="gold" />
-        </div>
-      )}
-      {academic?.isGraduated && run && currentTotals && postGradOffer && (
-        <section className="graduation-card" aria-label="Graduation report card">
-          <div className="showcase-card-head">
-            <h4><GraduationCap size={16} aria-hidden="true" /> Graduation Report Card</h4>
-            <span className="showcase-pill">{run.postGradStarted ? 'Career active' : 'Ready for post-grad'}</span>
-          </div>
-          <Values rows={[
-            ['Graduation net worth', currentTotals.netWorth],
-            ['Total debt', currentTotals.debt],
-            ['Cash cushion', currentTotals.checking + currentTotals.savings],
-          ]} />
-          {!run.postGradStarted && onLaunchPostGrad && (
-            <button type="button" className="text-button setup-start-btn" onClick={onLaunchPostGrad}>
-              <Briefcase size={14} aria-hidden="true" />
-              Start First Post-Grad Job ({dollars(postGradOffer.income)}/mo)
-            </button>
-          )}
-        </section>
-      )}
+      {run && <StudentPlanner run={run} fred={fred} onLaunchPostGrad={onLaunchPostGrad} />}
       <div className="journal-trail" role="group" aria-label="Select a month">
         <button type="button" className="journal-button" aria-pressed={activeMonth === 0} onClick={() => setChoice(0)}>Start</button>
         {visibleMonths.map(month => <button key={month.month} type="button" className="journal-button" aria-pressed={activeMonth === month.month}
@@ -233,7 +202,7 @@ function Journey({
         const month = Number(event.target.value)
         setChoice(month === latest?.month ? null : month)
       }}><option value={0}>Start</option>{history.map(month => <option key={month.month} value={month.month}>Month {month.month}</option>)}</select></label>}
-      <div className="journal-month" aria-live="polite">
+      <div className="journal-month journal-ledger-page" aria-live="polite">
         {selected ? <>
           <p className="journal-note">Age {selected.age}{selected === latest ? ' · Latest completed month' : ' · Past snapshot'}</p>
           <h4>Month {selected.month}</h4>

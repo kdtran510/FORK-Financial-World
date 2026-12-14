@@ -7,7 +7,9 @@ import type { LandmarkId } from '../../types/world'
 import type { SandboxRenderState } from '../../types/worldEffects'
 import type { CameraAction, CameraCommand, CameraFrame } from '../../rendering/Camera'
 import type { CutsceneShotId } from '../../rendering/cameraFocus'
+import { getPeriodicWeather } from '../../rendering/islandLife'
 import type { SeasonId } from '../../rendering/seasons'
+import { useLocalSolarState } from '../../rendering/solarTime'
 import { PixelPedestalIcon } from './PixelPedestalIcons'
 import { PixelSky } from './PixelSky'
 
@@ -95,6 +97,25 @@ export function World({
   const promptHoveredRef = useRef(false)
   const buttons = useRef<Partial<Record<LandmarkId, HTMLButtonElement | null>>>({})
   const still = useReducedMotion()
+  const solar = useLocalSolarState()
+  const weatherStartRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0)
+  const [raining, setRaining] = useState(false)
+
+  useEffect(() => {
+    if (still || (season !== 'spring' && season !== 'autumn')) {
+      setRaining(false)
+      return
+    }
+    const tick = () => {
+      const elapsedSec = (performance.now() - weatherStartRef.current) / 1000
+      const next = getPeriodicWeather(season, elapsedSec, still) === 'rain'
+      setRaining(current => (current === next ? current : next))
+    }
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [season, still])
+
   const webglOk = !unavailable
   const canvasPromptEnabled = webglOk && !still
   const hint = hoverState?.id ?? null
@@ -256,7 +277,7 @@ export function World({
 
   return (
     <section className={'world-stage daylight-world' + (selected ? ' is-inspecting' : '')} aria-label="Island explorer">
-      <PixelSky transitionStartedAt={transitionStartedAt} still={still} season={season} />
+      <PixelSky transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} raining={raining} />
       <div className="scene-fit" ref={canvasFrame} aria-hidden="true" />
       <div
         className={'scene-canvas' + (hoverState?.source === 'canvas' ? ' is-hovering' : '')}
@@ -276,6 +297,8 @@ export function World({
                 cutsceneShot={cutsceneShot}
                 transitionStartedAt={transitionStartedAt}
                 season={season}
+                solar={solar}
+                raining={raining}
                 sandbox={sandbox}
                 onEvent={onEvent}
                 onPedestalSnapshots={handlePedestalSnapshots}

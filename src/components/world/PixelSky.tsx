@@ -3,6 +3,8 @@ import type { CSSProperties } from 'react'
 import { sampleDaylight } from '../../rendering/daylight'
 import { SEASONS } from '../../rendering/seasons'
 import type { SeasonId } from '../../rendering/seasons'
+import { useLocalSolarState } from '../../rendering/solarTime'
+import type { SolarDaylightState } from '../../rendering/solarTime'
 import './pixel-sky.css'
 
 const stars = [[8, 23], [17, 43], [25, 16], [32, 34], [41, 22], [52, 12], [63, 31], [73, 18], [84, 40], [93, 22], [12, 63], [88, 67], [57, 49], [37, 64]]
@@ -13,20 +15,29 @@ export function PixelSky({
   transitionStartedAt,
   still,
   season = 'summer',
+  solar,
+  raining = false,
 }: {
   transitionStartedAt: number | null
   still: boolean
   season?: SeasonId
+  solar?: SolarDaylightState
+  raining?: boolean
 }) {
   const sky = useRef<HTMLDivElement>(null)
   const theme = SEASONS[season]
+  const localSolar = useLocalSolarState()
+  const activeSolar = solar ?? localSolar
 
   useEffect(() => {
     let frame = 0
     const paint = () => {
       const element = sky.current
       if (!element) return
-      const light = sampleDaylight(transitionStartedAt, still, performance.now(), season)
+      const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, {
+        solar: activeSolar,
+        raining,
+      })
       element.dataset.skyPhase = light.phase
       element.style.setProperty('--sky-top', light.top)
       element.style.setProperty('--sky-bottom', light.bottom)
@@ -41,7 +52,7 @@ export function PixelSky({
     }
     paint()
     return () => cancelAnimationFrame(frame)
-  }, [transitionStartedAt, still, season])
+  }, [transitionStartedAt, still, season, activeSolar, raining])
 
   const initialStyle = {
     '--sky-top': theme.sky.top,
@@ -81,7 +92,7 @@ export function PixelSky({
           style={{ '--cloud-index': i } as CSSProperties}
         />
       ))}
-      {theme.skyActors === 'birds' ? (
+      {theme.skyActors === 'birds' && !raining ? (
         <div className="pixel-birds">
           {birds.map(i => (
             <div key={i} className={`pixel-bird pixel-bird-${i}`}>

@@ -1,3 +1,4 @@
+import type { IslandProgression } from '../game/islandProgression.ts'
 import type { CarVisualSpec } from '../types/vehicle.ts'
 import type { LandmarkId, WorldPoint } from '../types/world.ts'
 import { SEASONS } from './seasons.ts'
@@ -38,10 +39,19 @@ export function getPedestalCacheKey(
   season: SeasonId,
   outfit: string,
   carVisual?: CarVisualSpec,
+  progression?: IslandProgression,
 ): string {
-  if (id === 'player') return `player:${season}:${outfit}`
+  if (id === 'player') {
+    return progression?.graduated ? `player:${season}:${outfit}:grad` : `player:${season}:${outfit}`
+  }
   if (id === 'car' && carVisual) {
     return `car:${season}:${carVisual.bodyStyle}:${carVisual.paint}:${carVisual.trim ?? 'standard'}`
+  }
+  if (id === 'house' && progression) {
+    return `house:${season}:${progression.housingStyle}`
+  }
+  if (id === 'tree' && progression) {
+    return `tree:${season}:${progression.oakStage}`
   }
   return `${id}:${season}`
 }

@@ -17,10 +17,12 @@ import { SeasonalEffects } from './SeasonalEffects'
 import { sampleDaylight } from './daylight'
 import { SEASONS } from './seasons'
 import type { SeasonId } from './seasons'
+import type { SolarDaylightState } from './solarTime'
 import { Box } from './voxels/blocks'
 import { Oak, Player, SportsCar } from './voxels/Figures'
+import { IslandLife } from './voxels/IslandLife'
 import { AssetPlaceholder } from './voxels/Placeholders'
-import { Bank, Cottage } from './voxels/Structures'
+import { Bank, Residence } from './voxels/Structures'
 import { Terrain } from './voxels/Terrain'
 
 type SceneProps = {
@@ -34,6 +36,8 @@ type SceneProps = {
   cutsceneShot?: CutsceneShotId | null
   transitionStartedAt: number | null
   season?: SeasonId
+  solar?: SolarDaylightState
+  raining?: boolean
   sandbox?: SandboxRenderState
   canvasHoverPrompt?: LandmarkId | null
   onHover: (id: LandmarkId | null) => void
@@ -216,11 +220,26 @@ function DriftingClouds({ season, still }: { season: SeasonId; still: boolean })
   )
 }
 
-function Daylight({ transitionStartedAt, still, season }: { transitionStartedAt: number | null; still: boolean; season: SeasonId }) {
+function Daylight({
+  transitionStartedAt,
+  still,
+  season,
+  solar,
+  raining = false,
+}: {
+  transitionStartedAt: number | null
+  still: boolean
+  season: SeasonId
+  solar?: SolarDaylightState
+  raining?: boolean
+}) {
   const ambient = useRef<HemisphereLight>(null)
   const sun = useRef<DirectionalLight>(null)
   useFrame(() => {
-    const light = sampleDaylight(transitionStartedAt, still, performance.now(), season)
+    const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, {
+      solar,
+      raining,
+    })
     if (ambient.current) {
       ambient.current.intensity = light.ambient
       ambient.current.color.set(light.top)
@@ -267,6 +286,8 @@ export default function Scene({
   cutsceneShot,
   transitionStartedAt,
   season = 'summer',
+  solar,
+  raining = false,
   sandbox,
   canvasHoverPrompt,
   onHover,
@@ -281,13 +302,56 @@ export default function Scene({
   const isUnlocked = (id: LandmarkId): boolean =>
     id === 'player' || !sandbox?.active || sandbox.unlockedAssets[id]
 
+  const resolvedUnlocked = sandbox?.active
+    ? sandbox.unlockedAssets
+    : { house: true, car: true, bank: true, tree: true }
+  const progression = sandbox?.progression
+
   const renderLandmarkNode = (id: LandmarkId, bounds: WorldPoint, unlocked: boolean): ReactNode => {
-    if (id === 'player') return <Player outfit={outfit} still={still} />
+    if (id === 'player') {
+      return (
+        <Player
+          outfit={outfit}
+          still={still}
+          raining={raining}
+          graduated={progression?.graduated}
+          postGradStarted={progression?.postGradStarted}
+        />
+      )
+    }
     if (!unlocked) return <AssetPlaceholder id={id} hovered={active === id} bounds={bounds} />
-    if (id === 'house') return <Cottage season={season} />
+    if (id === 'house') {
+      return (
+        <Residence
+          housingStyle={progression?.housingStyle ?? 'commuter'}
+          season={season}
+          transitionStartedAt={transitionStartedAt}
+          still={still}
+          solar={solar}
+        />
+      )
+    }
     if (id === 'car') return <SportsCar visual={sandbox?.carVisual} />
-    if (id === 'bank') return <Bank season={season} />
-    return <Oak still={still} season={season} />
+    if (id === 'bank') {
+      return (
+        <Bank
+          season={season}
+          transitionStartedAt={transitionStartedAt}
+          still={still}
+          solar={solar}
+          hasSavingsCrest={progression?.hasSavingsCrest}
+        />
+      )
+    }
+    return (
+      <Oak
+        still={still}
+        season={season}
+        stage={progression?.oakStage ?? 'mature'}
+        transitionStartedAt={transitionStartedAt}
+        solar={solar}
+      />
+    )
   }
 
   const sites = (['house', 'car', 'bank', 'tree', 'player'] as const).map(id => {
@@ -305,10 +369,20 @@ export default function Scene({
   return <Canvas orthographic shadows dpr={[1, 2]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
-    <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} />
-    <Terrain season={season} />
+    <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} raining={raining} />
+    <Terrain season={season} transitionStartedAt={transitionStartedAt} still={still} solar={solar} />
     <DriftingClouds season={season} still={still} />
-    <SeasonalEffects season={season} still={still} />
+    <SeasonalEffects season={season} still={still} raining={raining} />
+    <IslandLife
+      season={season}
+      raining={raining}
+      unlocked={resolvedUnlocked}
+      progression={progression}
+      outfit={outfit}
+      transitionStartedAt={transitionStartedAt}
+      solar={solar}
+      still={still}
+    />
     {sites.map(({ id, at, bounds, marker, unlocked, showHoverPrompt, node }) =>
       <Site key={id} id={id} at={at} bounds={bounds} marker={marker} active={active === id}
         focused={focused === id}
@@ -340,7 +414,13 @@ export default function Scene({
       </Html>
     })}
     {onPedestalSnapshots && (
-      <PedestalIconBaker season={season} outfit={outfit} carVisual={sandbox?.carVisual} onSnapshots={onPedestalSnapshots} />
+      <PedestalIconBaker
+        season={season}
+        outfit={outfit}
+        carVisual={sandbox?.carVisual}
+        progression={progression}
+        onSnapshots={onPedestalSnapshots}
+      />
     )}
     <Camera
       focus={focused}

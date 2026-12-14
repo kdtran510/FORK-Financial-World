@@ -29,11 +29,22 @@ export function WalletPage({run, visit}: {run: SandboxState, visit: () => void})
   const w = walletSummary(run)
   const totals = summarizeSandbox(run)
   const history = useContext(WalletContext)?.history ?? []
+  const shortfall = w.gap > 0 || w.checking < 0
   return <section className="fern-wallet">
-    <div className="fern-ledger">
-      <div className="fern-line"><h3><Wallet size={19}/> Wallet</h3>
-        <FernButton tone="gold" onClick={visit}><Landmark size={16}/>Visit bank</FernButton>
+    <div className="fern-ledger bank-statement" aria-label="Fernwood Island Bank monthly statement">
+      <div className="bank-statement-head">
+        <div className="bank-statement-id">
+          <strong>Fernwood Island Bank · Statement</strong>
+          <span>CHK ••4821 · SAV ••9014 · Cycle Mo {run.monthsElapsed}</span>
+        </div>
+        <div className="fern-actions" style={{ justifyContent: 'flex-end' }}>
+          <span className={'diegetic-stamp' + (shortfall ? ' is-alert' : '')}>
+            {shortfall ? 'Shortfall Notice' : 'In Good Standing'}
+          </span>
+          <FernButton tone="gold" onClick={visit}><Landmark size={16}/>Visit bank</FernButton>
+        </div>
       </div>
+      <div className="fern-line"><h3><Wallet size={19}/> Wallet</h3></div>
       <MoneyRow label="Checking" amount={w.checking}/>
       <MoneyRow label="Living and recurring costs" amount={-w.baseExpenses}/>
       {w.carCosts > 0 && <MoneyRow label="Vehicle upkeep" amount={-w.carCosts}/>}
@@ -49,11 +60,15 @@ export function WalletPage({run, visit}: {run: SandboxState, visit: () => void})
       <MoneyRow label="Monthly cash flow" amount={totals.cashFlow}/>
       <MoneyRow label="Net worth" amount={totals.netWorth}/>
     </div>
-    <section className="fern-ledger">
-      <h3>Bank transfers</h3>
+    <section className="fern-ledger bank-statement">
+      <div className="bank-statement-head">
+        <h3>Bank transfers</h3>
+        <span className="diegetic-stamp is-teal">{history.length} Teller Slip{history.length === 1 ? '' : 's'}</span>
+      </div>
       {!history.length && <p>Deposits and withdrawals on this path will appear here.</p>}
-      {history.map(({month,direction,amount},i)=><MoneyRow key={i}
-        label={'Month '+month+(direction==='deposit'?' · Checking → Savings':' · Savings → Checking')} amount={amount}/>)}
+      {history.map(({month,direction,amount},i)=><div key={i} className="teller-slip-row">
+        <MoneyRow label={'Month '+month+(direction==='deposit'?' · Checking → Savings':' · Savings → Checking')} amount={amount}/>
+      </div>)}
     </section>
     <Stamps/>
   </section>

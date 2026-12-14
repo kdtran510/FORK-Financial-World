@@ -40,6 +40,8 @@ export type SandboxState = {
   checking: number
   unlockedAssets: UnlockedAssets
   postGradStarted?: boolean
+  personalBike?: boolean
+  researchLab?: boolean
   car: null | {
     name?: string
     visual?: CarVisualSpec
@@ -108,6 +110,8 @@ export function startSandbox(profile: SandboxProfile, options: { mode?: EventMod
     checking: normalized.checking,
     unlockedAssets: createLockedAssets(),
     postGradStarted: false,
+    personalBike: false,
+    researchLab: false,
     car: null,
     lastMonth: null,
     history: [],
@@ -198,6 +202,48 @@ export function openInvestmentAccount(state: SandboxState, initialContribution =
     checking: cents(state.checking - contribution),
     profile: { ...state.profile, investments },
     unlockedAssets: { ...state.unlockedAssets, tree: true },
+  }
+}
+
+export const PERSONAL_BIKE_COST = 210
+export const RESEARCH_LAB_STIPEND = 120
+
+export function contributeToInvestments(state: SandboxState, amount: number): SandboxState | null {
+  if (!state.unlockedAssets.tree || !validMoney(amount) || amount <= 0 || amount > state.checking) {
+    return null
+  }
+  const investments = cents(state.profile.investments + amount)
+  if (!validMoney(investments)) return null
+  return {
+    ...state,
+    checking: cents(state.checking - amount),
+    profile: { ...state.profile, investments },
+  }
+}
+
+export function buyPersonalBike(state: SandboxState, cost = PERSONAL_BIKE_COST): SandboxState | null {
+  if (state.personalBike || !validMoney(cost) || cost <= 0 || cost > state.checking) {
+    return null
+  }
+  return {
+    ...state,
+    personalBike: true,
+    checking: cents(state.checking - cost),
+  }
+}
+
+export function joinResearchLab(state: SandboxState, monthlyStipend = RESEARCH_LAB_STIPEND): SandboxState | null {
+  const status = getAcademicStatus(state.monthsElapsed, state.profile.student)
+  if (state.researchLab || status.isGraduated || !validMoney(monthlyStipend) || monthlyStipend <= 0) {
+    return null
+  }
+  return {
+    ...state,
+    researchLab: true,
+    profile: {
+      ...state.profile,
+      income: cents(state.profile.income + monthlyStipend),
+    },
   }
 }
 

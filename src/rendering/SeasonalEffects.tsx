@@ -22,9 +22,91 @@ function pseudoRandom(index: number, salt: number) {
   return n - Math.floor(n)
 }
 
-export function SeasonalEffects({ season, still }: { season: SeasonId; still: boolean }) {
+export function SeasonalEffects({
+  season,
+  still,
+  raining = false,
+}: {
+  season: SeasonId
+  still: boolean
+  raining?: boolean
+}) {
   if (still) return null
+  if (raining) return <RainField />
   return <ParticleField key={season} season={season} />
+}
+
+const RAIN_COUNT = 88
+
+function RainField() {
+  const meshRef = useRef<InstancedMesh>(null)
+  const rippleRefs = useRef<(InstancedMesh | null)[]>([])
+  const dummy = useMemo(() => new Object3D(), [])
+
+  const seeds = useMemo(
+    () =>
+      Array.from({ length: RAIN_COUNT }, (_, i) => ({
+        x: (pseudoRandom(i, 11) - 0.5) * 12.6,
+        y: 0.4 + pseudoRandom(i, 12) * 7.0,
+        z: (pseudoRandom(i, 13) - 0.5) * 10.6,
+        speed: 8.5 + pseudoRandom(i, 14) * 3.4,
+      })),
+    [],
+  )
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const mesh = meshRef.current
+    if (mesh) {
+      for (let i = 0; i < seeds.length; i++) {
+        const drop = seeds[i]
+        drop.y -= drop.speed * dt
+        if (drop.y < 0.05) {
+          drop.y = 7.2 + (i % 5) * 0.25
+        }
+        dummy.position.set(drop.x - (7.2 - drop.y) * 0.04, drop.y, drop.z)
+        dummy.rotation.set(0, 0, -0.09)
+        dummy.scale.set(1, 1, 1)
+        dummy.updateMatrix()
+        mesh.setMatrixAt(i, dummy.matrix)
+      }
+      mesh.instanceMatrix.needsUpdate = true
+    }
+
+    const ripples = rippleRefs.current[0]
+    if (ripples) {
+      const elapsed = clock.elapsedTime
+      for (let i = 0; i < 4; i++) {
+        const life = ((elapsed * 1.4 + i * 0.25) % 1 + 1) % 1
+        const px = -4.9 + (i % 2) * 0.72
+        const pz = 2.15 + Math.floor(i / 2) * 0.78
+        dummy.position.set(px, -0.10, pz)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(0.18 + life * 0.45, 1, 0.18 + life * 0.45)
+        dummy.updateMatrix()
+        ripples.setMatrixAt(i, dummy.matrix)
+      }
+      ripples.instanceMatrix.needsUpdate = true
+    }
+  })
+
+  return (
+    <group>
+      <instancedMesh ref={meshRef} args={[undefined, undefined, RAIN_COUNT]} raycast={noRaycast} frustumCulled={false}>
+        <boxGeometry args={[0.032, 0.46, 0.032]} />
+        <meshBasicMaterial color="#cde7ff" transparent opacity={0.62} depthWrite={false} />
+      </instancedMesh>
+      <instancedMesh
+        ref={el => { rippleRefs.current[0] = el }}
+        args={[undefined, undefined, 4]}
+        raycast={noRaycast}
+        frustumCulled={false}
+      >
+        <boxGeometry args={[0.45, 0.015, 0.45]} />
+        <meshBasicMaterial color="#e3f4ff" transparent opacity={0.35} depthWrite={false} />
+      </instancedMesh>
+    </group>
+  )
 }
 
 function ParticleField({ season }: { season: SeasonId }) {
