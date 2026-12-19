@@ -1,4 +1,4 @@
-import { Component, Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Component, Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FocusEvent, ReactNode } from 'react'
 import { LocateFixed, Lock } from 'lucide-react'
 import { ASSET_EDUCATION } from '../../data/assetEducation'
@@ -7,6 +7,7 @@ import type { LandmarkId } from '../../types/world'
 import type { SandboxRenderState } from '../../types/worldEffects'
 import type { CameraAction, CameraCommand, CameraFrame } from '../../rendering/Camera'
 import type { CutsceneShotId } from '../../rendering/cameraFocus'
+import { ambientSeconds, setWeather, startAmbient } from '../../rendering/motion'
 import { getPeriodicWeather } from '../../rendering/islandLife'
 import type { SeasonId } from '../../rendering/seasons'
 import { useLocalSolarState } from '../../rendering/solarTime'
@@ -98,20 +99,17 @@ export function World({
   const buttons = useRef<Partial<Record<LandmarkId, HTMLButtonElement | null>>>({})
   const still = useReducedMotion()
   const solar = useLocalSolarState()
-  const weatherStartRef = useRef<number>(typeof performance !== 'undefined' ? performance.now() : 0)
   const [raining, setRaining] = useState(false)
-
-  useEffect(() => {
-    if (still || (season !== 'spring' && season !== 'autumn')) {
-      setRaining(false)
-      return
-    }
+  const initialSeason = useRef(season)
+  useLayoutEffect(() => startAmbient(initialSeason.current), [])
+  useLayoutEffect(() => {
     const tick = () => {
-      const elapsedSec = (performance.now() - weatherStartRef.current) / 1000
-      const next = getPeriodicWeather(season, elapsedSec, still) === 'rain'
-      setRaining(current => (current === next ? current : next))
+      const next = getPeriodicWeather(season, ambientSeconds(), still) === 'rain'
+      setWeather(season, next, still)
+      setRaining(next)
     }
     tick()
+    if (still) return
     const timer = window.setInterval(tick, 1000)
     return () => window.clearInterval(timer)
   }, [season, still])

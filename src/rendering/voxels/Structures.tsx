@@ -4,10 +4,10 @@ import type { MeshStandardMaterial, PointLight } from 'three'
 import type { HousingStyle } from '../../game/collegeTimeline'
 import { sampleDaylight } from '../daylight'
 import { getWindowEmissive } from '../islandLife'
-import { SEASONS } from '../seasons'
+import { CrownLayer } from '../SeasonBlend'
 import type { SeasonId } from '../seasons'
 import type { SolarDaylightState } from '../solarTime'
-import { Box } from './blocks'
+import { Box, SnowCap } from './blocks'
 
 function useNightGlow(
   season: SeasonId,
@@ -48,7 +48,6 @@ export function Cottage({
   still?: boolean
   solar?: SolarDaylightState
 }) {
-  const snowCaps = SEASONS[season].terrain.snowCaps
   const cozyWindow = season === 'winter' || season === 'autumn'
   const paneColor = cozyWindow ? '#ffe394' : '#f7d889'
   const windowGlow = cozyWindow ? 0.56 : 0.30
@@ -87,19 +86,15 @@ export function Cottage({
       <Box at={[0, 2.71, 0]} size={[0.42, 0.10, 2.74]} color="#59351e" texture="wood" season={season} />
 
       {/* Generous crisp white snow blanket on roof & chimney in winter */}
-      {snowCaps && (
-        <>
-          <Box at={[0, 2.79, 0]} size={[0.92, 0.12, 2.76]} color="#f5faff" texture="snow" season={season} />
-          <Box at={[-0.48, 2.50, 0.04]} size={[0.56, 0.10, 2.70]} color="#eff7ff" texture="snow" season={season} />
-          <Box at={[0.48, 2.50, -0.04]} size={[0.56, 0.10, 2.70]} color="#eff7ff" texture="snow" season={season} />
-          <Box at={[-0.86, 2.22, 0]} size={[0.64, 0.10, 2.72]} color="#eaf4fc" texture="snow" season={season} />
-          <Box at={[0.86, 2.22, 0]} size={[0.64, 0.10, 2.72]} color="#eaf4fc" texture="snow" season={season} />
-          <Box at={[-1.28, 1.86, 0]} size={[0.68, 0.11, 2.72]} color="#f2f8ff" texture="snow" season={season} />
-          <Box at={[1.28, 1.86, 0]} size={[0.68, 0.11, 2.72]} color="#f2f8ff" texture="snow" season={season} />
-          <Box at={[-0.77, 2.95, -0.53]} size={[0.52, 0.10, 0.52]} color="#ffffff" texture="snow" season={season} />
-          <Box at={[0, 0.28, 1.53]} size={[0.92, 0.05, 0.56]} color="#eef6ff" texture="snow" season={season} />
-        </>
-      )}
+        <SnowCap at={[0, 2.79, 0]} size={[0.92, 0.12, 2.76]} color="#f5faff" texture="snow" season={season} />
+        <SnowCap at={[-0.48, 2.50, 0.04]} size={[0.56, 0.10, 2.70]} color="#eff7ff" texture="snow" season={season} />
+        <SnowCap at={[0.48, 2.50, -0.04]} size={[0.56, 0.10, 2.70]} color="#eff7ff" texture="snow" season={season} />
+        <SnowCap at={[-0.86, 2.22, 0]} size={[0.64, 0.10, 2.72]} color="#eaf4fc" texture="snow" season={season} />
+        <SnowCap at={[0.86, 2.22, 0]} size={[0.64, 0.10, 2.72]} color="#eaf4fc" texture="snow" season={season} />
+        <SnowCap at={[-1.28, 1.86, 0]} size={[0.68, 0.11, 2.72]} color="#f2f8ff" texture="snow" season={season} />
+        <SnowCap at={[1.28, 1.86, 0]} size={[0.68, 0.11, 2.72]} color="#f2f8ff" texture="snow" season={season} />
+        <SnowCap at={[-0.77, 2.95, -0.53]} size={[0.52, 0.10, 0.52]} color="#ffffff" texture="snow" season={season} />
+        <SnowCap at={[0, 0.28, 1.53]} size={[0.92, 0.05, 0.56]} color="#eef6ff" texture="snow" season={season} />
 
       {/* Cool stone chimney with hearth cap */}
       <Box at={[-0.77, 2.38, -0.53]} size={[0.39, 0.82, 0.40]} color="#6a727f" texture="stoneBrick" season={season} />
@@ -140,9 +135,7 @@ export function Cottage({
           <Box at={[0, 0, 0.095]} size={[0.048, 0.43, 0.04]} color="#6b4225" texture="wood" season={season} />
           <Box at={[0, 0, 0.095]} size={[0.47, 0.044, 0.04]} color="#6b4225" texture="wood" season={season} />
           <Box at={[0, -0.25, 0.11]} size={[0.66, 0.09, 0.22]} color="#6f4629" texture="plank" season={season} />
-          {snowCaps && (
-            <Box at={[0, -0.19, 0.14]} size={[0.60, 0.04, 0.14]} color="#f2f8ff" texture="snow" season={season} />
-          )}
+          <SnowCap at={[0, -0.19, 0.14]} size={[0.60, 0.04, 0.14]} color="#f2f8ff" texture="snow" season={season} />
         </group>
       ))}
 
@@ -178,7 +171,6 @@ export function CampusDorm({
   still?: boolean
   solar?: SolarDaylightState
 }) {
-  const snowCaps = SEASONS[season].terrain.snowCaps
   const cozyWindow = season === 'winter' || season === 'autumn'
   const paneColor = cozyWindow ? '#ffe394' : '#f7d889'
   const windowGlow = cozyWindow ? 0.56 : 0.30
@@ -210,20 +202,16 @@ export function CampusDorm({
         />
       ))}
       <Box at={[0, 2.26, 0]} size={[0.36, 0.09, 2.22]} color="#3e4654" />
-      {snowCaps && (
-        <>
-          <Box at={[0, 2.34, 0]} size={[0.76, 0.10, 2.24]} color="#f5faff" texture="snow" season={season} />
-          <Box at={[-0.68, 2.05, 0]} size={[0.68, 0.09, 2.22]} color="#edf6ff" texture="snow" season={season} />
-          <Box at={[0.68, 2.05, 0]} size={[0.68, 0.09, 2.22]} color="#edf6ff" texture="snow" season={season} />
-          <Box at={[-1.16, 1.80, 0]} size={[0.42, 0.08, 2.22]} color="#f2f8ff" texture="snow" season={season} />
-          <Box at={[1.16, 1.80, 0]} size={[0.42, 0.08, 2.22]} color="#f2f8ff" texture="snow" season={season} />
-        </>
-      )}
+        <SnowCap at={[0, 2.34, 0]} size={[0.76, 0.10, 2.24]} color="#f5faff" texture="snow" season={season} />
+        <SnowCap at={[-0.68, 2.05, 0]} size={[0.68, 0.09, 2.22]} color="#edf6ff" texture="snow" season={season} />
+        <SnowCap at={[0.68, 2.05, 0]} size={[0.68, 0.09, 2.22]} color="#edf6ff" texture="snow" season={season} />
+        <SnowCap at={[-1.16, 1.80, 0]} size={[0.42, 0.08, 2.22]} color="#f2f8ff" texture="snow" season={season} />
+        <SnowCap at={[1.16, 1.80, 0]} size={[0.42, 0.08, 2.22]} color="#f2f8ff" texture="snow" season={season} />
 
       {/* Dorm double oak entry door + awning + campus crest */}
       <Box at={[0, 0.56, 0.96]} size={[0.64, 0.88, 0.12]} color="#784f30" texture="plank" season={season} />
       <Box at={[0, 1.06, 1.06]} size={[0.88, 0.12, 0.40]} color="#496582" roughness={0.82} />
-      {snowCaps && <Box at={[0, 1.14, 1.06]} size={[0.88, 0.05, 0.40]} color="#f5faff" texture="snow" season={season} />}
+      <SnowCap at={[0, 1.14, 1.06]} size={[0.88, 0.05, 0.40]} color="#f5faff" texture="snow" season={season} />
       <Box at={[0, 1.32, 0.96]} size={[0.34, 0.24, 0.08]} color="#e8be5a" roughness={0.42} />
       <Box
         materialRef={bindMaterial(0)}
@@ -284,7 +272,6 @@ export function ApartmentBuilding({
   still?: boolean
   solar?: SolarDaylightState
 }) {
-  const snowCaps = SEASONS[season].terrain.snowCaps
   const cozyWindow = season === 'winter' || season === 'autumn'
   const paneColor = cozyWindow ? '#ffe394' : '#f7d889'
   const windowGlow = cozyWindow ? 0.58 : 0.32
@@ -303,12 +290,8 @@ export function ApartmentBuilding({
       {/* Rooftop skylight & compact HVAC */}
       <Box at={[-0.55, 2.54, -0.15]} size={[0.56, 0.14, 0.44]} color="#9fb6cc" roughness={0.4} />
       <Box at={[0.62, 2.58, -0.25]} size={[0.42, 0.22, 0.36]} color="#9ea8b5" roughness={0.65} />
-      {snowCaps && (
-        <>
-          <Box at={[0, 2.51, -0.02]} size={[2.66, 0.07, 2.10]} color="#f5faff" texture="snow" season={season} />
-          <Box at={[0, 1.32, 1.28]} size={[1.64, 0.05, 0.52]} color="#f2f8ff" texture="snow" season={season} />
-        </>
-      )}
+        <SnowCap at={[0, 2.51, -0.02]} size={[2.66, 0.07, 2.10]} color="#f5faff" texture="snow" season={season} />
+        <SnowCap at={[0, 1.32, 1.28]} size={[1.64, 0.05, 0.52]} color="#f2f8ff" texture="snow" season={season} />
 
       {/* Ground-level apartment entry vestibule */}
       <Box at={[0, 0.58, 1.00]} size={[0.68, 0.92, 0.12]} color="#4e5a6b" />
@@ -326,13 +309,13 @@ export function ApartmentBuilding({
         <Box key={rx} at={[rx, 1.42, 1.51]} size={[0.05, 0.28, 0.05]} color="#3a434f" />
       ))}
       {/* Cozy balcony planter box */}
-      {!snowCaps && (
-        <group position={[-0.45, 1.36, 1.42]}>
+      <group position={[-0.45, 1.36, 1.42]}>
+        <CrownLayer season={season}>
           <Box at={[0, 0, 0]} size={[0.46, 0.14, 0.16]} color="#7a4c2d" texture="plank" season={season} />
           <Box at={[-0.12, 0.10, 0]} size={[0.10, 0.10, 0.10]} color="#68a85a" />
           <Box at={[0.06, 0.11, 0]} size={[0.10, 0.10, 0.10]} color="#f08295" />
-        </group>
-      )}
+        </CrownLayer>
+      </group>
 
       {/* Ground-floor & upper-floor night-glowing apartment windows */}
       {[-0.80, 0.80].map((x, idx) => (
@@ -435,7 +418,6 @@ export function Bank({
   solar?: SolarDaylightState
   hasSavingsCrest?: boolean
 }) {
-  const snowCaps = SEASONS[season].terrain.snowCaps
   const cozyWindow = season === 'winter' || season === 'autumn'
   const windowGlow = cozyWindow ? 0.56 : 0.30
   const { bindMaterial, poolLight } = useNightGlow(season, transitionStartedAt, still, solar, 0.9)
@@ -477,9 +459,7 @@ export function Bank({
           <Box at={[0, 1.02, 0]} size={[0.23, 1.13, 0.23]} color="#e8eef5" texture="stoneBrick" season={season} />
           <Box at={[0, 1.02, 0.115]} size={[0.05, 1.04, 0.03]} color="#cfd9e6" />
           <Box at={[0, 1.62, 0]} size={[0.32, 0.14, 0.33]} color="#dce4ee" texture="stoneBrick" season={season} />
-          {snowCaps && (
-            <Box at={[0, 1.70, 0.11]} size={[0.30, 0.04, 0.10]} color="#f6fbff" texture="snow" season={season} />
-          )}
+          <SnowCap at={[0, 1.70, 0.11]} size={[0.30, 0.04, 0.10]} color="#f6fbff" texture="snow" season={season} />
         </group>
       ))}
 
@@ -491,15 +471,11 @@ export function Bank({
       <Box at={[0, 2.45, 0.18]} size={[1.12, 0.14, 1.56]} color="#e8eef5" texture="stoneBrick" season={season} />
 
       {/* Crisp winter snow caps on classical pediment & eaves */}
-      {snowCaps && (
-        <>
-          <Box at={[0, 2.56, 0.18]} size={[1.18, 0.09, 1.60]} color="#f6fbff" texture="snow" season={season} />
-          <Box at={[-0.78, 2.40, 0.16]} size={[0.56, 0.08, 1.76]} color="#eef6ff" texture="snow" season={season} />
-          <Box at={[0.78, 2.40, 0.16]} size={[0.56, 0.08, 1.76]} color="#eef6ff" texture="snow" season={season} />
-          <Box at={[0, 1.95, -1.04]} size={[3.44, 0.08, 0.46]} color="#eef6ff" texture="snow" season={season} />
-          <Box at={[0, 0.22, 1.51]} size={[1.56, 0.04, 0.42]} color="#f2f8ff" texture="snow" season={season} />
-        </>
-      )}
+        <SnowCap at={[0, 2.56, 0.18]} size={[1.18, 0.09, 1.60]} color="#f6fbff" texture="snow" season={season} />
+        <SnowCap at={[-0.78, 2.40, 0.16]} size={[0.56, 0.08, 1.76]} color="#eef6ff" texture="snow" season={season} />
+        <SnowCap at={[0.78, 2.40, 0.16]} size={[0.56, 0.08, 1.76]} color="#eef6ff" texture="snow" season={season} />
+        <SnowCap at={[0, 1.95, -1.04]} size={[3.44, 0.08, 0.46]} color="#eef6ff" texture="snow" season={season} />
+        <SnowCap at={[0, 0.22, 1.51]} size={[1.56, 0.04, 0.42]} color="#f2f8ff" texture="snow" season={season} />
 
       {/* Gold bank crest emblem on the marble pediment */}
       <Box at={[0, 2.26, 1.06]} size={[0.46, 0.42, 0.14]} color="#b4c1d1" texture="stoneBrick" season={season} />

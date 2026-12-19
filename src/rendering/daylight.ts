@@ -1,10 +1,12 @@
 import { MONTH_TRANSITION_MS } from '../types/monthTransition.ts'
-import { SEASONS } from './seasons.ts'
+import { ambientSeconds, rainIntensity, seasonWeight } from './motion.ts'
+import { SEASONS, SEASON_ORDER } from './seasons.ts'
 import type { SeasonId } from './seasons.ts'
 import type { SolarDaylightState, SolarPhase } from './solarTime.ts'
 
 export type DaylightOptions = {
   solar?: SolarDaylightState
+  rain?: number
   raining?: boolean
 }
 
@@ -256,13 +258,14 @@ export function sampleDaylight(
     }
   }
 
-  if (options?.raining) {
-    result.key *= 0.78
-    result.ambient *= 0.94
-    result.sun *= 0.35
-    // Gentle cool overcast wash during rain showers
-    result.top = mixColor(fromRgbToHex(result.top), '#5f7c9e', 0.28)
-    result.bottom = mixColor(fromRgbToHex(result.bottom), '#8fa7c2', 0.24)
+  const rain = options?.rain ?? Number(Boolean(options?.raining))
+  if (rain > 0) {
+    result.key *= 1 - 0.22 * rain
+    result.ambient *= 1 - 0.06 * rain
+    result.sun *= 1 - 0.65 * rain
+    const wash = rain * (1 - result.nightFactor)
+    result.top = mixColor(fromRgbToHex(result.top), '#5f7c9e', 0.28 * wash)
+    result.bottom = mixColor(fromRgbToHex(result.bottom), '#8fa7c2', 0.24 * wash)
   }
 
   return result
@@ -273,4 +276,29 @@ function fromRgbToHex(rgb: string): string {
   if (!parts || parts.length < 3) return '#7896b8'
   const toHex = (v: string) => Math.min(255, Math.max(0, Number(v))).toString(16).padStart(2, '0')
   return `#${toHex(parts[0])}${toHex(parts[1])}${toHex(parts[2])}`
+}
+
+// Both the DOM backdrop and WebGL lights follow the same seasonal mix. Sample
+// each contributing season at today's solar phase, even mid-month animation.
+export function islandLight(start: number | null, still: boolean, now: number,
+  season: SeasonId, solar?: SolarDaylightState) {
+  const time = ambientSeconds()
+  const options = { solar, rain: rainIntensity() }
+  const light = sampleDaylight(start, still, now, season, options)
+  let weight = seasonWeight(season, time)
+  if (weight === 1 || still) return light
+  for (const id of SEASON_ORDER) {
+    const share = seasonWeight(id, time)
+    if (id === season || !share) continue
+    const other = sampleDaylight(start, still, now, id, options)
+    weight += share
+    const t = share / weight
+    for (const key of ['top', 'bottom', 'light', 'ground'] as const) {
+      light[key] = mixColor(fromRgbToHex(light[key]), fromRgbToHex(other[key]), t)
+    }
+    for (const key of ['ambient', 'key', 'sunset'] as const) {
+      light[key] += (other[key] - light[key]) * t
+    }
+  }
+  return light
 }

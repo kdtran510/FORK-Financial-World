@@ -2,7 +2,7 @@ import { Html } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
-import { NeutralToneMapping } from 'three'
+import { Color, Mesh, NeutralToneMapping } from 'three'
 import type { DirectionalLight, Group, HemisphereLight } from 'three'
 import { ASSET_EDUCATION } from '../data/assetEducation'
 import { landmarks } from '../data/mock'
@@ -14,7 +14,9 @@ import type { CutsceneShotId } from './cameraFocus'
 import { FloatingCallouts, SITE_ANCHORS } from './FloatingCallouts'
 import { PedestalIconBaker } from './PedestalIcons'
 import { SeasonalEffects } from './SeasonalEffects'
-import { sampleDaylight } from './daylight'
+import { SeasonBlend } from './SeasonBlend'
+import { ambientSeconds, routeOpacity, seasonWeight } from './motion'
+import { islandLight } from './daylight'
 import { SEASONS } from './seasons'
 import type { SeasonId } from './seasons'
 import type { SolarDaylightState } from './solarTime'
@@ -191,16 +193,25 @@ function DriftingClouds({ season, still }: { season: SeasonId; still: boolean })
   const cloudTop = SEASONS[season].sky.cloudTop
   const cloudBottom = SEASONS[season].sky.cloudBottom
 
-  useFrame(({ clock }) => {
-    if (still) return
-    const t = clock.elapsedTime
+  useFrame(() => {
+    const t = ambientSeconds()
     cloudSeeds.forEach((seed, i) => {
       const group = cloudRefs.current[i]
       if (!group) return
-      const span = 21
-      const shifted = ((seed.at[0] + 10.5 + t * seed.speed) % span + span) % span - 10.5
-      group.position.x = shifted
-      group.position.y = seed.at[1] + Math.sin(t * 0.55 + i * 1.7) * 0.08
+      const phase = ((seed.at[0] + 15 + t * seed.speed) % 30) / 30
+      const opacity = still ? 1 : routeOpacity(phase)
+      group.position.x = still ? seed.at[0] : phase * 30 - 15
+      group.position.y = seed.at[1] + (still ? 0 : Math.sin(t * 0.55 + i * 1.7) * 0.08)
+      group.visible = opacity > 0
+      for (const part of group.children) {
+        if (!(part instanceof Mesh)) continue
+        part.castShadow = false
+        if (!part.material.transparent) {
+          part.material.transparent = true
+          part.material.needsUpdate = true
+        }
+        part.material.opacity = opacity
+      }
     })
   })
 
@@ -212,8 +223,8 @@ function DriftingClouds({ season, still }: { season: SeasonId; still: boolean })
           ref={el => { cloudRefs.current[i] = el }}
           position={seed.at}
         >
-          <Box at={[0, 0, 0]} size={[1.75, 0.18, 0.59]} color={cloudBottom} />
-          <Box at={[-0.16, 0.11, -0.11]} size={[0.99, 0.20, 0.66]} color={cloudTop} />
+          <Box at={[0, 0, 0]} season={season} nonInteractive size={[1.75, 0.18, 0.59]} color={cloudBottom} />
+          <Box at={[-0.16, 0.11, -0.11]} season={season} nonInteractive size={[0.99, 0.20, 0.66]} color={cloudTop} />
         </group>
       ))}
     </>
@@ -225,21 +236,19 @@ function Daylight({
   still,
   season,
   solar,
-  raining = false,
 }: {
   transitionStartedAt: number | null
   still: boolean
   season: SeasonId
   solar?: SolarDaylightState
-  raining?: boolean
 }) {
   const ambient = useRef<HemisphereLight>(null)
   const sun = useRef<DirectionalLight>(null)
+  const fill = useRef<DirectionalLight>(null)
+  const autumn = useRef(new Color('#ffe8cf'))
   useFrame(() => {
-    const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, {
-      solar,
-      raining,
-    })
+    const light = islandLight(transitionStartedAt, still, performance.now(), season, solar)
+    fill.current?.color.set('#e6f3ff').lerp(autumn.current, seasonWeight('autumn'))
     if (ambient.current) {
       ambient.current.intensity = light.ambient
       ambient.current.color.set(light.top)
@@ -268,7 +277,7 @@ function Daylight({
       shadow-radius={2.5}
     />
     <directionalLight
-      color={season === 'autumn' ? '#ffe8cf' : '#e6f3ff'}
+      ref={fill}
       intensity={0.95}
       position={[-9, 8, 6]}
     />
@@ -369,33 +378,35 @@ export default function Scene({
   return <Canvas orthographic shadows dpr={[1, 2]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
-    <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} raining={raining} />
-    <Terrain season={season} transitionStartedAt={transitionStartedAt} still={still} solar={solar} />
-    <DriftingClouds season={season} still={still} />
-    <SeasonalEffects season={season} still={still} raining={raining} />
-    <IslandLife
-      season={season}
-      raining={raining}
-      unlocked={resolvedUnlocked}
-      progression={progression}
-      outfit={outfit}
-      transitionStartedAt={transitionStartedAt}
-      solar={solar}
-      still={still}
-    />
-    {sites.map(({ id, at, bounds, marker, unlocked, showHoverPrompt, node }) =>
-      <Site key={id} id={id} at={at} bounds={bounds} marker={marker} active={active === id}
-        focused={focused === id}
-        unlocked={unlocked}
-        showHoverPrompt={showHoverPrompt}
-        owned={id === 'car' && Boolean(sandbox?.carOwned)}
-        paidOff={id === 'car' && Boolean(sandbox?.carPaidOff)}
-        onHover={onHover}
-        onPromptPointerEnter={onPromptPointerEnter}
-        onPromptPointerLeave={onPromptPointerLeave}
-        onSelect={onSelect}
-        onLearnMore={onLearnMore}
-        still={still}>{node}</Site>)}
+    <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} />
+    <SeasonBlend season={season} still={still}>
+      <Terrain season={season} transitionStartedAt={transitionStartedAt} still={still} solar={solar} />
+      <DriftingClouds season={season} still={still} />
+      <SeasonalEffects still={still} raining={raining} />
+      <IslandLife
+        season={season}
+        raining={raining}
+        unlocked={resolvedUnlocked}
+        progression={progression}
+        outfit={outfit}
+        transitionStartedAt={transitionStartedAt}
+        solar={solar}
+        still={still}
+      />
+      {sites.map(({ id, at, bounds, marker, unlocked, showHoverPrompt, node }) =>
+        <Site key={id} id={id} at={at} bounds={bounds} marker={marker} active={active === id}
+          focused={focused === id}
+          unlocked={unlocked}
+          showHoverPrompt={showHoverPrompt}
+          owned={id === 'car' && Boolean(sandbox?.carOwned)}
+          paidOff={id === 'car' && Boolean(sandbox?.carPaidOff)}
+          onHover={onHover}
+          onPromptPointerEnter={onPromptPointerEnter}
+          onPromptPointerLeave={onPromptPointerLeave}
+          onSelect={onSelect}
+          onLearnMore={onLearnMore}
+          still={still}>{node}</Site>)}
+    </SeasonBlend>
     <FloatingCallouts effects={sandbox?.effects ?? []} still={still} />
     {sites.map(({ id, at, marker }) => {
       const cards = sandbox?.markers?.filter(item => item.landmark === id)

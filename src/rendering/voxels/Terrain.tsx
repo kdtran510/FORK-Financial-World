@@ -1,3 +1,4 @@
+import { CrownLayer } from '../SeasonBlend'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import type { MeshStandardMaterial, PointLight } from 'three'
@@ -7,7 +8,7 @@ import { SEASONS } from '../seasons'
 import type { SeasonId } from '../seasons'
 import type { SolarDaylightState } from '../solarTime'
 import type { WorldPoint } from '../../types/world'
-import { BlockField, Box } from './blocks'
+import { BlockField, Box, SnowCap } from './blocks'
 import type { Block } from './blocks'
 import { createSignTexture } from './textures'
 import { useFontsLoaded } from '../useFontsLoaded'
@@ -147,13 +148,11 @@ function Fence({
   start,
   length,
   axis,
-  snowCaps,
   season,
 }: {
   start: WorldPoint
   length: number
   axis: 'x' | 'z'
-  snowCaps: boolean
   season: SeasonId
 }) {
   const [x, , z] = start
@@ -162,17 +161,13 @@ function Fence({
       {Array.from({ length: length + 1 }, (_, index) => (
         <group key={index}>
           <Box at={[index * 0.8, 0.28, 0]} size={[0.14, 0.56, 0.14]} color="#7d5838" texture="wood" season={season} />
-          {snowCaps && (
-            <Box at={[index * 0.8, 0.585, 0]} size={[0.16, 0.05, 0.16]} color="#f2f8ff" texture="snow" season={season} />
-          )}
+          <SnowCap at={[index * 0.8, 0.585, 0]} size={[0.16, 0.05, 0.16]} color="#f2f8ff" texture="snow" season={season} />
         </group>
       ))}
       {[0.18, 0.39].map(y => (
         <Box key={y} at={[length * 0.4, y, 0]} size={[length * 0.8, 0.1, 0.07]} color="#9d7047" texture="plank" season={season} />
       ))}
-      {snowCaps && (
-        <Box at={[length * 0.4, 0.46, 0]} size={[length * 0.8, 0.04, 0.09]} color="#eef6ff" texture="snow" season={season} />
-      )}
+      <SnowCap at={[length * 0.4, 0.46, 0]} size={[length * 0.8, 0.04, 0.09]} color="#eef6ff" texture="snow" season={season} />
     </group>
   )
 }
@@ -209,31 +204,34 @@ function Shrub({
 
 function PerimeterTree({ at, season }: { at: WorldPoint; season: SeasonId }) {
   const tree = SEASONS[season].tree
-  if (tree.bare) {
-    return (
-      <group position={at}>
-        <Box at={[0, 0.56, 0]} size={[0.24, 1.12, 0.24]} color={tree.trunk} texture="bark" season={season} />
-        <Box at={[0.22, 0.92, 0.04]} size={[0.42, 0.12, 0.12]} color={tree.canopy[1]} texture="bark" season={season} />
-        <Box at={[-0.20, 1.04, -0.04]} size={[0.38, 0.11, 0.11]} color={tree.canopy[2]} texture="bark" season={season} />
-        <Box at={[0.04, 1.24, 0.14]} size={[0.12, 0.32, 0.12]} color={tree.canopy[0]} texture="bark" season={season} />
-        <Box at={[0.28, 1.01, 0.04]} size={[0.26, 0.07, 0.14]} color={tree.accents[0]} texture="snow" season={season} />
-        <Box at={[-0.24, 1.12, -0.04]} size={[0.24, 0.07, 0.13]} color={tree.accents[1]} texture="snow" season={season} />
-      </group>
-    )
-  }
-
   return (
     <group position={at}>
       <Box at={[0, 0.46, 0]} size={[0.24, 0.92, 0.24]} color={tree.trunk} texture="bark" season={season} />
-      <Box at={[0, 1.04, 0]} size={[0.88, 0.52, 0.88]} color={tree.canopy[0]} texture="foliage" season={season} />
-      <Box at={[0.22, 1.30, -0.10]} size={[0.58, 0.44, 0.62]} color={tree.canopy[2]} texture="foliage" season={season} />
-      <Box at={[-0.14, 1.54, 0.06]} size={[0.52, 0.28, 0.50]} color={tree.canopy[4]} texture="foliage" season={season} />
-      <Box at={[0.32, 1.18, 0.32]} size={[0.18, 0.16, 0.12]} color={tree.accents[0]} texture="foliage" season={season} />
+      <group position={[0, 0.82, 0]}>
+        <CrownLayer season={season} bare>
+          <group position={[0, -0.82, 0]}>
+            <Box at={[0, 1.02, 0]} size={[0.24, 0.20, 0.24]} color={SEASONS.winter.tree.trunk} texture="bark" season={season} />
+            <Box at={[0.22, 0.92, 0.04]} size={[0.42, 0.12, 0.12]} color={SEASONS.winter.tree.canopy[1]} texture="bark" season={season} />
+            <Box at={[-0.20, 1.04, -0.04]} size={[0.38, 0.11, 0.11]} color={SEASONS.winter.tree.canopy[2]} texture="bark" season={season} />
+            <Box at={[0.04, 1.24, 0.14]} size={[0.12, 0.32, 0.12]} color={SEASONS.winter.tree.canopy[0]} texture="bark" season={season} />
+            <SnowCap at={[0.28, 1.01, 0.04]} size={[0.26, 0.07, 0.14]} color={SEASONS.winter.tree.accents[0]} texture="snow" season={season} />
+            <SnowCap at={[-0.24, 1.12, -0.04]} size={[0.24, 0.07, 0.13]} color={SEASONS.winter.tree.accents[1]} texture="snow" season={season} />
+          </group>
+        </CrownLayer>
+        <CrownLayer season={season}>
+          <group position={[0, -0.82, 0]}>
+            <Box at={[0, 1.04, 0]} size={[0.88, 0.52, 0.88]} color={tree.canopy[0]} texture="foliage" season={season} />
+            <Box at={[0.22, 1.30, -0.10]} size={[0.58, 0.44, 0.62]} color={tree.canopy[2]} texture="foliage" season={season} />
+            <Box at={[-0.14, 1.54, 0.06]} size={[0.52, 0.28, 0.50]} color={tree.canopy[4]} texture="foliage" season={season} />
+            <Box at={[0.32, 1.18, 0.32]} size={[0.18, 0.16, 0.12]} color={tree.accents[0]} texture="foliage" season={season} />
+          </group>
+        </CrownLayer>
+      </group>
     </group>
   )
 }
 
-function Signpost({ at, snowCaps, season }: { at: WorldPoint; snowCaps: boolean; season: SeasonId }) {
+function Signpost({ at, season }: { at: WorldPoint; season: SeasonId }) {
   const fontsLoaded = useFontsLoaded()
   const signTexture = useMemo(
     () =>
@@ -262,9 +260,7 @@ function Signpost({ at, snowCaps, season }: { at: WorldPoint; snowCaps: boolean;
         <planeGeometry args={[0.78, 0.46]} />
         <meshStandardMaterial map={signTexture} roughness={0.82} />
       </mesh>
-      {snowCaps && (
-        <Box at={[0, 0.93, 0.03]} size={[0.84, 0.06, 0.13]} color="#f4f9ff" texture="snow" season={season} />
-      )}
+      <SnowCap at={[0, 0.93, 0.03]} size={[0.84, 0.06, 0.13]} color="#f4f9ff" texture="snow" season={season} />
     </group>
   )
 }
@@ -312,9 +308,7 @@ export function Terrain({
       <BlockField blocks={layers.earth} texture="earth" season={season} />
       <BlockField blocks={layers.stone} texture="stone" season={season} />
       <BlockField blocks={layers.roots} texture="bark" season={season} />
-      {season === 'winter' && (
-        <BlockField blocks={layers.icicles} texture="snow" season={season} roughness={0.30} />
-      )}
+      <BlockField icicles blocks={layers.icicles} texture="snow" season={season} roughness={0.30} />
 
       {/* Soft seasonal grass / snow tufts on open tiles */}
       {TUFT_SPOTS.map((at, index) => (
@@ -336,10 +330,10 @@ export function Terrain({
         </group>
       ))}
 
-      <Fence start={[-5.1, 0, -3.3]} length={4} axis="x" snowCaps={palette.snowCaps} season={season} />
-      <Fence start={[1.6, 0, -4.35]} length={4} axis="x" snowCaps={palette.snowCaps} season={season} />
-      <Fence start={[-2.7, 0, 3.7]} length={2} axis="x" snowCaps={palette.snowCaps} season={season} />
-      <Fence start={[4.9, 0, 2.8]} length={2} axis="z" snowCaps={palette.snowCaps} season={season} />
+      <Fence start={[-5.1, 0, -3.3]} length={4} axis="x" season={season} />
+      <Fence start={[1.6, 0, -4.35]} length={4} axis="x" season={season} />
+      <Fence start={[-2.7, 0, 3.7]} length={2} axis="x" season={season} />
+      <Fence start={[4.9, 0, 2.8]} length={2} axis="z" season={season} />
 
       {([
         [-5, 0, -1], [-4, 0, -4], [-1.7, 0, -3.8], [5, 0, -2], [5, 0, 0.6],
@@ -364,17 +358,13 @@ export function Terrain({
       <PerimeterTree at={[-0.95, 0, -4.45]} season={season} />
 
       {/* Charming wooden Growth Oak signpost tilted toward camera */}
-      <Signpost at={[2.2, 0, 3.1]} snowCaps={palette.snowCaps} season={season} />
+      <Signpost at={[2.2, 0, 3.1]} season={season} />
 
       {/* Pond highlights or frozen ice glints */}
-      <Box at={[-4.7, -0.10, 2.22]} size={[0.56, 0.022, 0.07]} color={palette.pondHighlight} roughness={0.28} />
-      <Box at={[-4.23, -0.10, 3.15]} size={[0.35, 0.022, 0.065]} color={palette.pondHighlight} roughness={0.28} />
-      {palette.frozenPond && (
-        <>
-          <Box at={[-4.85, -0.11, 2.72]} size={[0.72, 0.02, 0.14]} color="#e6f7ff" roughness={0.26} />
-          <Box at={[-4.15, -0.11, 2.28]} size={[0.45, 0.02, 0.12]} color="#ffffff" roughness={0.22} />
-        </>
-      )}
+      <Box at={[-4.7, -0.10, 2.22]} size={[0.56, 0.022, 0.07]} color={palette.pondHighlight} season={season} roughness={0.28} />
+      <Box at={[-4.23, -0.10, 3.15]} size={[0.35, 0.022, 0.065]} color={palette.pondHighlight} season={season} roughness={0.28} />
+      <SnowCap season={season} at={[-4.85, -0.11, 2.72]} size={[0.72, 0.02, 0.14]} color="#e6f7ff" roughness={0.26} />
+      <SnowCap season={season} at={[-4.15, -0.11, 2.28]} size={[0.45, 0.02, 0.12]} color="#ffffff" roughness={0.22} />
 
       {/* Stepping stones / winter snowdrifts */}
       {[[-4.8, 1.62], [-3.62, 2.75], [-5.5, 2.12]].map(([x, z]) => (
@@ -388,12 +378,8 @@ export function Terrain({
         />
       ))}
 
-      {palette.snowCaps && (
-        <>
-          <Box at={[-5.4, 0.08, -2.55]} size={[0.65, 0.16, 0.52]} color="#f2f8ff" texture="snow" season={season} />
-          <Box at={[4.2, 0.07, 4.15]} size={[0.58, 0.14, 0.48]} color="#ecf5fd" texture="snow" season={season} />
-        </>
-      )}
+        <SnowCap at={[-5.4, 0.08, -2.55]} size={[0.65, 0.16, 0.52]} color="#f2f8ff" texture="snow" season={season} />
+        <SnowCap at={[4.2, 0.07, 4.15]} size={[0.58, 0.14, 0.48]} color="#ecf5fd" texture="snow" season={season} />
 
       {/* Warm glowing storybook lamp lanterns */}
       {[-1.55, 1.55].map((x, idx) => (
@@ -419,9 +405,7 @@ export function Terrain({
           />
           <Box at={[0, 0.88, 0]} size={[0.29, 0.09, 0.29]} color="#4e463a" texture="stone" season={season} />
           <Box at={[0, 0.94, 0]} size={[0.11, 0.06, 0.11]} color="#3d372e" />
-          {palette.snowCaps && (
-            <Box at={[0, 0.945, 0]} size={[0.27, 0.05, 0.27]} color="#f4f9ff" texture="snow" season={season} />
-          )}
+          <SnowCap at={[0, 0.945, 0]} size={[0.27, 0.05, 0.27]} color="#f4f9ff" texture="snow" season={season} />
         </group>
       ))}
     </group>

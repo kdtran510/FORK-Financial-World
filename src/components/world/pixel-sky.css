@@ -1,3 +1,11 @@
+@property --sky-horizon-from { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sky-horizon-to { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sky-mist { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sun-color { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sun-core { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --cloud-top { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --cloud-bottom { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
 .world-stage.daylight-world { background: #84caff; }
 .world-stage.daylight-world::before,
 .world-stage.daylight-world::after { display: none; }
@@ -21,7 +29,9 @@
   overflow: hidden;
   pointer-events: none;
   background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
-  transition: background 420ms ease;
+}
+.pixel-sky:not([data-still]) {
+  transition: --sky-horizon-from 6s ease, --sky-horizon-to 6s ease, --sky-mist 6s ease, --sun-color 6s ease, --sun-core 6s ease, --cloud-top 6s ease, --cloud-bottom 6s ease;
 }
 
 .pixel-sky-horizon {
@@ -71,21 +81,25 @@
   width: clamp(130px, 17vw, 255px);
   height: clamp(38px, 4.7vw, 68px);
   background: linear-gradient(var(--cloud-top) 0 72%, var(--cloud-bottom) 72%);
-  opacity: calc(.90 - var(--night-opacity) * .68);
+  opacity: var(--drift-opacity);
+  --drift-opacity: calc(.90 - var(--night-opacity) * .68);
   clip-path: polygon(0 47%,12% 47%,12% 26%,28% 26%,28% 0,58% 0,58% 18%,75% 18%,75% 39%,90% 39%,90% 57%,100% 57%,100% 84%,88% 84%,88% 100%,12% 100%,12% 84%,0 84%);
   will-change: transform;
   animation: pixel-cloud-drift 76s linear infinite;
+  filter: brightness(calc(1 - var(--rain, 0) * .2));
 }
 
 .pixel-cloud-0 { top: 21%; --cloud-scale: 1; animation-duration: 72s; animation-delay: -18s; }
-.pixel-cloud-1 { top: 11%; --cloud-scale: .72; opacity: calc(.65 - var(--night-opacity) * .45); animation-duration: 94s; animation-delay: -52s; }
+.pixel-cloud-1 { top: 11%; --cloud-scale: .72; --drift-opacity: calc(.65 - var(--night-opacity) * .45); animation-duration: 94s; animation-delay: -52s; }
 .pixel-cloud-2 { top: 40%; --cloud-scale: 1.18; animation-duration: 64s; animation-delay: -39s; }
-.pixel-cloud-3 { top: 61%; --cloud-scale: 1.32; opacity: calc(.78 - var(--night-opacity) * .58); animation-duration: 84s; animation-delay: -10s; }
-.pixel-cloud-4 { top: 71%; --cloud-scale: .76; opacity: calc(.58 - var(--night-opacity) * .40); animation-duration: 102s; animation-delay: -71s; }
+.pixel-cloud-3 { top: 61%; --cloud-scale: 1.32; --drift-opacity: calc(.78 - var(--night-opacity) * .58); animation-duration: 84s; animation-delay: -10s; }
+.pixel-cloud-4 { top: 71%; --cloud-scale: .76; --drift-opacity: calc(.58 - var(--night-opacity) * .40); animation-duration: 102s; animation-delay: -71s; }
 
 @keyframes pixel-cloud-drift {
-  from { transform: translateX(-28vw) scale(var(--cloud-scale, 1)); }
-  to { transform: translateX(124vw) scale(var(--cloud-scale, 1)); }
+  0%, 100% { opacity: 0; }
+  20%, 80% { opacity: var(--drift-opacity); }
+  from { transform: translateX(min(-28vw, -140%)) scale(var(--cloud-scale, 1)); }
+  to { transform: translateX(calc(100vw + 40%)) scale(var(--cloud-scale, 1)); }
 }
 
 /* Pixel-art birds gliding across the upper sky */
@@ -93,7 +107,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: calc(.66 - var(--night-opacity) * .64);
+  opacity: calc(var(--birds, 0) * (.66 - var(--night-opacity) * .64));
 }
 
 .pixel-bird {
@@ -134,6 +148,8 @@
 .pixel-bird-3 { top: 13%; animation-duration: 39s; animation-delay: -27s; transform: scale(.9); }
 
 @keyframes pixel-bird-glide {
+  0%, 100% { opacity: 0; }
+  18%, 82% { opacity: 1; }
   0% { transform: translate3d(-10vw, 0px, 0); }
   25% { transform: translate3d(24vw, -8px, 0); }
   50% { transform: translate3d(58vw, 4px, 0); }
@@ -151,7 +167,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: calc(.72 - var(--night-opacity) * .25);
+  opacity: calc(var(--winter, 0) * (.72 - var(--night-opacity) * .25));
 }
 
 .pixel-sky-flake {
@@ -236,3 +252,18 @@
   .pixel-cloud-4 { transform: translateX(72vw) scale(.76); }
   .pixel-sky-flake { display: none; }
 }
+
+.pixel-overcast {
+  position: absolute;
+  inset: 0;
+  opacity: var(--rain, 0);
+  background: linear-gradient(#26364d66, transparent 78%);
+}
+.pixel-sky[data-paused] * { animation-play-state: paused; }
+
+.pixel-overcast .pixel-cloud {
+  --cloud-scale: 1.55;
+  --drift-opacity: calc(.76 - var(--night-opacity) * .52);
+}
+.rain-bank-left { top: 24%; animation-duration: 89s; animation-delay: -24s; }
+.rain-bank-right { top: 16%; animation-duration: 91s; animation-delay: -61s; }

@@ -1,14 +1,14 @@
+import { ambientSeconds } from '../motion'
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, InstancedMesh, Object3D } from 'three'
 import type { MeshStandardMaterial } from 'three'
 import { sampleDaylight } from '../daylight'
 import { getWindowEmissive } from '../islandLife'
-import { SEASONS } from '../seasons'
 import type { SeasonId } from '../seasons'
 import type { SolarDaylightState } from '../solarTime'
 import type { WorldPoint } from '../../types/world'
-import { Box, noRaycast } from './blocks'
+import { Box, noRaycast, SnowCap } from './blocks'
 
 export function CommuterBusStop({
   at = [-4.85, 0, -0.35] as WorldPoint,
@@ -23,7 +23,6 @@ export function CommuterBusStop({
   solar?: SolarDaylightState
   still: boolean
 }) {
-  const snowCaps = SEASONS[season].terrain.snowCaps
   const signGlow = useRef<MeshStandardMaterial>(null)
 
   useFrame(() => {
@@ -41,9 +40,7 @@ export function CommuterBusStop({
       <Box nonInteractive at={[0.48, 0.56, -0.24]} size={[0.07, 1.00, 0.07]} color="#3e536b" />
       <Box nonInteractive at={[0, 0.56, -0.26]} size={[0.96, 0.88, 0.03]} color="#b8d9f0" roughness={0.32} />
       <Box nonInteractive at={[0, 1.08, 0.02]} size={[1.22, 0.09, 0.72]} color="#4a6585" roughness={0.78} />
-      {snowCaps && (
-        <Box nonInteractive at={[0, 1.15, 0.02]} size={[1.24, 0.06, 0.74]} color="#f5faff" texture="snow" season={season} />
-      )}
+      <SnowCap nonInteractive at={[0, 1.15, 0.02]} size={[1.24, 0.06, 0.74]} color="#f5faff" texture="snow" season={season} />
       {/* Wooden waiting bench */}
       <Box nonInteractive at={[0, 0.24, -0.06]} size={[0.78, 0.06, 0.24]} color="#9c6b43" texture="plank" season={season} />
       <Box nonInteractive at={[-0.30, 0.14, -0.06]} size={[0.07, 0.18, 0.20]} color="#4e5968" />
@@ -73,7 +70,6 @@ export function PersonalResidenceBike({
   color?: string
   season: SeasonId
 }) {
-  const snowCaps = SEASONS[season].terrain.snowCaps
   return (
     <group position={at} rotation={[0, 0.35, 0]} scale={1.12}>
       {/* Compact wooden home bike dock stand */}
@@ -91,9 +87,7 @@ export function PersonalResidenceBike({
       {/* Basket with campus book */}
       <Box nonInteractive at={[0, 0.39, 0.24]} size={[0.15, 0.11, 0.12]} color="#c48a4f" texture="plank" season={season} />
       <Box nonInteractive at={[0, 0.45, 0.24]} size={[0.10, 0.04, 0.09]} color="#4e7bb0" />
-      {snowCaps && (
-        <Box nonInteractive at={[0, 0.48, 0.04]} size={[0.14, 0.03, 0.26]} color="#f4f9ff" texture="snow" season={season} />
-      )}
+      <SnowCap nonInteractive at={[0, 0.48, 0.04]} size={[0.14, 0.03, 0.26]} color="#f4f9ff" texture="snow" season={season} />
     </group>
   )
 }
@@ -113,10 +107,10 @@ export function ResearchLabStation({
 }) {
   const tubeGlow = useRef<MeshStandardMaterial>(null)
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (!tubeGlow.current) return
     const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, { solar })
-    const pulse = still ? 0 : Math.sin(clock.elapsedTime * 3.1) * 0.14
+    const pulse = still ? 0 : Math.sin(ambientSeconds() * 3.1) * 0.14
     tubeGlow.current.emissiveIntensity = getWindowEmissive(light.nightFactor, light.sunset, season) * 0.85 + pulse
   })
 
@@ -193,10 +187,10 @@ export function GraduationCelebration({
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   }, [seeds])
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const mesh = confettiRef.current
     if (!mesh) return
-    const t = still ? 2.0 : clock.elapsedTime
+    const t = still ? 2.0 : ambientSeconds()
     for (let i = 0; i < CONFETTI_COUNT; i++) {
       const s = seeds[i]
       const y = ((s.y + t * s.speed) % 3.2) + 0.3
