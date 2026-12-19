@@ -229,10 +229,12 @@
   .landmark-menu [data-summary="wallet"] {grid-area:1 / 4 / 2 / 6}
   .landmark-menu [data-summary="progress"] {grid-area:1 / 6 / 2 / 8}
   .world-dock .camera-dock {position:absolute;right:0;top:0}
-  .scene-fit {bottom:calc(var(--hud-bottom) + 180px)}
+  .scene-fit {bottom:calc(var(--hud-bottom) + 196px)}
 }
 @media(max-width:630px) and (max-height:580px) {
-  .scene-fit {bottom:calc(var(--hud-bottom) + 96px)}
+  /* Two 44px rows, an 8px gap, and breathing room for the waterfall. */
+  .scene-fit {bottom:calc(var(--hud-bottom) + 112px)}
+  .main-menu[data-screen].has-sandbox-bar .scene-fit {top:calc(var(--hud-top) + 151px)}
 }
 @media(max-height:580px) {
   .main-menu[data-screen] .simulate-bar .simulate-toast{display:none}
