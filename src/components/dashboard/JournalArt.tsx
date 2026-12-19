@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Lock } from 'lucide-react'
+import type { IslandProgression } from '../../game/islandProgression'
 import { SEASONS } from '../../rendering/seasons'
 import type { SeasonId } from '../../rendering/seasons'
 import { DEFAULT_CAR_VISUAL } from '../../types/vehicle'
@@ -34,6 +35,7 @@ export function JournalArt({
   locked = false,
   snapshot,
   carVisual,
+  progression,
   label,
 }: {
   asset: JournalAssetId
@@ -41,6 +43,7 @@ export function JournalArt({
   locked?: boolean
   snapshot?: string
   carVisual?: CarVisualSpec
+  progression?: IslandProgression
   label?: string
 }) {
   const landmarkId = JOURNAL_TO_LANDMARK[asset]
@@ -137,13 +140,13 @@ export function JournalArt({
             alt=""
             draggable={false}
           />
-        ) : asset === 'car' ? (
-          <div className={'journal-fallback-car' + (locked ? ' is-locked' : '')}>
+        ) : asset === 'car' && !locked ? (
+          <div className="journal-fallback-car">
             <VoxelCarPreview visual={carVisual ?? DEFAULT_CAR_VISUAL} season={season} />
           </div>
         ) : (
           <div className="journal-fallback-pedestal">
-            <PixelPedestalIcon id={landmarkId} season={season} locked={locked} />
+            <PixelPedestalIcon id={landmarkId} season={season} locked={locked} progression={progression} />
           </div>
         )}
       </div>

@@ -27,8 +27,8 @@ import { dollars, sandboxDollars } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
 import { compareAutoAprToFred, predictFredCalibratedGrowth } from '../../lib/macroAnalytics'
 import type { SeasonId } from '../../rendering/seasons'
-import type { CarListing, CarVisualSpec } from '../../types/vehicle'
-import { DEFAULT_CAR_VISUAL } from '../../types/vehicle'
+import type { CarListing } from '../../types/vehicle'
+import { DEFAULT_CAR_VISUAL, listingVisual } from '../../types/vehicle'
 import { Progress } from '../ui/display'
 import { VoxelCarPreview } from './VoxelCarPreview'
 
@@ -375,14 +375,7 @@ export function SandboxCar({
   }
 
   const activeName = selectedListing?.displayName ?? 'Trail GT'
-  const activeVisual: CarVisualSpec = selectedListing
-    ? {
-        bodyStyle: selectedListing.bodyStyle,
-        paint: selectedListing.defaultPaint,
-        accent: '#f5e9dc',
-        trim: selectedListing.trim ?? 'standard',
-      }
-    : DEFAULT_CAR_VISUAL
+  const activeVisual = selectedListing ? listingVisual(selectedListing) : DEFAULT_CAR_VISUAL
 
   const draft: CarPurchase = {
     price,

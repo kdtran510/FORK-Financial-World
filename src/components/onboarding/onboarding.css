@@ -1161,3 +1161,11 @@
     min-height: 62px;
   }
 }
+
+.milestone-title {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: #fff1bd;
+  font: 700 clamp(14px, 3vw, 23px)/1.15 var(--display);
+}

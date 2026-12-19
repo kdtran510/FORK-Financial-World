@@ -1,3 +1,4 @@
+import { groundPoint } from '../layout'
 import { ambientSeconds } from '../motion'
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
@@ -62,7 +63,7 @@ export function CommuterBusStop({
 }
 
 export function PersonalResidenceBike({
-  at = [-1.50, 0, -1.65] as WorldPoint,
+  at = groundPoint(-1.18, -2.8),
   color = '#4d85b8',
   season,
 }: {
@@ -93,7 +94,7 @@ export function PersonalResidenceBike({
 }
 
 export function ResearchLabStation({
-  at = [1.20, 0, 1.85] as WorldPoint,
+  at = groundPoint(1.75, 2.95),
   season,
   transitionStartedAt,
   solar,
@@ -158,7 +159,9 @@ const CONFETTI_COLORS = ['#f5c842', '#3c6fd6', '#fff2b0', '#5a94f0']
 export function GraduationCelebration({
   season,
   still,
+  celebrating,
 }: {
+  celebrating?: boolean
   season: SeasonId
   still: boolean
 }) {
@@ -189,8 +192,8 @@ export function GraduationCelebration({
 
   useFrame(() => {
     const mesh = confettiRef.current
-    if (!mesh) return
-    const t = still ? 2.0 : ambientSeconds()
+    if (!mesh || !celebrating || still) return
+    const t = ambientSeconds()
     for (let i = 0; i < CONFETTI_COUNT; i++) {
       const s = seeds[i]
       const y = ((s.y + t * s.speed) % 3.2) + 0.3
@@ -232,6 +235,7 @@ export function GraduationCelebration({
 
       {/* Festive blue & gold confetti sparkles */}
       <instancedMesh
+        visible={Boolean(celebrating && !still)}
         ref={confettiRef}
         args={[undefined, undefined, CONFETTI_COUNT]}
         raycast={noRaycast}
@@ -256,14 +260,14 @@ export function StoryKeepsakes({
   return (
     <group>
       {hasLaptop && (
-        <group position={[-2.05, 0, -0.95]} rotation={[0, 0.5, 0]}>
+        <group position={groundPoint(-1.8,-2.35)} rotation={[0, 0.5, 0]}>
           <Box nonInteractive at={[0, 0.14, 0]} size={[0.26, 0.28, 0.24]} color="#875835" texture="plank" season={season} />
           <Box nonInteractive at={[0, 0.30, 0.02]} size={[0.22, 0.03, 0.16]} color="#adb7c2" />
           <Box nonInteractive at={[0, 0.38, -0.05]} size={[0.22, 0.15, 0.025]} color="#94c8f2" emissive="#5eaef0" emissiveIntensity={0.45} />
         </group>
       )}
       {hasStudyAbroad && (
-        <group position={[-4.65, 0, -1.35]} rotation={[0, 0.28, 0]}>
+        <group position={groundPoint(-4.65,-1.92)} rotation={[0, 0.28, 0]}>
           <Box nonInteractive at={[0, 0.18, 0]} size={[0.38, 0.34, 0.18]} color="#a35b38" roughness={0.82} />
           <Box nonInteractive at={[0, 0.37, 0]} size={[0.14, 0.05, 0.05]} color="#4a311e" />
           <Box nonInteractive at={[-0.08, 0.20, 0.095]} size={[0.09, 0.07, 0.02]} color="#f2c44d" />

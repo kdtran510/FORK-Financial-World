@@ -2,7 +2,7 @@ import { Html } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
-import { Color, Mesh, NeutralToneMapping } from 'three'
+import { BasicShadowMap, Color, Mesh, NeutralToneMapping } from 'three'
 import type { DirectionalLight, Group, HemisphereLight } from 'three'
 import { ASSET_EDUCATION } from '../data/assetEducation'
 import { landmarks } from '../data/mock'
@@ -11,7 +11,8 @@ import type { SandboxRenderState } from '../types/worldEffects'
 import { Camera, initialCameraPosition } from './Camera'
 import type { CameraCommand, CameraFrame } from './Camera'
 import type { CutsceneShotId } from './cameraFocus'
-import { FloatingCallouts, SITE_ANCHORS } from './FloatingCallouts'
+import { BANK_YAW, CAR_YAW, HOUSE_YAW, SITE_ANCHORS } from './layout'
+import { FloatingCallouts } from './FloatingCallouts'
 import { PedestalIconBaker } from './PedestalIcons'
 import { SeasonalEffects } from './SeasonalEffects'
 import { SeasonBlend } from './SeasonBlend'
@@ -21,9 +22,9 @@ import { SEASONS } from './seasons'
 import type { SeasonId } from './seasons'
 import type { SolarDaylightState } from './solarTime'
 import { Box } from './voxels/blocks'
-import { Oak, Player, SportsCar } from './voxels/Figures'
+import { Oak, Player } from './voxels/Figures'
 import { IslandLife } from './voxels/IslandLife'
-import { AssetPlaceholder } from './voxels/Placeholders'
+import { ParkingSpace } from './voxels/Placeholders'
 import { Bank, Residence } from './voxels/Structures'
 import { Terrain } from './voxels/Terrain'
 
@@ -91,6 +92,7 @@ function Site({
   onLearnMore: SceneProps['onLearnMore']
   children: ReactNode
 }) {
+  const siteName = id === 'car' ? 'Empty parking space' : id === 'house' ? 'Vacant housing' : landmarks[id].name
   const indicator = useRef<Group>(null)
   useFrame(({ clock }) => {
     if (indicator.current) indicator.current.position.y = marker + (still ? 0 : Math.sin(clock.elapsedTime * 2.2) * 0.10)
@@ -100,6 +102,7 @@ function Site({
     <group position={at}>
       {children}
       <mesh position={[0, bounds[1] / 2, 0]}
+        rotation-y={id === 'house' ? HOUSE_YAW : id === 'bank' ? BANK_YAW : id === 'car' ? CAR_YAW : 0}
         onPointerOver={event => { event.stopPropagation(); onHover(id) }}
         onPointerOut={() => onHover(null)}
         onClick={event => { event.stopPropagation(); if (event.delta <= 4) onSelect(id) }}>
@@ -144,14 +147,14 @@ function Site({
             onPointerDown={event => event.stopPropagation()}
           >
             <div className="hover-preview-head">
-              <strong>{landmarks[id].name}</strong>
+              <strong>{siteName}</strong>
               <span className="hover-preview-badge">Locked</span>
             </div>
             <p className="hover-preview-summary">{ASSET_EDUCATION[id].hoverSummary}</p>
             <button
               type="button"
               className="text-button hover-preview-cta"
-              aria-label={`Learn more about ${landmarks[id].name}`}
+              aria-label={`Learn more about ${siteName}`}
               onPointerDown={event => event.stopPropagation()}
               onClick={event => {
                 event.stopPropagation()
@@ -245,14 +248,15 @@ function Daylight({
   const ambient = useRef<HemisphereLight>(null)
   const sun = useRef<DirectionalLight>(null)
   const fill = useRef<DirectionalLight>(null)
+  const white = useRef(new Color('#fff9ed'))
   const autumn = useRef(new Color('#ffe8cf'))
   useFrame(() => {
     const light = islandLight(transitionStartedAt, still, performance.now(), season, solar)
     fill.current?.color.set('#e6f3ff').lerp(autumn.current, seasonWeight('autumn'))
     if (ambient.current) {
-      ambient.current.intensity = light.ambient
-      ambient.current.color.set(light.top)
-      ambient.current.groundColor.set(light.ground)
+      ambient.current.intensity = light.ambient + 0.08 + 1.45 * light.nightFactor
+      ambient.current.color.set(light.top).lerp(white.current, 0.56)
+      ambient.current.groundColor.set(light.ground).lerp(white.current, 0.28)
     }
     if (sun.current) {
       sun.current.intensity = light.key
@@ -265,21 +269,21 @@ function Daylight({
       ref={sun}
       color="#fff6e0"
       intensity={2.6}
-      position={[6, 15, 11]}
+      position={[-8, 15, 9]}
       castShadow
-      shadow-mapSize={[2048, 2048]}
+      shadow-mapSize={[1024, 1024]}
       shadow-camera-left={-10.5}
       shadow-camera-right={10.5}
       shadow-camera-top={10.5}
       shadow-camera-bottom={-10.5}
-      shadow-bias={-0.0004}
-      shadow-normalBias={0.025}
-      shadow-radius={2.5}
+      shadow-bias={-0.00025}
+      shadow-normalBias={0.035}
+      shadow-radius={1.2}
     />
     <directionalLight
       ref={fill}
-      intensity={0.95}
-      position={[-9, 8, 6]}
+      intensity={0.76}
+      position={[10, 6, 4]}
     />
   </>
 }
@@ -316,10 +320,13 @@ export default function Scene({
     : { house: true, car: true, bank: true, tree: true }
   const progression = sandbox?.progression
 
-  const renderLandmarkNode = (id: LandmarkId, bounds: WorldPoint, unlocked: boolean): ReactNode => {
+  const renderLandmarkNode = (id: LandmarkId, unlocked: boolean): ReactNode => {
+    const reaction = !still && sandbox?.reactions?.includes(id)
+    const celebration = !still && sandbox?.celebration
     if (id === 'player') {
       return (
         <Player
+          celebrating={Boolean(celebration && celebration.graduation)}
           outfit={outfit}
           still={still}
           raining={raining}
@@ -328,39 +335,17 @@ export default function Scene({
         />
       )
     }
-    if (!unlocked) return <AssetPlaceholder id={id} hovered={active === id} bounds={bounds} />
-    if (id === 'house') {
-      return (
-        <Residence
-          housingStyle={progression?.housingStyle ?? 'commuter'}
-          season={season}
-          transitionStartedAt={transitionStartedAt}
-          still={still}
-          solar={solar}
-        />
-      )
-    }
-    if (id === 'car') return <SportsCar visual={sandbox?.carVisual} />
-    if (id === 'bank') {
-      return (
-        <Bank
-          season={season}
-          transitionStartedAt={transitionStartedAt}
-          still={still}
-          solar={solar}
-          hasSavingsCrest={progression?.hasSavingsCrest}
-        />
-      )
-    }
-    return (
-      <Oak
-        still={still}
-        season={season}
-        stage={progression?.oakStage ?? 'mature'}
-        transitionStartedAt={transitionStartedAt}
-        solar={solar}
-      />
-    )
+    const props = { still, transitionStartedAt, solar, season, locked: !unlocked, reaction }
+    if (id === 'house') return <group rotation-y={HOUSE_YAW}>
+      <Residence {...props} housingStyle={progression?.housingStyle} />
+    </group>
+    if (id === 'bank') return <group rotation-y={BANK_YAW}>
+      <Bank {...props} hasSavingsCrest={unlocked && progression?.hasSavingsCrest} />
+    </group>
+    if (id === 'car') return <group rotation-y={CAR_YAW}>
+      <ParkingSpace occupied={unlocked} visual={sandbox?.carVisual} reaction={reaction} />
+    </group>
+    return <Oak {...props} stage={progression?.oakStage} celebrating={Boolean(celebration && celebration.oak)} />
   }
 
   const sites = (['house', 'car', 'bank', 'tree', 'player'] as const).map(id => {
@@ -369,13 +354,17 @@ export default function Scene({
     return {
       id,
       ...anchor,
+      ...(id === 'tree' && (!unlocked || progression?.oakStage === 'sapling' || progression?.oakStage === 'young')
+        ? { marker: !unlocked ? 1.59 : progression?.oakStage === 'young' ? 2.5 : 1.88,
+            bounds: [1.7, !unlocked ? 1.36 : progression?.oakStage === 'young' ? 2.2 : 1.58, 1.58] as WorldPoint }
+        : {}),
       unlocked,
       showHoverPrompt: !still && canvasHoverPrompt === id && id !== 'player' && !unlocked,
-      node: renderLandmarkNode(id, anchor.bounds, unlocked),
+      node: renderLandmarkNode(id, unlocked),
     }
   })
 
-  return <Canvas orthographic shadows dpr={[1, 2]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
+  return <Canvas orthographic shadows={{type: BasicShadowMap}} dpr={[1, 1.75]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
     <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} />
@@ -385,6 +374,7 @@ export default function Scene({
       <SeasonalEffects still={still} raining={raining} />
       <IslandLife
         season={season}
+        celebrating={sandbox?.celebration?.graduation}
         raining={raining}
         unlocked={resolvedUnlocked}
         progression={progression}
@@ -414,7 +404,7 @@ export default function Scene({
       const urgent = cards.some(item => item.urgent)
       const due = Math.min(...cards.map(item => item.remaining ?? Infinity))
       const label = cards.map(item => item.title).join(', ')
-      return <Html key={id} position={[at[0], marker + 0.35, at[2]]} center zIndexRange={[14, 11]}>
+      return <Html key={id} position={[at[0], at[1] + marker + 0.35, at[2]]} center zIndexRange={[14, 11]}>
         <button type="button" className="island-envelope" data-urgent={urgent}
           aria-label={`Open event: ${label}`} title={label}
           onPointerDown={event => event.stopPropagation()}
@@ -426,6 +416,7 @@ export default function Scene({
     })}
     {onPedestalSnapshots && (
       <PedestalIconBaker
+        unlocked={resolvedUnlocked}
         season={season}
         outfit={outfit}
         carVisual={sandbox?.carVisual}
@@ -434,6 +425,7 @@ export default function Scene({
       />
     )}
     <Camera
+      milestone={sandbox?.celebration ? sandbox.celebration.graduation ? 'player' : 'tree' : null}
       focus={focused}
       eventSpot={sandbox?.eventSpot}
       command={command}

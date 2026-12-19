@@ -1,8 +1,9 @@
+import { sitePoint } from './layout.ts'
 import type { LandmarkId, WorldPoint } from '../types/world.ts'
 
-export const OVERVIEW_POSITION: WorldPoint = [16, 14, 18]
-export const OVERVIEW_TARGET: WorldPoint = [0, -0.45, 0]
-export const ARRIVAL_POSITION: WorldPoint = [23, 21, 25]
+export const OVERVIEW_POSITION: WorldPoint = [4.7, 17.6, 24]
+export const OVERVIEW_TARGET: WorldPoint = [0, 0.42, 0.25]
+export const ARRIVAL_POSITION: WorldPoint = [10, 22, 26]
 export const ARRIVAL_TARGET: WorldPoint = [0, 0.75, 0]
 export const ARRIVAL_ZOOM_FACTOR = 0.62
 export const LANDMARK_ORDER: readonly LandmarkId[] = ['house', 'car', 'bank', 'tree', 'player']
@@ -26,11 +27,11 @@ export type LandmarkCameraSpec = {
 }
 
 export const LANDMARK_CAMERA_POSES: Record<LandmarkId, LandmarkCameraSpec> = {
-  house: { anchor: [-3.37, 1.25, -2.48], offset: [9.5, 7.2, 13.5], zoomScale: 2.05 },
-  car: { anchor: [-3.24, 0.45, 0.95], offset: [-9.5, 5.5, 11.5], zoomScale: 2.55 },
-  bank: { anchor: [3.02, 1.2, -2.63], offset: [8.5, 7.2, 14.0], zoomScale: 2.0 },
-  tree: { anchor: [3.63, 1.5, 2.44], offset: [10.5, 7.0, 12.5], zoomScale: 1.95 },
-  player: { anchor: [0.25, 0.9, 1.06], offset: [6.5, 5.5, 12.5], zoomScale: 2.75 },
+  house: { anchor: sitePoint('house', 1.4), offset: [2, 7, 16], zoomScale: 2.05 },
+  car: { anchor: sitePoint('car', 0.6), offset: [1.5, 6.5, 15], zoomScale: 2.55 },
+  bank: { anchor: sitePoint('bank', 1.36), offset: [4, 7, 16], zoomScale: 2.0 },
+  tree: { anchor: sitePoint('tree', 1.55), offset: [10.5, 7.0, 12.5], zoomScale: 1.95 },
+  player: { anchor: sitePoint('player', 1.0), offset: [3, 5.5, 14], zoomScale: 2.75 },
 }
 
 export function easeInOutCubic(t: number): number {
@@ -41,7 +42,7 @@ export function easeInOutCubic(t: number): number {
 }
 
 export function computeOverviewFit(viewport: ViewportSize, frame?: ViewportSize): number {
-  return Math.min((frame?.width ?? viewport.width) / 17.4, (frame?.height ?? viewport.height) / 12.6)
+  return Math.min((frame?.width ?? viewport.width) / 15.3, (frame?.height ?? viewport.height) / 13.4)
 }
 
 export function getArrivalPose(viewport: ViewportSize, frame?: ViewportSize): CameraPose {
@@ -82,7 +83,9 @@ export function getCameraPose(
   if (!focus) {
     return {
       position: [...OVERVIEW_POSITION],
-      target: [...OVERVIEW_TARGET],
+      target: viewport.height <= 480 && viewport.width > viewport.height
+        ? [0, 1.26, 0.25]
+        : [...OVERVIEW_TARGET],
       zoom: fit,
     }
   }
@@ -125,25 +128,25 @@ export function getCutscenePose(
     case 'character':
       return {
         position: [6.8, 5.8, 12.2],
-        target: [0.25, 0.45, 1.06],
+        target: sitePoint('player', 0.65),
         zoom: Math.max(1, fit * 2.15),
       }
     case 'island-wide':
       return {
         position: [19.5, 16.5, 16.5],
-        target: [0, -0.8, 0],
+        target: [0, 0.3, 0.25],
         zoom: Math.max(1, fit * 0.94),
       }
     case 'bank-home':
       return {
-        position: [11.5, 9.6, 13.5],
-        target: [-0.2, 0.4, -2.5],
+        position: [2.5, 10.6, 15.5],
+        target: [-0.3, 1.72, -3.4],
         zoom: Math.max(1, fit * 1.48),
       }
     case 'car-tree':
       return {
-        position: [10.5, 9.0, 15.0],
-        target: [0.1, 0.2, 1.5],
+        position: [3.5, 10, 16],
+        target: [0.1, 0.9, 1.75],
         zoom: Math.max(1, fit * 1.44),
       }
     case 'hero-overview':

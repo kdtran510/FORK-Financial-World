@@ -56,6 +56,15 @@ export const DEFAULT_CAR_VISUAL: CarVisualSpec = {
   trim: 'spoiler',
 }
 
+export function listingVisual(listing: CarListing): CarVisualSpec {
+  return {
+    bodyStyle: listing.bodyStyle,
+    paint: listing.defaultPaint,
+    accent: DEFAULT_CAR_VISUAL.accent,
+    trim: listing.trim ?? 'standard',
+  }
+}
+
 function clampColorByte(value: number): number {
   return Math.max(0, Math.min(255, Math.round(value)))
 }

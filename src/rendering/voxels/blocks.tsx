@@ -127,9 +127,11 @@ export function BlockField({
   texture,
   season,
   icicles = false,
-  roughness = 0.86,
+  castShadow = true,
+  roughness,
 }: {
   icicles?: boolean
+  castShadow?: boolean
   blocks: Block[]
   texture?: VoxelTextureKind
   season?: SeasonId
@@ -159,7 +161,7 @@ export function BlockField({
     const colors = field.instanceColor
     if (!blend || !colors) return
     const end = colors.array.slice()
-    const interpolate = start && season !== blend.season && start.length === end.length
+    const interpolate = start && season && season !== blend.season && start.length === end.length
     const update = (p: number) => {
       if (interpolate) {
         for (let i = 0; i < end.length; i += 3) {
@@ -188,11 +190,9 @@ export function BlockField({
   if (blocks.length === 0) return null
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, blocks.length]} castShadow receiveShadow>
+    <instancedMesh ref={mesh} args={[undefined, undefined, blocks.length]} castShadow={castShadow} receiveShadow raycast={noRaycast}>
       <boxGeometry />
-      <meshStandardMaterial
-        roughness={roughness}
-      />
+      {roughness === undefined ? <meshLambertMaterial /> : <meshStandardMaterial roughness={roughness} />}
     </instancedMesh>
   )
 }

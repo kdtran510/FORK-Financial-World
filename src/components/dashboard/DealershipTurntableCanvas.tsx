@@ -1,7 +1,9 @@
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
+import { NeutralToneMapping } from 'three'
 import type { Group } from 'three'
+import { PreviewLights } from '../../rendering/PreviewLights'
 import { VoxelCar } from '../../rendering/voxels/VoxelCar.tsx'
 import type { CarVisualSpec } from '../../types/vehicle.ts'
 
@@ -35,7 +37,7 @@ function TurntableRig({
         <meshStandardMaterial color="#2f3f48" roughness={0.5} />
       </mesh>
 
-      <group position={[0, 0, 0]} scale={[1.05, 1.05, 1.05]}>
+      <group position={[0, -0.03, 0]} rotation={[0, Math.PI / 2, 0]}>
         <VoxelCar visual={visual} />
       </group>
     </group>
@@ -53,13 +55,12 @@ export function DealershipTurntableCanvas({
     <div className="dealership-turntable-canvas">
       <Canvas
         dpr={[1, 1.5]}
+        frameloop={spinning ? 'always' : 'demand'}
         shadows={false}
-        camera={{ position: [3.2, 1.85, 3.2], fov: 34 }}
-        gl={{ antialias: true, alpha: true, powerPreference: 'default' }}
+        camera={{ position: [3.85, 2.2, 3.85], fov: 36 }}
+        gl={{ antialias: true, alpha: true, powerPreference: 'default', toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 }}
       >
-        <ambientLight intensity={1.7} color="#fff7e6" />
-        <directionalLight position={[4, 6, 3]} intensity={1.65} color="#fff8e0" />
-        <directionalLight position={[-3, 3, -3]} intensity={0.75} color="#b7d9f0" />
+        <PreviewLights />
         <TurntableRig visual={visual} spinning={spinning} />
         <OrbitControls
           enableZoom={false}

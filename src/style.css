@@ -3212,8 +3212,7 @@ svg.lucide {
   filter: drop-shadow(0 6px 6px rgba(34, 48, 68, .28));
 }
 .landmark-menu > button.landmark-tile .pedestal-img.is-locked {
-  opacity: .84;
-  filter: saturate(.48) brightness(1.04) drop-shadow(0 6px 6px rgba(34, 48, 68, .22));
+  filter: saturate(.85) drop-shadow(0 6px 6px rgba(34, 48, 68, .22));
 }
 .landmark-menu > button.landmark-tile .pedestal-svg {
   display: block;
@@ -3223,8 +3222,7 @@ svg.lucide {
   filter: drop-shadow(0 5px 5px rgba(38, 52, 72, .26));
 }
 .landmark-menu > button.landmark-tile .pedestal-svg.is-locked {
-  opacity: .84;
-  filter: saturate(.55) brightness(1.04) drop-shadow(0 5px 5px rgba(38, 52, 72, .22));
+  filter: saturate(.85) drop-shadow(0 5px 5px rgba(38, 52, 72, .22));
 }
 
 .landmark-plate {
@@ -4209,14 +4207,10 @@ svg.lucide {
   filter: drop-shadow(0 6px 8px rgba(34, 52, 74, 0.2));
 }
 .journal-live-sprite.is-locked {
-  filter: saturate(0.28) brightness(1.06) hue-rotate(185deg) drop-shadow(0 4px 6px rgba(45, 72, 108, 0.16));
-  opacity: 0.72;
+  filter: saturate(.85) drop-shadow(0 4px 6px rgba(45, 72, 108, 0.16));
 }
 .journal-fallback-car {
   width: 156px;
-}
-.journal-fallback-car.is-locked {
-  filter: saturate(0.32) opacity(0.75);
 }
 .journal-fallback-pedestal .pedestal-svg {
   width: 120px;

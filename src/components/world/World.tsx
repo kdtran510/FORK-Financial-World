@@ -3,12 +3,14 @@ import type { FocusEvent, ReactNode } from 'react'
 import { LocateFixed, Lock } from 'lucide-react'
 import { ASSET_EDUCATION } from '../../data/assetEducation'
 import { landmarks } from '../../data/mock'
+import { HOUSING_STYLES } from '../../game/collegeTimeline'
 import type { LandmarkId } from '../../types/world'
 import type { SandboxRenderState } from '../../types/worldEffects'
 import type { CameraAction, CameraCommand, CameraFrame } from '../../rendering/Camera'
 import type { CutsceneShotId } from '../../rendering/cameraFocus'
 import { ambientSeconds, setWeather, startAmbient } from '../../rendering/motion'
 import { getPeriodicWeather } from '../../rendering/islandLife'
+import { currentPedestalSnapshot, getPedestalCacheKey } from '../../rendering/pedestalSpec'
 import type { SeasonId } from '../../rendering/seasons'
 import { useLocalSolarState } from '../../rendering/solarTime'
 import { PixelPedestalIcon } from './PixelPedestalIcons'
@@ -220,28 +222,33 @@ export function World({
     hoverId && hoverId !== 'player' && sandbox?.active && !sandbox.unlockedAssets[hoverId],
   )
 
-  const resolveLandmarkName = (id: LandmarkId) =>
-    id === 'car' && sandbox?.carName
-      ? sandbox.carName
-      : id === 'player' && sandbox?.playerName
-        ? sandbox.playerName
-        : landmarks[id].name
+  function resolveLandmarkName(id: LandmarkId) {
+    if (sandbox?.active) {
+      if (id === 'car' && !sandbox.unlockedAssets.car) return 'Empty parking space'
+      if (id === 'house' && !sandbox.unlockedAssets.house) return 'Vacant housing'
+      if (id === 'house' && sandbox.progression) return HOUSING_STYLES[sandbox.progression.housingStyle].label
+    }
+    if (id === 'car' && sandbox?.carName) return sandbox.carName
+    if (id === 'player' && sandbox?.playerName) return sandbox.playerName
+    return landmarks[id].name
+  }
 
   function renderDockHoverCard() {
     if (!showDockHoverCard || !hoverId) return null
+    const hoverTitle = resolveLandmarkName(hoverId)
     if (isHoverLocked) {
       return (
         <div
           className="hover-card hover-preview-card is-locked"
           data-testid="placeholder-hover-card"
           role="region"
-          aria-label={`${landmarks[hoverId].name} preview`}
+          aria-label={`${hoverTitle} preview`}
           onMouseEnter={clearHoverTimeout}
           onMouseLeave={() => scheduleDismiss('dock')}
           onBlur={handleDockBlur}
         >
           <div className="hover-preview-head">
-            <strong>{landmarks[hoverId].name}</strong>
+            <strong>{hoverTitle}</strong>
             <span className="hover-preview-badge">Locked</span>
           </div>
           <p className="hover-preview-summary">{ASSET_EDUCATION[hoverId].hoverSummary}</p>
@@ -259,7 +266,6 @@ export function World({
         </div>
       )
     }
-    const hoverTitle = resolveLandmarkName(hoverId)
     return (
       <div
         className="hover-card"
@@ -316,6 +322,8 @@ export function World({
           {items.map(({ id, label }) => {
             const locked = id !== 'player' && Boolean(sandbox?.active && !sandbox.unlockedAssets[id])
             const landmarkName = resolveLandmarkName(id)
+            const key = getPedestalCacheKey(id, season, outfit, sandbox?.carVisual, sandbox?.progression, !locked)
+            const snapshot = currentPedestalSnapshot(pedestalSnapshots, id, key)
             return (
               <Fragment key={id}>
                 <button
@@ -336,17 +344,19 @@ export function World({
                   }}
                 >
                   <span className="landmark-pedestal" aria-hidden="true">
-                    {pedestalSnapshots[id] ? (
+                    {snapshot ? (
                       <img
+                        key={key}
                         className={'pedestal-img' + (locked ? ' is-locked' : '')}
-                        src={pedestalSnapshots[id]}
+                        src={snapshot}
                         alt=""
                         width={92}
                         height={84}
                         draggable={false}
                       />
                     ) : (
-                      <PixelPedestalIcon id={id} season={season} locked={locked} />
+                      <PixelPedestalIcon id={id} season={season} locked={locked} outfit={outfit}
+                        progression={sandbox?.progression} carVisual={sandbox?.carVisual} />
                     )}
                   </span>
                   <span className="landmark-plate">

@@ -38,7 +38,7 @@ npm run preview
 ## World coordinates and units
 
 - Use Three.js right-handed coordinates and `[x, y, z]` order. `+Y` is up, and the island occupies the XZ plane. `+X` is the east axis and `+Z` is the south axis when laying out the island. The default camera looks in from positive X, Y, and Z. Landmark fronts generally face local `+Z`.
-- One world unit is one terrain tile along X or Z. The top of regular grass and paths is `y = 0`. Place model group origins at ground level. `Box` takes a center position and full dimensions along each axis.
+- One world unit is one terrain tile along X or Z. The plaza is at `y = 0` and the upper lawn is at `y = 0.8`. Use `src/rendering/layout.ts` for terrain heights, stair treads, pond level and landmark anchors. Place model group origins at ground level. `Box` takes a center position and full dimensions along each axis.
 - Use radians for rotations and seconds for animation time. Express future movement rates in world units per second. Keep viewport pixels and camera zoom in the rendering or UI layer.
 
 ## Assets
