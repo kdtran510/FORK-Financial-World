@@ -201,6 +201,7 @@ export function sampleBirdPose(
   index: number,
   elapsedSec: number,
   season: SeasonId,
+  autumnLift = season === 'autumn' ? 0.3 : 0,
 ): {
   at: WorldPoint
   yaw: number
@@ -213,7 +214,7 @@ export function sampleBirdPose(
   const rz = 4.2 + ((index + 1) % 3) * 1.15
   const x = Math.cos(angle) * rx
   const z = Math.sin(angle) * rz - 0.5
-  const baseY = season === 'autumn' ? 4.95 : 4.65
+  const baseY = 4.65 + autumnLift
   const y = baseY + (index % 3) * 0.48 + Math.sin(elapsedSec * 1.3 + index * 1.7) * 0.18
 
   const vx = -Math.sin(angle) * rx * speed
@@ -266,10 +267,12 @@ export type BoatLane = {
 // Constant (x + z) lanes move purely horizontally across the orthographic view
 // at screenY ≈ -4.5..-5.0: below the island stone underside and cleanly above the dock.
 export const BOAT_LANES: readonly BoatLane[] = [
-  { kind: 'ferry', sumOffset: 3.6, baseY: -2.75, speed: 0.72, direction: 1, phase: 3.5, color: '#d95745' },
-  { kind: 'sailboat', sumOffset: 4.1, baseY: -2.95, speed: 0.55, direction: -1, phase: 11.0, color: '#538ec2' },
-  { kind: 'sailboat', sumOffset: 3.2, baseY: -3.05, speed: 0.62, direction: 1, phase: 16.5, color: '#e0a943' },
+  { kind: 'ferry', sumOffset: 3.6, baseY: -2.75, speed: 0.72, direction: 1, phase: 10, color: '#d95745' },
+  { kind: 'sailboat', sumOffset: 4.1, baseY: -2.95, speed: 0.55, direction: -1, phase: 17.5, color: '#538ec2' },
+  { kind: 'sailboat', sumOffset: 3.2, baseY: -3.05, speed: 0.62, direction: 1, phase: 21, color: '#e0a943' },
 ]
+
+export const BOAT_SPAN = 30
 
 export function sampleBoatPose(
   index: number,
@@ -277,13 +280,14 @@ export function sampleBoatPose(
 ): {
   at: WorldPoint
   yaw: number
+  phase: number
   bobY: number
   pitch: number
   kind: 'ferry' | 'sailboat'
 } {
   const lane = BOAT_LANES[index % BOAT_LANES.length]
-  const halfSpan = 8.5
-  const span = halfSpan * 2
+  const span = BOAT_SPAN
+  const halfSpan = span / 2
   const raw = ((elapsedSec * lane.speed + lane.phase) % span + span) % span
   const s = lane.direction > 0 ? -halfSpan + raw : halfSpan - raw
   const diag = s * 0.7071
@@ -297,6 +301,7 @@ export function sampleBoatPose(
   return {
     at: [x, lane.baseY + bobY, z],
     yaw,
+    phase: raw / span,
     bobY,
     pitch,
     kind: lane.kind,

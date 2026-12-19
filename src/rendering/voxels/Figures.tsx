@@ -1,3 +1,5 @@
+import { ambientSeconds, rainIntensity, smooth } from '../motion'
+import { CrownLayer } from '../SeasonBlend'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { Group, MeshStandardMaterial, PointLight } from 'three'
@@ -8,7 +10,7 @@ import { SEASONS } from '../seasons'
 import type { SeasonId } from '../seasons'
 import type { SolarDaylightState } from '../solarTime'
 import type { CarVisualSpec } from '../../types/vehicle'
-import { Box } from './blocks'
+import { Box, SnowCap } from './blocks'
 import { VoxelUmbrella } from './IslandLife'
 import { VoxelCar } from './VoxelCar'
 
@@ -30,8 +32,16 @@ export function Player({
   postGradStarted?: boolean
 }) {
   const body = useRef<Group>(null)
-  useFrame(({ clock }) => {
-    if (body.current) body.current.position.y = still ? 0 : Math.sin(clock.elapsedTime * 2.7) * 0.03
+  const arm = useRef<Group>(null)
+  const umbrella = useRef<Group>(null)
+  useFrame(() => {
+    const open = still ? Number(raining) : smooth((rainIntensity() - 0.12) / 0.35)
+    if (body.current) body.current.position.y = still ? 0 : Math.sin(ambientSeconds() * 2.7) * 0.03
+    if (arm.current) arm.current.rotation.x = -1.15 * open
+    if (umbrella.current) {
+      umbrella.current.visible = open > 0
+      umbrella.current.scale.setScalar(open)
+    }
   })
 
   return (
@@ -58,7 +68,7 @@ export function Player({
           <Box at={[side * 0.12, 1.37, 0.24]} size={[0.064, 0.056, 0.034]} color="#3a3f35" />
           <group
             position={[side * 0.34, 1.00, 0]}
-            rotation={[side === 1 && raining ? -1.15 : 0, 0, 0]}
+            ref={side === 1 ? arm : undefined}
           >
             <Box at={[0, -0.17, 0]} size={[0.16, 0.46, 0.26]} color={outfit} roughness={0.84} />
             <Box at={[0, -0.45, 0.03]} size={[0.16, 0.16, 0.25]} color="#c99568" roughness={0.84} />
@@ -75,7 +85,9 @@ export function Player({
           <Box at={[-0.065, 0.02, 0]} size={[0.02, 0.06, 0.08]} color="#f0c348" roughness={0.35} />
         </group>
       )}
-      {raining && <VoxelUmbrella at={[0.38, 1.16, 0.24]} color="#4d85b8" />}
+      <group ref={umbrella} position={[0.38, 1.16, 0.24]} visible={false}>
+        <VoxelUmbrella at={[0, 0, 0]} color="#4d85b8" />
+      </group>
     </group>
   )
 }
@@ -98,10 +110,10 @@ export function Oak({
   const lanternLight = useRef<PointLight>(null)
   const tree = SEASONS[season].tree
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     if (crown.current) {
       const swayAmp = tree.bare ? 0.008 : stage === 'sapling' ? 0.032 : 0.023
-      crown.current.rotation.z = still ? 0 : Math.sin(clock.elapsedTime * 1.35) * swayAmp
+      crown.current.rotation.z = still ? 0 : Math.sin(ambientSeconds() * 1.35) * swayAmp
     }
     if (stage === 'flourishing') {
       const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, { solar })
@@ -124,21 +136,22 @@ export function Oak({
         <Box at={[-0.09, 0.56, 0]} size={[0.20, 0.04, 0.09]} color="#c9b489" />
         <Box at={[0, 0.44, 0]} size={[0.17, 0.84, 0.17]} color={tree.trunk} texture="bark" season={season} />
         <group ref={crown} position={[0, 0.84, 0]}>
-          {tree.bare ? (
+          <CrownLayer season={season} bare>
             <>
-              <Box at={[0.08, 0.14, 0]} size={[0.22, 0.09, 0.09]} color={tree.canopy[1]} texture="bark" season={season} />
-              <Box at={[-0.08, 0.22, 0.04]} size={[0.20, 0.08, 0.08]} color={tree.canopy[2]} texture="bark" season={season} />
-              {tree.snowTufts && (
-                <Box at={[0.08, 0.20, 0]} size={[0.18, 0.05, 0.10]} color={tree.accents[0]} texture="snow" season={season} />
+              <Box at={[0.08, 0.14, 0]} size={[0.22, 0.09, 0.09]} color={SEASONS.winter.tree.canopy[1]} texture="bark" season={season} />
+              <Box at={[-0.08, 0.22, 0.04]} size={[0.20, 0.08, 0.08]} color={SEASONS.winter.tree.canopy[2]} texture="bark" season={season} />
+              {SEASONS.winter.tree.snowTufts && (
+                <SnowCap at={[0.08, 0.20, 0]} size={[0.18, 0.05, 0.10]} color={SEASONS.winter.tree.accents[0]} texture="snow" season={season} />
               )}
             </>
-          ) : (
+          </CrownLayer>
+          <CrownLayer season={season}>
             <>
               <Box at={[0, 0.16, 0]} size={[0.56, 0.34, 0.56]} color={tree.canopy[0]} texture="foliage" season={season} />
               <Box at={[0.12, 0.36, -0.06]} size={[0.36, 0.22, 0.36]} color={tree.canopy[3]} texture="foliage" season={season} />
               <Box at={[-0.14, 0.26, 0.14]} size={[0.16, 0.12, 0.14]} color={tree.accents[0]} texture="foliage" season={season} />
             </>
-          )}
+          </CrownLayer>
         </group>
       </group>
     )
@@ -150,26 +163,27 @@ export function Oak({
         <Box at={[0, 0.64, 0]} size={[0.34, 1.28, 0.36]} color={tree.trunk} texture="bark" season={season} />
         <Box at={[0.12, 0.15, 0.15]} size={[0.48, 0.30, 0.32]} color={tree.root} texture="bark" season={season} />
         <group ref={crown} position={[0, 1.12, 0]}>
-          {tree.bare ? (
+          <CrownLayer season={season} bare>
             <>
-              <Box at={[0, 0.26, 0]} size={[0.24, 0.52, 0.24]} color={tree.trunk} texture="bark" season={season} />
-              <Box at={[0.32, 0.30, 0]} size={[0.54, 0.14, 0.14]} color={tree.canopy[1]} texture="bark" season={season} />
-              <Box at={[-0.30, 0.40, 0.08]} size={[0.50, 0.12, 0.14]} color={tree.canopy[2]} texture="bark" season={season} />
-              {tree.snowTufts && (
+              <Box at={[0, 0.26, 0]} size={[0.24, 0.52, 0.24]} color={SEASONS.winter.tree.trunk} texture="bark" season={season} />
+              <Box at={[0.32, 0.30, 0]} size={[0.54, 0.14, 0.14]} color={SEASONS.winter.tree.canopy[1]} texture="bark" season={season} />
+              <Box at={[-0.30, 0.40, 0.08]} size={[0.50, 0.12, 0.14]} color={SEASONS.winter.tree.canopy[2]} texture="bark" season={season} />
+              {SEASONS.winter.tree.snowTufts && (
                 <>
-                  <Box at={[0.36, 0.39, 0]} size={[0.34, 0.06, 0.16]} color={tree.accents[0]} texture="snow" season={season} />
-                  <Box at={[-0.32, 0.48, 0.08]} size={[0.32, 0.06, 0.15]} color={tree.accents[1]} texture="snow" season={season} />
+                  <SnowCap at={[0.36, 0.39, 0]} size={[0.34, 0.06, 0.16]} color={SEASONS.winter.tree.accents[0]} texture="snow" season={season} />
+                  <SnowCap at={[-0.32, 0.48, 0.08]} size={[0.32, 0.06, 0.15]} color={SEASONS.winter.tree.accents[1]} texture="snow" season={season} />
                 </>
               )}
             </>
-          ) : (
+          </CrownLayer>
+          <CrownLayer season={season}>
             <>
               <Box at={[0, 0.24, 0]} size={[1.18, 0.54, 1.18]} color={tree.canopy[0]} texture="foliage" season={season} />
               <Box at={[0.26, 0.54, -0.08]} size={[0.88, 0.56, 0.88]} color={tree.canopy[2]} texture="foliage" season={season} />
               <Box at={[-0.18, 0.80, 0.06]} size={[0.66, 0.32, 0.66]} color={tree.canopy[4]} texture="foliage" season={season} />
               <Box at={[0.42, 0.60, 0.38]} size={[0.20, 0.16, 0.12]} color={tree.accents[0]} texture="foliage" season={season} />
             </>
-          )}
+          </CrownLayer>
         </group>
       </group>
     )
@@ -185,46 +199,47 @@ export function Oak({
       {isFlourishing && (
         <Box at={[-0.26, 0.20, 0.26]} size={[0.44, 0.32, 0.38]} color={tree.root} texture="bark" season={season} />
       )}
-      {tree.bare ? (
-        <group ref={crown} position={[0, 1.42, 0]}>
+      <group ref={crown} position={[0, 1.42, 0]}>
+        <CrownLayer season={season} bare>
           {/* Dormant bare winter limbs + frosted snow caps */}
-          <Box at={[0, 0.46, 0]} size={[0.34, 0.92, 0.34]} color={tree.trunk} texture="bark" season={season} />
-          <Box at={[0.48, 0.42, -0.05]} size={[0.82, 0.18, 0.18]} color={tree.canopy[1]} texture="bark" season={season} />
-          <Box at={[0.78, 0.66, -0.05]} size={[0.22, 0.44, 0.18]} color={tree.canopy[2]} texture="bark" season={season} />
-          <Box at={[-0.46, 0.55, 0.12]} size={[0.78, 0.16, 0.18]} color={tree.canopy[1]} texture="bark" season={season} />
-          <Box at={[-0.74, 0.82, 0.12]} size={[0.18, 0.46, 0.16]} color={tree.canopy[2]} texture="bark" season={season} />
-          <Box at={[0.08, 0.88, -0.34]} size={[0.22, 0.16, 0.62]} color={tree.canopy[1]} texture="bark" season={season} />
-          <Box at={[-0.08, 1.05, 0.28]} size={[0.18, 0.14, 0.52]} color={tree.canopy[2]} texture="bark" season={season} />
-          <Box at={[0.04, 1.15, 0]} size={[0.22, 0.58, 0.22]} color={tree.canopy[1]} texture="bark" season={season} />
-          {tree.snowTufts && (
+          <Box at={[0, 0.46, 0]} size={[0.34, 0.92, 0.34]} color={SEASONS.winter.tree.trunk} texture="bark" season={season} />
+          <Box at={[0.48, 0.42, -0.05]} size={[0.82, 0.18, 0.18]} color={SEASONS.winter.tree.canopy[1]} texture="bark" season={season} />
+          <Box at={[0.78, 0.66, -0.05]} size={[0.22, 0.44, 0.18]} color={SEASONS.winter.tree.canopy[2]} texture="bark" season={season} />
+          <Box at={[-0.46, 0.55, 0.12]} size={[0.78, 0.16, 0.18]} color={SEASONS.winter.tree.canopy[1]} texture="bark" season={season} />
+          <Box at={[-0.74, 0.82, 0.12]} size={[0.18, 0.46, 0.16]} color={SEASONS.winter.tree.canopy[2]} texture="bark" season={season} />
+          <Box at={[0.08, 0.88, -0.34]} size={[0.22, 0.16, 0.62]} color={SEASONS.winter.tree.canopy[1]} texture="bark" season={season} />
+          <Box at={[-0.08, 1.05, 0.28]} size={[0.18, 0.14, 0.52]} color={SEASONS.winter.tree.canopy[2]} texture="bark" season={season} />
+          <Box at={[0.04, 1.15, 0]} size={[0.22, 0.58, 0.22]} color={SEASONS.winter.tree.canopy[1]} texture="bark" season={season} />
+          {SEASONS.winter.tree.snowTufts && (
             <>
-              <Box at={[0.56, 0.54, -0.05]} size={[0.48, 0.09, 0.21]} color={tree.accents[0]} texture="snow" season={season} />
-              <Box at={[-0.52, 0.66, 0.12]} size={[0.46, 0.09, 0.21]} color={tree.accents[1]} texture="snow" season={season} />
-              <Box at={[0.04, 1.46, 0]} size={[0.28, 0.10, 0.28]} color={tree.accents[0]} texture="snow" season={season} />
-              <Box at={[0.08, 0.99, -0.40]} size={[0.25, 0.08, 0.42]} color={tree.accents[1]} texture="snow" season={season} />
-              <Box at={[-0.08, 1.15, 0.34]} size={[0.22, 0.07, 0.34]} color={tree.accents[0]} texture="snow" season={season} />
+              <SnowCap at={[0.56, 0.54, -0.05]} size={[0.48, 0.09, 0.21]} color={SEASONS.winter.tree.accents[0]} texture="snow" season={season} />
+              <SnowCap at={[-0.52, 0.66, 0.12]} size={[0.46, 0.09, 0.21]} color={SEASONS.winter.tree.accents[1]} texture="snow" season={season} />
+              <SnowCap at={[0.04, 1.46, 0]} size={[0.28, 0.10, 0.28]} color={SEASONS.winter.tree.accents[0]} texture="snow" season={season} />
+              <SnowCap at={[0.08, 0.99, -0.40]} size={[0.25, 0.08, 0.42]} color={SEASONS.winter.tree.accents[1]} texture="snow" season={season} />
+              <SnowCap at={[-0.08, 1.15, 0.34]} size={[0.22, 0.07, 0.34]} color={SEASONS.winter.tree.accents[0]} texture="snow" season={season} />
             </>
           )}
-        </group>
-      ) : (
-        <group ref={crown} position={[0, 1.42, 0]} scale={isFlourishing ? 1.12 : 1}>
-          <Box at={[0, 0.38, 0]} size={[1.68, 0.74, 1.68]} color={tree.canopy[0]} texture="foliage" season={season} />
-          <Box at={[0.70, 0.75, -0.10]} size={[1.08, 0.84, 1.32]} color={tree.canopy[1]} texture="foliage" season={season} />
-          <Box at={[-0.58, 0.72, 0.17]} size={[1.04, 0.87, 1.34]} color={tree.canopy[2]} texture="foliage" season={season} />
-          <Box at={[0.11, 1.16, -0.22]} size={[1.48, 0.83, 1.34]} color={tree.canopy[3]} texture="foliage" season={season} />
-          <Box at={[-0.05, 1.63, 0.04]} size={[1.06, 0.38, 1.02]} color={tree.canopy[4]} texture="foliage" season={season} />
-          <Box at={[0.82, 0.99, 0.59]} size={[0.31, 0.24, 0.14]} color={tree.accents[0]} texture="foliage" season={season} />
-          <Box at={[-0.49, 1.23, 0.50]} size={[0.26, 0.26, 0.14]} color={tree.accents[1]} texture="foliage" season={season} />
-          <Box at={[0.26, 1.72, 0.36]} size={[0.28, 0.20, 0.24]} color={tree.accents[0]} texture="foliage" season={season} />
-          {isFlourishing && (
-            <>
-              <Box at={[0.04, 1.90, -0.04]} size={[0.76, 0.28, 0.74]} color={tree.canopy[4]} texture="foliage" season={season} />
-              <Box at={[0.62, 1.36, 0.44]} size={[0.26, 0.22, 0.22]} color={tree.accents[1]} texture="foliage" season={season} />
-              <Box at={[-0.78, 0.88, -0.32]} size={[0.24, 0.22, 0.20]} color={tree.accents[0]} texture="foliage" season={season} />
-            </>
-          )}
-        </group>
-      )}
+        </CrownLayer>
+        <CrownLayer season={season}>
+          <group scale={isFlourishing ? 1.12 : 1}>
+            <Box at={[0, 0.38, 0]} size={[1.68, 0.74, 1.68]} color={tree.canopy[0]} texture="foliage" season={season} />
+            <Box at={[0.70, 0.75, -0.10]} size={[1.08, 0.84, 1.32]} color={tree.canopy[1]} texture="foliage" season={season} />
+            <Box at={[-0.58, 0.72, 0.17]} size={[1.04, 0.87, 1.34]} color={tree.canopy[2]} texture="foliage" season={season} />
+            <Box at={[0.11, 1.16, -0.22]} size={[1.48, 0.83, 1.34]} color={tree.canopy[3]} texture="foliage" season={season} />
+            <Box at={[-0.05, 1.63, 0.04]} size={[1.06, 0.38, 1.02]} color={tree.canopy[4]} texture="foliage" season={season} />
+            <Box at={[0.82, 0.99, 0.59]} size={[0.31, 0.24, 0.14]} color={tree.accents[0]} texture="foliage" season={season} />
+            <Box at={[-0.49, 1.23, 0.50]} size={[0.26, 0.26, 0.14]} color={tree.accents[1]} texture="foliage" season={season} />
+            <Box at={[0.26, 1.72, 0.36]} size={[0.28, 0.20, 0.24]} color={tree.accents[0]} texture="foliage" season={season} />
+            {isFlourishing && (
+              <>
+                <Box at={[0.04, 1.90, -0.04]} size={[0.76, 0.28, 0.74]} color={tree.canopy[4]} texture="foliage" season={season} />
+                <Box at={[0.62, 1.36, 0.44]} size={[0.26, 0.22, 0.22]} color={tree.accents[1]} texture="foliage" season={season} />
+                <Box at={[-0.78, 0.88, -0.32]} size={[0.24, 0.22, 0.20]} color={tree.accents[0]} texture="foliage" season={season} />
+              </>
+            )}
+          </group>
+        </CrownLayer>
+      </group>
       {isFlourishing && (
         <>
           {[[-0.68, 1.36, 0.55], [0.76, 1.42, 0.48], [0.10, 1.54, 0.72]].map(([lx, ly, lz], idx) => (

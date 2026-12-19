@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
-import { InstancedMesh, Object3D } from 'three'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { InstancedMesh, Mesh, Object3D } from 'three'
 import type { Group, MeshStandardMaterial } from 'three'
 import type { IslandProgression } from '../../game/islandProgression'
 import { sampleDaylight } from '../daylight'
@@ -14,11 +14,12 @@ import {
   sampleStudentPose,
   STUDENT_PROFILES,
 } from '../islandLife'
-import { SEASONS } from '../seasons'
+import { ambientSeconds, rainIntensity, routeOpacity, seasonWeight, smooth } from '../motion'
+import { SEASON_ORDER } from '../seasons'
 import type { SeasonId } from '../seasons'
 import type { SolarDaylightState } from '../solarTime'
 import type { LandmarkId, UnlockedAssets, WorldPoint } from '../../types/world'
-import { Box, noRaycast } from './blocks'
+import { Box, SnowCap, noRaycast } from './blocks'
 import {
   CommuterBusStop,
   GraduationCelebration,
@@ -26,6 +27,48 @@ import {
   ResearchLabStation,
   StoryKeepsakes,
 } from './ProgressionProps'
+
+// Box owns its material. Fade every part together, including wake foam and lanterns.
+function fadeBlocks(group: Group, opacity: number) {
+  group.visible = opacity > 0.001
+  if (!group.visible) return
+  group.traverse(child => {
+    if (!(child instanceof Mesh)) return
+    const material = child.material as MeshStandardMaterial
+    const fading = opacity < 1
+    if (material.transparent !== fading) {
+      material.transparent = fading
+      material.depthWrite = !fading
+      material.needsUpdate = true
+    }
+    material.opacity = opacity
+    child.castShadow = !fading
+  })
+}
+
+function SeasonalGroup({ active, still, children }: {
+  active: boolean
+  still: boolean
+  children: ReactNode
+}) {
+  const root = useRef<Group>(null)
+  const amount = useRef(active ? 1 : 0)
+  const last = useRef(0)
+  const [retained, setRetained] = useState(active)
+
+  useFrame(() => {
+    const now = ambientSeconds()
+    const step = Math.min(0.08, now - last.current) / 1.4
+    last.current = now
+    if (!root.current) return
+    amount.current = still ? Number(active) : Math.min(1, Math.max(0, amount.current + (active ? step : -step)))
+    const t = amount.current
+    fadeBlocks(root.current, t * t * (3 - 2 * t))
+    if (retained !== (t > 0)) setRetained(t > 0)
+  })
+
+  return active || retained ? <group ref={root}>{children}</group> : null
+}
 
 export function VoxelUmbrella({
   at = [0.36, 1.05, 0.08],
@@ -64,6 +107,7 @@ function CampusStudent({
   const leftLeg = useRef<Group>(null)
   const rightLeg = useRef<Group>(null)
   const leftArm = useRef<Group>(null)
+  const umbrella = useRef<Group>(null)
   const rightArm = useRef<Group>(null)
 
   const stillPose = useMemo(
@@ -71,10 +115,10 @@ function CampusStudent({
     [index, unlocked],
   )
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const pose = still
       ? stillPose
-      : sampleStudentPose(index, clock.elapsedTime, unlocked)
+      : sampleStudentPose(index, ambientSeconds(), unlocked)
 
     if (root.current) {
       root.current.position.set(pose.at[0], pose.at[1], pose.at[2])
@@ -84,7 +128,12 @@ function CampusStudent({
     if (leftLeg.current) leftLeg.current.rotation.x = swing
     if (rightLeg.current) rightLeg.current.rotation.x = -swing
     if (leftArm.current) leftArm.current.rotation.x = -swing * 0.7
-    if (rightArm.current) rightArm.current.rotation.x = raining ? -1.35 : swing * 0.7
+    const rain = still ? Number(raining) : smooth((rainIntensity() - 0.10 - index * 0.025) / 0.35)
+    if (rightArm.current) rightArm.current.rotation.x = swing * 0.7 * (1 - rain) - 1.35 * rain
+    if (umbrella.current) {
+      umbrella.current.visible = rain > 0.001
+      umbrella.current.scale.set(rain, Math.sqrt(rain), rain)
+    }
   })
 
   return (
@@ -121,7 +170,9 @@ function CampusStudent({
         <Box nonInteractive at={[0, -0.48, 0.04]} size={[0.20, 0.14, 0.28]} color="#3b3632" roughness={0.88} />
       </group>
 
-      {raining && <VoxelUmbrella at={[0.34, 1.12, 0.06]} color={profile.umbrella} />}
+      <group ref={umbrella} position={[0.34, 1.12, 0.06]}>
+        <VoxelUmbrella at={[0, 0, 0]} color={profile.umbrella} />
+      </group>
     </group>
   )
 }
@@ -143,11 +194,14 @@ function SkyBird({ index, season, still }: { index: number; season: SeasonId; st
 
   const initial = useMemo(() => sampleBirdPose(index, 6, season), [index, season])
 
-  useFrame(({ clock }) => {
-    const pose = still ? initial : sampleBirdPose(index, clock.elapsedTime, season)
+  useFrame(() => {
+    const pose = still ? initial : sampleBirdPose(index, ambientSeconds(), season, 0.3 * seasonWeight('autumn'))
     if (root.current) {
-      root.current.position.set(pose.at[0], pose.at[1], pose.at[2])
+      const departure = still ? 0 : smooth((rainIntensity() - index * 0.025) / 0.38)
+      const [x, y, z] = pose.at
+      root.current.position.set(x * (1 + departure), y + 1.4 * departure, z * (1 + departure))
       root.current.rotation.set(0, pose.yaw, pose.roll)
+      fadeBlocks(root.current, 1 - departure)
     }
     if (leftWing.current) leftWing.current.rotation.z = pose.wingAngle
     if (rightWing.current) rightWing.current.rotation.z = -pose.wingAngle
@@ -155,15 +209,15 @@ function SkyBird({ index, season, still }: { index: number; season: SeasonId; st
 
   return (
     <group ref={root} position={initial.at} scale={0.78}>
-      <Box nonInteractive at={[0, 0, 0]} size={[0.11, 0.09, 0.26]} color={bodyColor} roughness={0.82} />
-      <Box nonInteractive at={[0, 0.03, 0.15]} size={[0.07, 0.06, 0.09]} color={bodyColor} roughness={0.82} />
-      <Box nonInteractive at={[0, 0.02, 0.22]} size={[0.04, 0.03, 0.06]} color="#e8a948" roughness={0.65} />
-      <Box nonInteractive at={[0, 0.01, -0.17]} size={[0.10, 0.03, 0.12]} color={wingColor} roughness={0.82} />
+      <Box season={season} nonInteractive at={[0, 0, 0]} size={[0.11, 0.09, 0.26]} color={bodyColor} roughness={0.82} />
+      <Box season={season} nonInteractive at={[0, 0.03, 0.15]} size={[0.07, 0.06, 0.09]} color={bodyColor} roughness={0.82} />
+      <Box season={season} nonInteractive at={[0, 0.02, 0.22]} size={[0.04, 0.03, 0.06]} color="#e8a948" roughness={0.65} />
+      <Box season={season} nonInteractive at={[0, 0.01, -0.17]} size={[0.10, 0.03, 0.12]} color={wingColor} roughness={0.82} />
       <group ref={leftWing} position={[-0.05, 0.03, 0]}>
-        <Box nonInteractive at={[-0.14, 0, 0]} size={[0.26, 0.03, 0.13]} color={wingColor} roughness={0.82} />
+        <Box season={season} nonInteractive at={[-0.14, 0, 0]} size={[0.26, 0.03, 0.13]} color={wingColor} roughness={0.82} />
       </group>
       <group ref={rightWing} position={[0.05, 0.03, 0]}>
-        <Box nonInteractive at={[0.14, 0, 0]} size={[0.26, 0.03, 0.13]} color={wingColor} roughness={0.82} />
+        <Box season={season} nonInteractive at={[0.14, 0, 0]} size={[0.26, 0.03, 0.13]} color={wingColor} roughness={0.82} />
       </group>
     </group>
   )
@@ -177,11 +231,12 @@ function Butterfly({ index, still }: { index: number; still: boolean }) {
   const wingColor = colors[index % colors.length]
   const initial = useMemo(() => sampleButterflyPose(index, 4), [index])
 
-  useFrame(({ clock }) => {
-    const pose = still ? initial : sampleButterflyPose(index, clock.elapsedTime)
+  useFrame(() => {
+    const pose = still ? initial : sampleButterflyPose(index, ambientSeconds())
     if (root.current) {
       root.current.position.set(pose.at[0], pose.at[1], pose.at[2])
       root.current.rotation.y = pose.yaw
+      root.current.scale.setScalar(still ? 1 : 1 - rainIntensity())
     }
     if (leftWing.current) leftWing.current.rotation.z = pose.wingAngle
     if (rightWing.current) rightWing.current.rotation.z = -pose.wingAngle
@@ -204,13 +259,11 @@ function BikeRackStation({
   at,
   rotationY = 0,
   colors,
-  snowCaps,
   season,
 }: {
   at: WorldPoint
   rotationY?: number
   colors: readonly string[]
-  snowCaps: boolean
   season: SeasonId
 }) {
   return (
@@ -239,9 +292,7 @@ function BikeRackStation({
             <Box nonInteractive at={[0, 0.36, -0.08]} size={[0.09, 0.04, 0.11]} color="#4f3622" />
             <Box nonInteractive at={[0, 0.41, 0.15]} size={[0.24, 0.04, 0.04]} color="#c4cdd6" />
             <Box nonInteractive at={[0, 0.34, 0.22]} size={[0.12, 0.09, 0.09]} color="#b07b48" texture="plank" season={season} />
-            {snowCaps && (
-              <Box nonInteractive at={[0, 0.43, 0.06]} size={[0.14, 0.03, 0.26]} color="#f4f9ff" texture="snow" season={season} />
-            )}
+            <SnowCap at={[0, 0.43, 0.06]} size={[0.14, 0.03, 0.26]} color="#f4f9ff" texture="snow" season={season} />
           </group>
         )
       })}
@@ -253,12 +304,16 @@ function ChimneySmoke({ season, still }: { season: SeasonId; still: boolean }) {
   const count = 14
   const meshRef = useRef<InstancedMesh>(null)
   const dummy = useMemo(() => new Object3D(), [])
-  const densityScale = season === 'winter' ? 1.15 : season === 'autumn' ? 1.0 : 0.72
+  const smoke = useRef<MeshStandardMaterial>(null)
 
-  useFrame(({ clock }) => {
+  useFrame(() => {
     const mesh = meshRef.current
     if (!mesh) return
-    const elapsed = still ? 2.4 : clock.elapsedTime
+    const elapsed = still ? 2.4 : ambientSeconds()
+    const winter = seasonWeight('winter')
+    const autumn = seasonWeight('autumn')
+    const densityScale = 0.72 + 0.43 * winter + 0.28 * autumn
+    if (smoke.current) smoke.current.opacity = 0.38 + 0.18 * (winter + autumn)
     const [cx, cy, cz] = COTTAGE_CHIMNEY_WORLD
 
     for (let i = 0; i < count; i++) {
@@ -282,7 +337,7 @@ function ChimneySmoke({ season, still }: { season: SeasonId; still: boolean }) {
       <meshStandardMaterial
         color={season === 'winter' ? '#f3f7fc' : '#e8edf2'}
         transparent
-        opacity={season === 'winter' || season === 'autumn' ? 0.56 : 0.38}
+        ref={smoke}
         roughness={0.95}
         depthWrite={false}
       />
@@ -307,13 +362,14 @@ function PassingVessel({
   const root = useRef<Group>(null)
   const cabinGlow = useRef<MeshStandardMaterial>(null)
   const bowLightGlow = useRef<MeshStandardMaterial>(null)
-  const initial = useMemo(() => sampleBoatPose(index, 5 + index * 4), [index])
+  const initial = useMemo(() => sampleBoatPose(index, 0), [index])
 
-  useFrame(({ clock }) => {
-    const pose = still ? initial : sampleBoatPose(index, clock.elapsedTime)
+  useFrame(() => {
+    const pose = still ? initial : sampleBoatPose(index, ambientSeconds())
     if (root.current) {
       root.current.position.set(pose.at[0], pose.at[1], pose.at[2])
       root.current.rotation.set(pose.pitch, pose.yaw, 0)
+      fadeBlocks(root.current, still ? 1 : routeOpacity(pose.phase))
     }
     if (cabinGlow.current || bowLightGlow.current) {
       const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, { solar })
@@ -655,7 +711,6 @@ export function IslandLife({
   solar?: SolarDaylightState
   still: boolean
 }) {
-  const snowCaps = SEASONS[season].terrain.snowCaps
   const housingStyle = progression?.housingStyle ?? 'commuter'
   const butterflyCount = progression?.oakStage === 'flourishing'
     ? 7
@@ -677,17 +732,15 @@ export function IslandLife({
       ))}
 
       {/* 2. Birds flying across the sky */}
-      {!raining &&
-        [0, 1, 2, 3, 4, 5].map(i => (
-          <SkyBird key={i} index={i} season={season} still={still} />
-        ))}
+      {[0, 1, 2, 3, 4, 5].map(i => (
+        <SkyBird key={i} index={i} season={season} still={still} />
+      ))}
 
       {/* 3. Bicycles parked in campus racks + earned Personal Residence Bike */}
       <BikeRackStation
         at={[-1.15, 0, 3.65]}
         rotationY={Math.PI / 2}
         colors={['#d95c48', '#4f8db8']}
-        snowCaps={snowCaps}
         season={season}
       />
       {progression?.hasPersonalBike && (
@@ -698,7 +751,6 @@ export function IslandLife({
           at={[1.10, 0, -1.75]}
           rotationY={-0.3}
           colors={['#5b7ab8']}
-          snowCaps={snowCaps}
           season={season}
         />
       )}
@@ -741,12 +793,11 @@ export function IslandLife({
       )}
 
       {/* 9. Butterflies fluttering near Growth Oak (scaled by oak maturity) */}
-      {unlocked.tree &&
-        season !== 'winter' &&
-        !raining &&
-        Array.from({ length: butterflyCount }, (_, i) => (
+      <SeasonalGroup active={unlocked.tree && season !== 'winter'} still={still}>
+        {Array.from({ length: butterflyCount }, (_, i) => (
           <Butterfly key={i} index={i} still={still} />
         ))}
+      </SeasonalGroup>
 
       {/* 10. Boats and Campus Ferry passing underneath */}
       {BOAT_LANES.map((_, i) => (
@@ -761,14 +812,18 @@ export function IslandLife({
       ))}
 
       {/* 11. Seasonal campus decorations */}
-      <SeasonalDecorations
-        season={season}
-        unlocked={unlocked}
-        progression={progression}
-        transitionStartedAt={transitionStartedAt}
-        solar={solar}
-        still={still}
-      />
+      {SEASON_ORDER.map(id => (
+        <SeasonalGroup key={id} active={id === season} still={still}>
+          <SeasonalDecorations
+            season={id}
+            unlocked={unlocked}
+            progression={progression}
+            transitionStartedAt={transitionStartedAt}
+            solar={solar}
+            still={still}
+          />
+        </SeasonalGroup>
+      ))}
     </group>
   )
 }

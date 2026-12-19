@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
-import { Color, InstancedMesh, Object3D } from 'three'
-import { SEASONS } from './seasons'
+import { Color, InstancedMesh, MeshBasicMaterial, Object3D } from 'three'
+import { ambientSeconds, rainIntensity, seasonWeight, smooth } from './motion'
+import { SEASONS, SEASON_ORDER } from './seasons'
 import type { SeasonId } from './seasons'
 
 type ParticleSeed = {
@@ -23,71 +24,90 @@ function pseudoRandom(index: number, salt: number) {
 }
 
 export function SeasonalEffects({
-  season,
   still,
   raining = false,
 }: {
-  season: SeasonId
   still: boolean
   raining?: boolean
 }) {
   if (still) return null
-  if (raining) return <RainField />
-  return <ParticleField key={season} season={season} />
+  return (
+    <>
+      <RainField raining={raining} />
+      {SEASON_ORDER.map(id => <ParticleField key={id} season={id} />)}
+    </>
+  )
 }
 
 const RAIN_COUNT = 88
+const SPLASH_SECONDS = 0.22
 
-function RainField() {
+// Match Terrain's clipped edges and lowered pond so splashes never float.
+function landingHeight(x: number, z: number) {
+  const tx = Math.round(x)
+  const tz = Math.round(z)
+  if (Math.abs(tx) + Math.abs(tz) > 9 || (tx === -6 && tz < -2) || (tx === 6 && tz > 3)) return null
+  return tx >= -5 && tx <= -4 && tz >= 2 && tz <= 3 ? -0.13 : 0
+}
+
+function RainField({ raining }: { raining: boolean }) {
   const meshRef = useRef<InstancedMesh>(null)
-  const rippleRefs = useRef<(InstancedMesh | null)[]>([])
+  const splashRef = useRef<InstancedMesh>(null)
   const dummy = useMemo(() => new Object3D(), [])
 
   const seeds = useMemo(
     () =>
       Array.from({ length: RAIN_COUNT }, (_, i) => ({
         x: (pseudoRandom(i, 11) - 0.5) * 12.6,
-        y: 0.4 + pseudoRandom(i, 12) * 7.0,
         z: (pseudoRandom(i, 13) - 0.5) * 10.6,
-        speed: 8.5 + pseudoRandom(i, 14) * 3.4,
-      })),
+        phase: pseudoRandom(i, 12),
+        duration: 7.2 / (8.5 + pseudoRandom(i, 14) * 3.4),
+        threshold: 0.25 + 0.74 * i / RAIN_COUNT,
+        cycle: -1,
+        falling: false,
+        impact: -Infinity,
+      })).map(drop => ({ ...drop, ground: landingHeight(drop.x, drop.z) })),
     [],
   )
 
-  useFrame(({ clock }, delta) => {
-    const dt = Math.min(delta, 0.05)
+  useFrame(() => {
     const mesh = meshRef.current
-    if (mesh) {
-      for (let i = 0; i < seeds.length; i++) {
-        const drop = seeds[i]
-        drop.y -= drop.speed * dt
-        if (drop.y < 0.05) {
-          drop.y = 7.2 + (i % 5) * 0.25
-        }
-        dummy.position.set(drop.x - (7.2 - drop.y) * 0.04, drop.y, drop.z)
-        dummy.rotation.set(0, 0, -0.09)
-        dummy.scale.set(1, 1, 1)
-        dummy.updateMatrix()
-        mesh.setMatrixAt(i, dummy.matrix)
+    const splashes = splashRef.current
+    if (!mesh || !splashes) return
+    const elapsed = ambientSeconds()
+    const intensity = rainIntensity()
+    if (!raining && intensity === 0 && !mesh.count && !splashes.count) return
+    mesh.count = splashes.count = 0
+    for (const drop of seeds) {
+      const progress = elapsed / drop.duration + drop.phase
+      const cycle = Math.floor(progress)
+      const age = progress - cycle
+      // Only check the weather at launch so every airborne drop can land.
+      if (cycle !== drop.cycle) {
+        if (drop.falling) drop.impact = (drop.cycle + 1 - drop.phase) * drop.duration
+        drop.falling = drop.cycle >= 0 && intensity >= drop.threshold
+        drop.cycle = cycle
       }
-      mesh.instanceMatrix.needsUpdate = true
-    }
-
-    const ripples = rippleRefs.current[0]
-    if (ripples) {
-      const elapsed = clock.elapsedTime
-      for (let i = 0; i < 4; i++) {
-        const life = ((elapsed * 1.4 + i * 0.25) % 1 + 1) % 1
-        const px = -4.9 + (i % 2) * 0.72
-        const pz = 2.15 + Math.floor(i / 2) * 0.78
-        dummy.position.set(px, -0.10, pz)
+      if (drop.falling) {
+        const height = 7.2 * (1 - age)
+        dummy.position.set(drop.x + height * 0.04, height + 0.23 + (drop.ground ?? 0), drop.z)
+        dummy.rotation.set(0, 0, -0.04)
+        dummy.scale.setScalar(1)
+        dummy.updateMatrix()
+        mesh.setMatrixAt(mesh.count++, dummy.matrix)
+      }
+      const life = (elapsed - drop.impact) / SPLASH_SECONDS
+      if (life < 1 && drop.ground !== null) {
+        const radius = 0.12 + life * 0.36
+        dummy.position.set(drop.x, drop.ground + 0.025, drop.z)
         dummy.rotation.set(0, 0, 0)
-        dummy.scale.set(0.18 + life * 0.45, 1, 0.18 + life * 0.45)
+        dummy.scale.set(radius, 1 - life, radius)
         dummy.updateMatrix()
-        ripples.setMatrixAt(i, dummy.matrix)
+        splashes.setMatrixAt(splashes.count++, dummy.matrix)
       }
-      ripples.instanceMatrix.needsUpdate = true
     }
+    if (mesh.count) mesh.instanceMatrix.needsUpdate = true
+    if (splashes.count) splashes.instanceMatrix.needsUpdate = true
   })
 
   return (
@@ -97,12 +117,12 @@ function RainField() {
         <meshBasicMaterial color="#cde7ff" transparent opacity={0.62} depthWrite={false} />
       </instancedMesh>
       <instancedMesh
-        ref={el => { rippleRefs.current[0] = el }}
-        args={[undefined, undefined, 4]}
+        ref={splashRef}
+        args={[undefined, undefined, RAIN_COUNT]}
         raycast={noRaycast}
         frustumCulled={false}
       >
-        <boxGeometry args={[0.45, 0.015, 0.45]} />
+        <boxGeometry args={[0.45, 0.05, 0.45]} />
         <meshBasicMaterial color="#e3f4ff" transparent opacity={0.35} depthWrite={false} />
       </instancedMesh>
     </group>
@@ -111,6 +131,7 @@ function RainField() {
 
 function ParticleField({ season }: { season: SeasonId }) {
   const meshRef = useRef<InstancedMesh>(null)
+  const materialRef = useRef<MeshBasicMaterial>(null)
   const spec = SEASONS[season].particles
 
   const seeds = useMemo<ParticleSeed[]>(() => {
@@ -141,11 +162,17 @@ function ParticleField({ season }: { season: SeasonId }) {
 
   const dummy = useMemo(() => new Object3D(), [])
 
-  useFrame(({ clock }, delta) => {
+  const previous = useRef<number | null>(null)
+  useFrame(() => {
     const mesh = meshRef.current
-    if (!mesh) return
-    const dt = Math.min(delta, 0.05)
-    const elapsed = clock.elapsedTime
+    const material = materialRef.current
+    if (!mesh || !material) return
+    const elapsed = ambientSeconds()
+    const dt = Math.max(0, elapsed - (previous.current ?? elapsed))
+    previous.current = elapsed
+    material.opacity = seasonWeight(season, elapsed) * (spec.kind === 'motes' ? 0.72 : 0.9) * Math.max(0, 1 - rainIntensity() * 2)
+    mesh.visible = material.opacity > 0
+    if (!mesh.visible) return
     const isTumbling = spec.kind === 'leaves' || spec.kind === 'petals'
     const isMotes = spec.kind === 'motes'
 
@@ -175,7 +202,7 @@ function ParticleField({ season }: { season: SeasonId }) {
       } else {
         dummy.rotation.set(0, elapsed * 0.4 + p.phase, 0)
       }
-      dummy.scale.setScalar(p.scale)
+      dummy.scale.setScalar(p.scale * smooth((p.y - 0.12) / 0.5) * smooth((6.6 - p.y) / 0.6))
       dummy.updateMatrix()
       mesh.setMatrixAt(i, dummy.matrix)
     }
@@ -191,7 +218,7 @@ function ParticleField({ season }: { season: SeasonId }) {
       frustumCulled={false}
     >
       <boxGeometry args={spec.size} />
-      <meshBasicMaterial transparent opacity={spec.kind === 'motes' ? 0.72 : 0.9} />
+      <meshBasicMaterial ref={materialRef} transparent depthWrite={false} />
     </instancedMesh>
   )
 }
