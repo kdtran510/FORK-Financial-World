@@ -1,3 +1,5 @@
+import { modelBlocks } from './modelBlocks'
+import { groundPoint, HOUSE_YAW, sitePoint } from '../layout'
 import { useFrame } from '@react-three/fiber'
 import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { InstancedMesh, Mesh, Object3D } from 'three'
@@ -19,7 +21,7 @@ import { SEASON_ORDER } from '../seasons'
 import type { SeasonId } from '../seasons'
 import type { SolarDaylightState } from '../solarTime'
 import type { LandmarkId, UnlockedAssets, WorldPoint } from '../../types/world'
-import { Box, SnowCap, noRaycast } from './blocks'
+import { BlockField, Box, SnowCap, noRaycast } from './blocks'
 import {
   CommuterBusStop,
   GraduationCelebration,
@@ -110,6 +112,25 @@ function CampusStudent({
   const umbrella = useRef<Group>(null)
   const rightArm = useRef<Group>(null)
 
+  const body = useMemo(() => {
+    const { add, blocks } = modelBlocks()
+    add(0,1.32,0,0.46,0.42,0.42,profile.skin)
+    add(0,1.53,-0.02,0.53,0.15,0.47,profile.hair)
+    add(0,1.4,-0.2,0.46,0.22,0.1,profile.hair)
+    add(-0.06,1.64,0,0.34,0.09,0.36,profile.hair)
+    add(-0.16,1.44,0.205,0.17,0.13,0.08,profile.hair)
+    for (const sign of [-1,1]) {
+      add(sign*0.1,1.33,0.215,0.055,0.082,0.03,'#2f2a26')
+      add(sign*0.17,0.92,0.145,0.042,0.31,0.024,profile.backpack)
+    }
+    add(0,1.22,0.22,0.076,0.032,0.022,'#92442d')
+    add(0,0.84,0,0.46,0.54,0.28,profile.outfit)
+    add(0,1.056,0.142,0.18,0.086,0.03,'#fff4ce')
+    add(0,0.86,-0.21,0.36,0.42,0.16,profile.backpack)
+    add(0,1.01,-0.22,0.38,0.08,0.17,'#5e432b')
+    add(0,0.81,-0.3,0.29,0.15,0.055,profile.backpack)
+    return blocks
+  }, [profile])
   const stillPose = useMemo(
     () => sampleStudentPose(index, 14.5, unlocked),
     [index, unlocked],
@@ -137,19 +158,8 @@ function CampusStudent({
   })
 
   return (
-    <group ref={root} scale={0.78} position={stillPose.at}>
-      {/* Head & Hair */}
-      <Box nonInteractive at={[0, 1.32, 0]} size={[0.46, 0.42, 0.42]} color={profile.skin} roughness={0.85} />
-      <Box nonInteractive at={[0, 1.53, -0.02]} size={[0.50, 0.14, 0.46]} color={profile.hair} roughness={0.88} />
-      <Box nonInteractive at={[0, 1.40, -0.20]} size={[0.46, 0.22, 0.10]} color={profile.hair} roughness={0.88} />
-      {/* Eyes */}
-      <Box nonInteractive at={[-0.10, 1.33, 0.215]} size={[0.055, 0.055, 0.03]} color="#2f2a26" />
-      <Box nonInteractive at={[0.10, 1.33, 0.215]} size={[0.055, 0.055, 0.03]} color="#2f2a26" />
-      {/* Sweater & Backpack */}
-      <Box nonInteractive at={[0, 0.84, 0]} size={[0.46, 0.54, 0.28]} color={profile.outfit} roughness={0.84} />
-      <Box nonInteractive at={[0, 0.86, -0.21]} size={[0.36, 0.42, 0.16]} color={profile.backpack} roughness={0.86} />
-      <Box nonInteractive at={[0, 1.01, -0.22]} size={[0.38, 0.08, 0.17]} color="#5e432b" roughness={0.86} />
-
+    <group ref={root} scale={0.62} position={stillPose.at}>
+      <BlockField blocks={body} />
       {/* Arms */}
       <group ref={leftArm} position={[-0.31, 1.05, 0]}>
         <Box nonInteractive at={[0, -0.20, 0]} size={[0.14, 0.40, 0.18]} color={profile.outfit} roughness={0.84} />
@@ -516,11 +526,11 @@ function SeasonalDecorations({
         {/* Glowing carved pumpkins & firewood */}
         {unlocked.house && (
           <>
-            <Pumpkin at={[-2.42, 0, -0.95]} season={season} transitionStartedAt={transitionStartedAt} solar={solar} still={still} />
+            <Pumpkin at={groundPoint(-2.42,-0.95)} season={season} transitionStartedAt={transitionStartedAt} solar={solar} still={still} />
             {housingStyle === 'commuter' && (
               <>
-                <Box nonInteractive at={[-4.95, 0.12, -2.35]} size={[0.26, 0.24, 0.56]} color="#7a5132" texture="bark" season={season} />
-                <Box nonInteractive at={[-4.95, 0.30, -2.35]} size={[0.20, 0.14, 0.48]} color="#916440" texture="wood" season={season} />
+                <Box nonInteractive at={groundPoint(-4.95,-2.35,0.12)} size={[0.26, 0.24, 0.56]} color="#7a5132" texture="bark" season={season} />
+                <Box nonInteractive at={groundPoint(-4.95,-2.35,0.30)} size={[0.20, 0.14, 0.48]} color="#916440" texture="wood" season={season} />
               </>
             )}
           </>
@@ -553,7 +563,7 @@ function SeasonalDecorations({
     return (
       <group>
         {/* Cheerful voxel snowman beside frozen pond */}
-        <group position={[-3.15, 0, 3.15]} rotation={[0, 0.55, 0]}>
+        <group position={[-3.35, 0, 3.66]} rotation={[0, 0.55, 0]}>
           <Box nonInteractive at={[0, 0.22, 0]} size={[0.48, 0.44, 0.48]} color="#f6fbff" texture="snow" season={season} />
           <Box nonInteractive at={[0, 0.54, 0]} size={[0.36, 0.32, 0.36]} color="#ffffff" texture="snow" season={season} />
           <Box nonInteractive at={[0, 0.80, 0]} size={[0.28, 0.26, 0.28]} color="#f6fbff" texture="snow" season={season} />
@@ -575,7 +585,7 @@ function SeasonalDecorations({
 
         {/* Evergreen wreath on Cedar Cottage door */}
         {unlocked.house && housingStyle === 'commuter' && (
-          <group position={[-3.37, 0.78, -1.14]}>
+          <group position={sitePoint('house', 0.78, 0, 1.29, HOUSE_YAW)}>
             <Box nonInteractive at={[0, 0, 0]} size={[0.24, 0.24, 0.05]} color="#3e7843" texture="foliage" season={season} />
             <Box nonInteractive at={[0, -0.09, 0.025]} size={[0.09, 0.06, 0.03]} color="#d4453a" />
           </group>
@@ -608,7 +618,7 @@ function SeasonalDecorations({
     return (
       <group>
         {/* Checkered spring picnic blanket beside pond */}
-        <group position={[-2.75, 0.015, 2.55]}>
+        <group position={[-3.28, 0.015, 3.72]}>
           <Box nonInteractive at={[0, 0, 0]} size={[0.88, 0.03, 0.72]} color="#f7efe2" roughness={0.9} />
           <Box nonInteractive at={[-0.22, 0.01, -0.18]} size={[0.36, 0.025, 0.30]} color="#e87a7a" roughness={0.9} />
           <Box nonInteractive at={[0.22, 0.01, 0.18]} size={[0.36, 0.025, 0.30]} color="#e87a7a" roughness={0.9} />
@@ -616,7 +626,7 @@ function SeasonalDecorations({
         </group>
 
         {/* Blooming wooden tulip flower boxes */}
-        {[[-0.85, -0.78], [0.85, -0.78]].map(([x, z], idx) => (
+        {[[-1.86, -0.33], [1.86, -0.33]].map(([x, z], idx) => (
           <group key={idx} position={[x, 0, z]}>
             <Box nonInteractive at={[0, 0.10, 0]} size={[0.62, 0.20, 0.26]} color="#8a5a36" texture="plank" season={season} />
             <Box nonInteractive at={[-0.16, 0.24, 0]} size={[0.10, 0.12, 0.10]} color="#f58aa8" />
@@ -649,7 +659,7 @@ function SeasonalDecorations({
   return (
     <group>
       {/* Pondside wooden bench & striped sun umbrella */}
-      <group position={[-2.85, 0, 2.75]} rotation={[0, 0.35, 0]}>
+      <group position={[-2.72, 0, 4.02]} rotation={[0, 0.35, 0]}>
         <Box nonInteractive at={[0, 0.16, 0]} size={[0.72, 0.07, 0.28]} color="#9c6b43" texture="plank" season={season} />
         <Box nonInteractive at={[0, 0.34, -0.12]} size={[0.72, 0.20, 0.06]} color="#8a5c38" texture="plank" season={season} />
         <Box nonInteractive at={[-0.28, 0.08, 0]} size={[0.08, 0.16, 0.26]} color="#543a25" />
@@ -660,7 +670,7 @@ function SeasonalDecorations({
       </group>
 
       {/* Potted bright sunflowers along plaza */}
-      {[[-0.85, -0.78], [0.85, -0.78]].map(([x, z], idx) => (
+      {[[-1.86, -0.33], [1.86, -0.33]].map(([x, z], idx) => (
         <group key={idx} position={[x, 0, z]}>
           <Box nonInteractive at={[0, 0.11, 0]} size={[0.30, 0.22, 0.30]} color="#b86646" roughness={0.86} />
           <Box nonInteractive at={[0, 0.34, 0]} size={[0.07, 0.32, 0.07]} color="#4e803b" />
@@ -693,6 +703,7 @@ function SeasonalDecorations({
 }
 
 export function IslandLife({
+  celebrating,
   season,
   raining,
   unlocked,
@@ -702,6 +713,7 @@ export function IslandLife({
   solar,
   still,
 }: {
+  celebrating?: boolean
   season: SeasonId
   raining: boolean
   unlocked: UnlockedAssets
@@ -712,11 +724,7 @@ export function IslandLife({
   still: boolean
 }) {
   const housingStyle = progression?.housingStyle ?? 'commuter'
-  const butterflyCount = progression?.oakStage === 'flourishing'
-    ? 7
-    : progression?.oakStage === 'sapling' || progression?.oakStage === 'young'
-      ? 3
-      : 5
+  const butterflyCount = progression?.oakStage === 'flourishing' ? 7 : 0
 
   return (
     <group>
@@ -738,7 +746,7 @@ export function IslandLife({
 
       {/* 3. Bicycles parked in campus racks + earned Personal Residence Bike */}
       <BikeRackStation
-        at={[-1.15, 0, 3.65]}
+        at={[-1.36, 0, 3.96]}
         rotationY={Math.PI / 2}
         colors={['#d95c48', '#4f8db8']}
         season={season}
@@ -748,7 +756,7 @@ export function IslandLife({
       )}
       {unlocked.bank && (
         <BikeRackStation
-          at={[1.10, 0, -1.75]}
+          at={groundPoint(4.46,-2.85)}
           rotationY={-0.3}
           colors={['#5b7ab8']}
           season={season}
@@ -756,7 +764,7 @@ export function IslandLife({
       )}
 
       {/* 4. Smoke rising from Cedar Cottage chimney when Commuter home is active */}
-      {unlocked.house && housingStyle === 'commuter' && <ChimneySmoke season={season} still={still} />}
+      {(!unlocked.house || housingStyle === 'commuter') && <ChimneySmoke season={season} still={still} />}
 
       {/* 5. Commuter bus stop beside family residence */}
       {unlocked.house && housingStyle === 'commuter' && (
@@ -780,7 +788,7 @@ export function IslandLife({
 
       {/* 7. Graduation celebration banners, diploma podium & confetti */}
       {progression?.graduated && (
-        <GraduationCelebration season={season} still={still} />
+        <GraduationCelebration season={season} still={still} celebrating={celebrating} />
       )}
 
       {/* 8. Story keepsakes (purchased laptop / study abroad luggage) */}

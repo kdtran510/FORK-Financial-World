@@ -38,7 +38,7 @@ export function buildWelcomeCutsceneBeats(student?: StudentContext): WelcomeCuts
       shot: 'bank-home',
       speaker: 'Fern',
       role: 'Campus Guide',
-      text: 'Take a look around: your Bank and Cedar Cottage start as quiet blueprints, ready whenever you decide to unlock and explore how they work.',
+      text: 'See the vacancy sign and the closed bank up the steps? That’s where you’ll choose student housing and open an account.',
       cta: 'Next →',
     },
     {

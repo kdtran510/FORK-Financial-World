@@ -448,6 +448,7 @@
 }
 .dealership-turntable-canvas {
   width: 100%;
+  min-width: 0;
   height: 215px;
   cursor: grab;
 }

@@ -1,5 +1,5 @@
 import { LocationScene } from '../ui/LocationScene'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowUpRight, CarFront, CheckCircle2, Fuel, Globe2, Search, Sparkles } from 'lucide-react'
 import { CAR_CATALOG, CAR_PAINT_SWATCHES } from '../../data/carCatalog'
@@ -15,7 +15,8 @@ import {
 } from '../../lib/carLookup'
 import type { CarMarketFilter } from '../../lib/carLookup'
 import type { SeasonId } from '../../rendering/seasons'
-import type { CarBodyStyle, CarListing, CarVisualSpec } from '../../types/vehicle'
+import { listingVisual } from '../../types/vehicle'
+import type { CarBodyStyle, CarListing } from '../../types/vehicle'
 import { DealershipTurntable } from './DealershipTurntable'
 
 const FILTER_OPTIONS: readonly { id: CarMarketFilter; label: string }[] = [
@@ -67,6 +68,7 @@ export function CarMarketplace({
   const [yearOverride, setYearOverride] = useState<number | null>(selectedListing?.year ?? null)
   const [lookingUp, setLookingUp] = useState(false)
   const [lookupError, setLookupError] = useState('')
+  const lookupVersion = useRef(0)
 
   const parsed = useMemo(() => parseCarQuery(query), [query])
   const results = useMemo(() => searchCarCatalog(query, filter, 36), [query, filter])
@@ -117,26 +119,29 @@ export function CarMarketplace({
     }
   }, [activeBase, paintOverride, parsed.paintHex, yearOverride])
 
-  const activeVisual: CarVisualSpec = {
-    bodyStyle: resolvedListing.bodyStyle,
-    paint: resolvedListing.defaultPaint,
-    accent: '#f5e9dc',
-    trim: resolvedListing.trim ?? 'standard',
-  }
+  const activeVisual = listingVisual(resolvedListing)
 
   const inspect = () => run ? onSelectForDeal(resolvedListing) : onStartSandbox()
   const ownedCar = run?.car ?? null
   const tradeInEquity = ownedCar ? Math.round((ownedCar.value - ownedCar.balance) * 100) / 100 : 0
   const sandboxTotals = run ? summarizeSandbox(run) : null
 
+  function discardLookup() {
+    lookupVersion.current++
+    setLookingUp(false)
+    setLookupError('')
+  }
+
   async function handleCustomLookup(event?: FormEvent) {
     event?.preventDefault()
     const raw = query.trim()
     if (!raw) return
+    const version = ++lookupVersion.current
     setLookingUp(true)
     setLookupError('')
     try {
       const hit = await lookupUnlistedCarViaNhtsa(raw)
+      if (version !== lookupVersion.current) return
       if (!hit) {
         setLookupError('Enter both a make and model (for example: "2019 Kia Soul" or "2022 Audi Q5").')
       } else {
@@ -146,16 +151,16 @@ export function CarMarketplace({
         setPaintOverride(null)
       }
     } finally {
-      setLookingUp(false)
+      if (version === lookupVersion.current) setLookingUp(false)
     }
   }
 
   function pickCatalogCar(listing: CarListing) {
+    discardLookup()
     setCustomListing(null)
     setPickedId(listing.id)
     setYearOverride(null)
     setPaintOverride(null)
-    setLookupError('')
   }
 
   return (
@@ -175,8 +180,8 @@ export function CarMarketplace({
             placeholder="Type any car (e.g. 2020 Honda Civic, white Tesla Model 3, Ford F-150)"
             aria-label="Search car make, model, year, or color"
             onChange={event => {
+              discardLookup()
               setQuery(event.target.value)
-              setLookupError('')
               if (customListing) setCustomListing(null)
             }}
           />
@@ -195,7 +200,7 @@ export function CarMarketplace({
               type="button"
               className="journal-button car-mkt-chip"
               aria-pressed={filter === option.id}
-              onClick={() => setFilter(option.id)}
+              onClick={() => { discardLookup(); setFilter(option.id) }}
             >
               {option.label}
             </button>

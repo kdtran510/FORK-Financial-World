@@ -6,6 +6,7 @@ import { ArrowUpRight, BookOpen, Briefcase, CarFront, House, ReceiptText, Refres
 import { defaultFredDataset } from '../../data/fredBenchmarks'
 import { accounts, player, summary, trailGt } from '../../data/mock'
 import { HOUSING_STYLES, getAcademicStatus } from '../../game/collegeTimeline'
+import { deriveIslandProgression } from '../../game/islandProgression'
 import { startSandbox, summarizeSandbox } from '../../game/sandbox'
 import type { SandboxMonthRecord, SandboxState } from '../../game/sandbox'
 import type { FredSource } from '../../game/useFredBenchmarks'
@@ -13,6 +14,7 @@ import { sandboxDollars as money } from '../../lib/finance'
 import type { FredDataset } from '../../lib/fredData'
 import { rankSavingsRate } from '../../lib/macroAnalytics'
 import { SEASONS } from '../../rendering/seasons'
+import { currentPedestalSnapshot, getPedestalCacheKey } from '../../rendering/pedestalSpec'
 import type { SeasonId } from '../../rendering/seasons'
 import type { LandmarkId } from '../../types/world'
 import { Progress } from '../ui/display'
@@ -50,8 +52,9 @@ function JournalAssets({
   const [selected, setSelected] = useState<JournalAssetId>('car')
   const totals = run ? summarizeSandbox(run) : undefined
   const funds = totals ?? accounts
-  const car = run?.car
-  const housing = HOUSING_STYLES[run?.profile.student?.housingStyle ?? 'dorm']
+  const progression = deriveIslandProgression(run)
+  const car = run?.unlockedAssets.car ? run.car : undefined
+  const housing = HOUSING_STYLES[progression.housingStyle]
   const assetDetails: Record<JournalAssetId, { title: string; tag?: string; statusTone: 'owned' | 'unlocked' | 'locked' | 'practice'; rows: [string, number][] }> = {
     cash: {
       title: 'Fernwood Bank',
@@ -60,15 +63,15 @@ function JournalAssets({
       rows: [['Checking', funds.checking], ['Savings', funds.savings]],
     },
     car: {
-      title: car?.name ?? 'Trail GT',
+      title: car?.name ?? (run ? 'Empty parking space' : 'Trail GT'),
       tag: run ? (car ? 'Owned vehicle' : run.unlockedAssets.car ? 'Unlocked' : 'Locked slot') : 'Practice example',
       statusTone: run ? (car ? 'owned' : run.unlockedAssets.car ? 'unlocked' : 'locked') : 'practice',
       rows: run && car && totals ? [
         ['Value', car.value], ['Loan left', car.balance], ['Monthly car costs', totals.carMonthlyTotal],
-      ] : [['Example value', trailGt.value], ['Example monthly costs', trailGt.fuel + trailGt.insurance + trailGt.upkeep]],
+      ] : run ? [] : [['Example value', trailGt.value], ['Example monthly costs', trailGt.fuel + trailGt.insurance + trailGt.upkeep]],
     },
     home: {
-      title: housing.label,
+      title: run && !run.unlockedAssets.house ? 'Vacant housing' : housing.label,
       tag: run ? (run.unlockedAssets.house ? 'Student housing' : 'Locked slot') : 'Practice example',
       statusTone: run ? (run.unlockedAssets.house ? 'unlocked' : 'locked') : 'practice',
       rows: [['Monthly rent', housing.monthlyRent], ['Monthly utilities', housing.utilities],
@@ -85,6 +88,7 @@ function JournalAssets({
   const item = assetDetails[selected]
   const landmarkId = JOURNAL_TO_LANDMARK[selected]
   const isLocked = Boolean(run && !run.unlockedAssets[landmarkId])
+  const previewKey = getPedestalCacheKey(landmarkId, season, '', car?.visual, progression, !isLocked)
 
   return <section aria-labelledby="journal-assets-heading">
     <div className="journal-section-heading">
@@ -100,11 +104,12 @@ function JournalAssets({
       <button type="button" className="fern-sprite" disabled={!onInspectLandmark}
         aria-label={'Inspect '+item.title+' on island'} onClick={()=>onInspectLandmark?.(landmarkId)}>
         <JournalArt
-          key={`${selected}-${season}-${car?.name ?? 'default'}`}
+          key={previewKey}
           asset={selected}
           season={season}
           locked={isLocked}
-          snapshot={pedestalSnapshots?.[landmarkId]}
+          snapshot={currentPedestalSnapshot(pedestalSnapshots, landmarkId, previewKey)}
+          progression={progression}
           carVisual={car?.visual}
           label={item.title}
         />

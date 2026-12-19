@@ -1,3 +1,4 @@
+import { groundPoint, HOUSE_YAW, SITE_ANCHORS, sitePoint } from './layout.ts'
 import type { SeasonId } from './seasons.ts'
 import type { LandmarkId, WorldPoint } from '../types/world.ts'
 
@@ -7,9 +8,9 @@ export const RAIN_CYCLE_SEC = 75
 export const RAIN_DURATION_SEC = 20
 export const RAIN_OFFSET_SEC = 18
 
-export const COTTAGE_CHIMNEY_WORLD: WorldPoint = [-4.14, 2.95, -3.01]
+export const COTTAGE_CHIMNEY_WORLD: WorldPoint = sitePoint('house', 2.93, -0.77, -0.53, HOUSE_YAW)
 
-export const PLAYER_ANCHOR: readonly [number, number] = [0.25, 1.06]
+export const PLAYER_ANCHOR: readonly [number, number] = [SITE_ANCHORS.player.at[0], SITE_ANCHORS.player.at[2]]
 
 export function getPeriodicWeather(season: SeasonId, elapsedSec: number, still = false): WeatherId {
   if (still) return 'clear'
@@ -55,16 +56,11 @@ export const STUDENT_PROFILES: readonly StudentProfile[] = [
     umbrella: '#e06c53',
     speed: 0.66,
     phaseOffset: 0,
-    // Cedar Cottage <-> Bank upper campus loop (stays z <= 0, >= 1.05u clear of Player)
     waypoints: [
-      { at: [-3.0, -1.0], requireUnlocked: 'house', fallback: [-2.3, 0], pauseSec: 1.5 },
-      { at: [-3.0, 0] },
-      { at: [0, 0] },
-      { at: [3.0, 0] },
-      { at: [3.0, -1.0], requireUnlocked: 'bank', fallback: [2.4, 0], pauseSec: 1.6 },
-      { at: [3.0, 0] },
-      { at: [0, 0] },
-      { at: [-3.0, 0] },
+      { at: [-2.35, -1.83], requireUnlocked: 'house', fallback: [-1.7, -1.83], pauseSec: 1.4 },
+      { at: [0, -1.83] },
+      { at: [2.05, -1.83], requireUnlocked: 'bank', fallback: [1.5, -1.83], pauseSec: 1.2 },
+      { at: [0, -1.83] },
     ],
   },
   {
@@ -77,14 +73,13 @@ export const STUDENT_PROFILES: readonly StudentProfile[] = [
     umbrella: '#4f9ad4',
     speed: 0.60,
     phaseOffset: 3.8,
-    // North Avenue <-> Growth Oak spur (routes via x = -0.15 above z=0, then east to x = 2.0, always >= 1.1u clear of Player)
     waypoints: [
-      { at: [-0.15, -3.6], pauseSec: 1.3 },
-      { at: [-0.15, 0] },
-      { at: [2.0, 0] },
-      { at: [2.0, 2.05], requireUnlocked: 'tree', fallback: [2.2, 1.3], pauseSec: 1.7 },
-      { at: [2.0, 0] },
-      { at: [-0.15, 0] },
+      { at: [-0.1, -3.85], pauseSec: 1.3 },
+      { at: [-0.1, 0.4] },
+      { at: [2.05, 0.4] },
+      { at: [2.25, 1.65], requireUnlocked: 'tree', fallback: [2.25, 1], pauseSec: 1.7 },
+      { at: [2.05, 0.4] },
+      { at: [-0.1, 0.4] },
     ],
   },
   {
@@ -97,16 +92,13 @@ export const STUDENT_PROFILES: readonly StudentProfile[] = [
     umbrella: '#f0b948',
     speed: 0.56,
     phaseOffset: 7.4,
-    // South promenade <-> West crossroads -> East crossroads (routes cleanly at z >= 2.25 or z = 0, always >= 1.0u from Player)
     waypoints: [
-      { at: [-0.95, 3.3], pauseSec: 1.4 },
-      { at: [-0.95, 2.35] },
-      { at: [-0.95, 0] },
-      { at: [2.0, 0] },
-      { at: [2.0, 1.6], pauseSec: 1.2 },
-      { at: [2.0, 0] },
-      { at: [-0.95, 0] },
-      { at: [-0.95, 2.35] },
+      { at: [-4.6, -0.65], pauseSec: 1.2 },
+      { at: [-2, -0.65] },
+      { at: [-1.3, 0.4] },
+      { at: [-1.05, 2.85], pauseSec: 1.8 },
+      { at: [-1.3, 0.4] },
+      { at: [-2, -0.65] },
     ],
   },
   {
@@ -119,14 +111,15 @@ export const STUDENT_PROFILES: readonly StudentProfile[] = [
     umbrella: '#66b38b',
     speed: 0.63,
     phaseOffset: 11.2,
-    // Bank porch <-> Pond overlook (z = 0 boulevard, stays well left/north of Player)
     waypoints: [
-      { at: [2.9, -0.95], requireUnlocked: 'bank', fallback: [2.9, 0], pauseSec: 1.4 },
-      { at: [2.9, 0] },
-      { at: [-2.6, 0] },
-      { at: [-2.6, 1.85], pauseSec: 1.6 },
-      { at: [-2.6, 0] },
-      { at: [2.9, 0] },
+      { at: [0.72, -2.4], pauseSec: 1.5 },
+      { at: [0.72, 0.4] },
+      { at: [2, 0.4] },
+      { at: [3, -0.65] },
+      { at: [4.4, -0.65], pauseSec: 1.6 },
+      { at: [3, -0.65] },
+      { at: [2, 0.4] },
+      { at: [0.72, 0.4] },
     ],
   },
 ]
@@ -174,14 +167,14 @@ export function sampleStudentPose(
   }
 
   if (totalSec <= 0.001) {
-    return { at: [resolved[0].x, 0, resolved[0].z], yaw: 0, stride: 0, paused: true }
+    return { at: groundPoint(resolved[0].x, resolved[0].z), yaw: 0, stride: 0, paused: true }
   }
 
   const t = ((elapsedSec + profile.phaseOffset) % totalSec + totalSec) % totalSec
   let cursor = 0
   for (const seg of segments) {
     if (t < cursor + seg.pauseSec) {
-      return { at: [seg.x0, 0, seg.z0], yaw: seg.yaw, stride: 0, paused: true }
+      return { at: groundPoint(seg.x0, seg.z0), yaw: seg.yaw, stride: 0, paused: true }
     }
     cursor += seg.pauseSec
     if (t <= cursor + seg.moveSec) {
@@ -189,12 +182,12 @@ export function sampleStudentPose(
       const x = seg.x0 + (seg.x1 - seg.x0) * frac
       const z = seg.z0 + (seg.z1 - seg.z0) * frac
       const stride = Math.sin(elapsedSec * profile.speed * 11 + profile.phaseOffset)
-      return { at: [x, 0, z], yaw: seg.yaw, stride, paused: false }
+      return { at: groundPoint(x, z), yaw: seg.yaw, stride, paused: false }
     }
     cursor += seg.moveSec
   }
 
-  return { at: [resolved[0].x, 0, resolved[0].z], yaw: 0, stride: 0, paused: true }
+  return { at: groundPoint(resolved[0].x, resolved[0].z), yaw: 0, stride: 0, paused: true }
 }
 
 export function sampleBirdPose(
@@ -235,8 +228,7 @@ export function sampleButterflyPose(
   yaw: number
   wingAngle: number
 } {
-  const oakX = 3.63
-  const oakZ = 2.44
+  const [oakX, , oakZ] = SITE_ANCHORS.tree.at
   const speed = 0.9 + (index % 3) * 0.18
   const phase = elapsedSec * speed + index * 1.45
   const rx = 1.05 + (index % 2) * 0.35

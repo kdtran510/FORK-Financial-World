@@ -1,3 +1,4 @@
+import { IslandMilestone, useIslandReactions } from './components/world/IslandMilestone'
 import { WalletContext } from './components/dashboard/Wallet'
 import { achievements, transferFunds, transferHistory, transferLabels } from './game/wallet'
 import { ForkContext } from './components/forks/ForkActions'
@@ -554,6 +555,12 @@ export function App() {
   const isCutscene = screen === 'island' && cutsceneStep !== null && !isInspecting && !view
   const activeCutsceneShot = isCutscene ? (welcomeBeats[cutsceneStep]?.shot ?? null) : null
 
+  const { reactions, milestone, finish } = useIslandReactions(session,
+    Boolean(view || eventPage || eventSpot || forkView || gazetteOpen || simMenuOpen || isCutscene ||
+      tourStep !== null || transitionStartedAt !== null || showArrivalVeil),
+    screen !== 'island' || webglFallback,
+  )
+
   useGameAudio({
     season,
     screen,
@@ -592,9 +599,11 @@ export function App() {
     shortfall: Boolean(run && run.checking < 0),
     unlockedAssets: run ? run.unlockedAssets : { house: true, car: true, bank: true, tree: true },
     progression,
-    effects: worldEffects,
+    reactions,
+    celebration: milestone,
+    effects: milestone ? [] : worldEffects,
     eventSpot,
-    markers: !view && !isCutscene && transitionStartedAt === null ? run?.events.pending.flatMap(item => {
+    markers: !view && !milestone && !isCutscene && transitionStartedAt === null ? run?.events.pending.flatMap(item => {
       const def = getEventDefinition(item.eventId)
       if (!def) return []
       return { landmark: def.landmark, title: def.title, urgent: def.urgency === 'emergency',
@@ -624,7 +633,7 @@ export function App() {
       className={
         'main-menu'
         + (run ? ' has-sandbox-bar' : '')
-        + (isCutscene ? ' is-cutscene' : '')
+        + (isCutscene || milestone ? ' is-cutscene' : '')
         + (isInspecting ? ' is-inspecting' : '')
         + (view ? ' has-panel' : '')
         + (webglFallback ? ' webgl-fallback' : '')
@@ -712,6 +721,7 @@ export function App() {
         />
       )}
 
+      {milestone && <IslandMilestone milestone={milestone} finish={finish} />}
       {isCutscene && cutsceneStep !== null && (
         <WelcomeCutscene
           beats={welcomeBeats}

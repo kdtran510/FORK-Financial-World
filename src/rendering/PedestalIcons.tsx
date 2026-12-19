@@ -1,5 +1,5 @@
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import {
   Color,
   HalfFloatType,
@@ -13,26 +13,33 @@ import {
   UnsignedByteType,
   WebGLRenderTarget,
 } from 'three'
-import type { Group } from 'three'
 import type { IslandProgression } from '../game/islandProgression'
 import type { CarVisualSpec } from '../types/vehicle'
-import type { LandmarkId } from '../types/world'
+import type { LandmarkId, UnlockedAssets } from '../types/world'
 import {
   buildMiniIslandBlocks,
+  createPedestalCache,
   getPedestalCacheKey,
   PEDESTAL_CAMERA,
   PEDESTAL_LANDMARK_ORDER,
   PEDESTAL_LANDMARK_SPECS,
   PEDESTAL_SNAPSHOT_SIZE,
 } from './pedestalSpec'
-import type { MiniIslandBlock } from './pedestalSpec'
-import { SEASONS } from './seasons'
+import type { MiniIslandBlock, PedestalSnapshots } from './pedestalSpec'
 import type { SeasonId } from './seasons'
-import { Box } from './voxels/blocks'
+import { PreviewLights } from './PreviewLights'
+import { BlockField } from './voxels/blocks'
+import { AssetPlaceholder } from './voxels/Placeholders'
 import { Oak, Player, SportsCar } from './voxels/Figures'
 import { Bank, Residence } from './voxels/Structures'
 
-const snapshotCache = new Map<string, string>()
+const snapshotCache = createPedestalCache()
+
+type Capture = {
+  signature: string
+  missing: { id: LandmarkId; key: string }[]
+  snapshots: PedestalSnapshots
+}
 
 const BLIT_VERTEX_SHADER = `
 varying vec2 vUv;
@@ -85,38 +92,20 @@ void main() {
 }
 `
 
-function renderBlockList(blocks: MiniIslandBlock[], season: SeasonId, prefix: string) {
-  return blocks.map((block, index) => (
-    <Box
-      key={`${prefix}-${index}`}
-      at={block.at}
-      size={block.size}
-      color={block.color}
-      texture={block.texture}
-      season={season}
-      roughness={block.roughness}
-    />
-  ))
-}
+function MiniPedestalIsland({ season, padKind }: { season: SeasonId; padKind?: 'path' | 'earth' }) {
+  const fields = useMemo(() => {
+    const blocks = buildMiniIslandBlocks(season, padKind)
+    const groups = new Map<MiniIslandBlock['texture'], MiniIslandBlock[]>()
+    for (const block of Object.values(blocks).flat()) {
+      const field = groups.get(block.texture) ?? []
+      field.push(block)
+      groups.set(block.texture, field)
+    }
+    return Array.from(groups)
+  }, [season, padKind])
 
-function MiniPedestalIsland({
-  season,
-  padKind,
-}: {
-  season: SeasonId
-  padKind?: 'path' | 'earth'
-}) {
-  const blocks = useMemo(() => buildMiniIslandBlocks(season, padKind), [season, padKind])
-
-  return (
-    <group>
-      {renderBlockList(blocks.top, season, 'top')}
-      {renderBlockList(blocks.earth, season, 'earth')}
-      {renderBlockList(blocks.stone, season, 'stone')}
-      {renderBlockList(blocks.roots, season, 'roots')}
-      {renderBlockList(blocks.icicles, season, 'icicles')}
-      {renderBlockList(blocks.accents, season, 'accents')}
-    </group>
+  return fields.map(([texture, blocks]) =>
+    <BlockField key={texture ?? 'plain'} blocks={blocks} texture={texture} season={season} />,
   )
 }
 
@@ -124,43 +113,48 @@ function renderLandmarkModel(
   id: LandmarkId,
   season: SeasonId,
   outfit: string,
+  unlocked: UnlockedAssets,
   carVisual?: CarVisualSpec,
   progression?: IslandProgression,
 ) {
+  if (id !== 'player' && !unlocked[id]) return <AssetPlaceholder id={id} season={season} />
   switch (id) {
     case 'house':
-      return <Residence season={season} housingStyle={progression?.housingStyle ?? 'commuter'} />
+      return <Residence still season={season} housingStyle={progression?.housingStyle ?? 'commuter'} />
     case 'car':
       return <SportsCar visual={carVisual} />
     case 'bank':
-      return <Bank season={season} hasSavingsCrest={progression?.hasSavingsCrest} />
+      return <Bank still season={season} hasSavingsCrest={progression?.hasSavingsCrest} />
     case 'tree':
       return <Oak still season={season} stage={progression?.oakStage ?? 'mature'} />
     case 'player':
-      return <Player outfit={outfit} still graduated={progression?.graduated} />
+      return <Player outfit={outfit} still graduated={progression?.graduated} postGradStarted={progression?.postGradStarted} />
   }
 }
 
 export function PedestalIconBaker({
   season,
   outfit,
+  unlocked,
   carVisual,
   progression,
   onSnapshots,
 }: {
   season: SeasonId
   outfit: string
+  unlocked: UnlockedAssets
   carVisual?: CarVisualSpec
   progression?: IslandProgression
-  onSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
+  onSnapshots?: (snapshots: PedestalSnapshots) => void
 }) {
   const gl = useThree(state => state.gl)
   const invalidate = useThree(state => state.invalidate)
 
-  const slotRefs = useRef<Partial<Record<LandmarkId, Group | null>>>({})
-  const dirtyRef = useRef(true)
-  const onSnapshotsRef = useRef(onSnapshots)
-  onSnapshotsRef.current = onSnapshots
+  const [capture, setCapture] = useState<Capture | null>(null)
+  const keys = PEDESTAL_LANDMARK_ORDER.map(id =>
+    getPedestalCacheKey(id, season, outfit, carVisual, progression, id === 'player' || unlocked[id]),
+  )
+  const signature = JSON.stringify(keys)
 
   const virtualScene = useMemo(() => new ThreeScene(), [])
 
@@ -256,33 +250,32 @@ export function PedestalIconBaker({
     }
   }, [gpuResources])
 
-  useEffect(() => {
-    const cached: Partial<Record<LandmarkId, string>> = {}
-    let allCached = true
-    for (const id of PEDESTAL_LANDMARK_ORDER) {
-      const hit = snapshotCache.get(
-        getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined, progression),
-      )
-      if (hit) {
-        cached[id] = hit
-      } else {
-        allCached = false
-      }
-    }
-    if (allCached) {
-      dirtyRef.current = false
-      onSnapshotsRef.current?.(cached)
-      return
-    }
-    dirtyRef.current = true
-    invalidate()
-  }, [season, outfit, carVisual, progression, invalidate])
+  useLayoutEffect(() => {
+    const snapshotKeys: Partial<Record<LandmarkId, string>> = {}
+    const snapshots: PedestalSnapshots = { keys: snapshotKeys }
+    const missing: Capture['missing'] = []
+    PEDESTAL_LANDMARK_ORDER.forEach((id, i) => {
+      const key = keys[i]
+      snapshotKeys[id] = key
+      const hit = snapshotCache.get(key)
+      if (hit) snapshots[id] = hit
+      else missing.push({ id, key })
+    })
+    setCapture(missing.length ? { signature, snapshots, missing } : null)
+    if (!missing.length) onSnapshots?.(snapshots)
+  }, [signature, onSnapshots])
 
   const savedClearColor = useMemo(() => new Color(), [])
+  const pending = capture?.signature === signature ? capture.missing[0] : undefined
+
+  // Mount only one missing model per frame, then retire its meshes. Keep the
+  // two render targets across captures so timeline changes reuse the same GPU memory.
+  useLayoutEffect(() => {
+    if (pending) invalidate()
+  }, [pending, invalidate])
 
   useFrame(() => {
-    if (!dirtyRef.current) return
-    dirtyRef.current = false
+    if (!capture || !pending) return
 
     const {
       width,
@@ -290,7 +283,6 @@ export function PedestalIconBaker({
       rtScene,
       rtOutput,
       blitCamera,
-      blitGeometry,
       blitMaterial,
       blitScene,
       pixelBuffer,
@@ -299,7 +291,10 @@ export function PedestalIconBaker({
       imageData,
     } = gpuResources
 
-    if (!canvas || !ctx || !imageData) return
+    if (!canvas || !ctx || !imageData) {
+      setCapture(null)
+      return
+    }
 
     const prevTarget = gl.getRenderTarget()
     gl.getClearColor(savedClearColor)
@@ -309,23 +304,7 @@ export function PedestalIconBaker({
     blitMaterial.uniforms.uExposure.value = gl.toneMappingExposure || 1
     gl.autoClear = true
 
-    const nextSnapshots: Partial<Record<LandmarkId, string>> = {}
-
-    for (const id of PEDESTAL_LANDMARK_ORDER) {
-      const key = getPedestalCacheKey(id, season, outfit, id === 'car' ? carVisual : undefined, progression)
-      const cached = snapshotCache.get(key)
-      if (cached) {
-        nextSnapshots[id] = cached
-        continue
-      }
-
-      for (const other of PEDESTAL_LANDMARK_ORDER) {
-        const slot = slotRefs.current[other]
-        if (slot) slot.visible = other === id
-      }
-
-      virtualScene.updateMatrixWorld(true)
-
+    try {
       gl.setRenderTarget(rtScene)
       gl.setClearColor(0x000000, 0)
       gl.clear(true, true, false)
@@ -348,63 +327,34 @@ export function PedestalIconBaker({
       ctx.putImageData(imageData, 0, 0)
 
       const dataUrl = canvas.toDataURL('image/png')
-      snapshotCache.set(key, dataUrl)
-      nextSnapshots[id] = dataUrl
-
-      const currentSlot = slotRefs.current[id]
-      if (currentSlot) currentSlot.visible = false
+      snapshotCache.set(pending.key, dataUrl)
+      const snapshots = { ...capture.snapshots, [pending.id]: dataUrl }
+      const missing = capture.missing.slice(1)
+      setCapture(missing.length ? { signature, snapshots, missing } : null)
+      if (!missing.length) onSnapshots?.(snapshots)
+    } finally {
+      gl.setRenderTarget(prevTarget)
+      gl.setClearColor(savedClearColor, prevClearAlpha)
+      gl.autoClear = prevAutoClear
     }
-
-    gl.setRenderTarget(prevTarget)
-    gl.setClearColor(savedClearColor, prevClearAlpha)
-    gl.autoClear = prevAutoClear
-
-    onSnapshotsRef.current?.(nextSnapshots)
   })
 
-  const theme = SEASONS[season]
-
+  if (!pending) return null
+  const { id } = pending
+  const spec = PEDESTAL_LANDMARK_SPECS[id]
+  // Enlarge the earliest growth stages enough to see the stake at dock size.
+  let scale = spec.scale
+  if (id === 'tree') {
+    if (!unlocked.tree || progression?.oakStage === 'sapling') scale = 1.04
+    else if (progression?.oakStage === 'young') scale = 0.74
+  }
   return createPortal(
     <>
-      <hemisphereLight args={[theme.sky.top, theme.lighting.ground, theme.lighting.ambient]} />
-      <directionalLight
-        color={theme.lighting.light}
-        intensity={theme.lighting.key}
-        position={[6, 15, 11]}
-        castShadow
-        shadow-mapSize={[512, 512]}
-        shadow-camera-left={-3}
-        shadow-camera-right={3}
-        shadow-camera-top={3}
-        shadow-camera-bottom={-3}
-        shadow-camera-near={1}
-        shadow-camera-far={25}
-        shadow-normalBias={0.025}
-      />
-      <directionalLight
-        color={season === 'autumn' ? '#ffe8cf' : '#e6f3ff'}
-        intensity={0.95}
-        position={[-9, 8, 6]}
-      />
-      {PEDESTAL_LANDMARK_ORDER.map(id => {
-        const spec = PEDESTAL_LANDMARK_SPECS[id]
-        return (
-          <group
-            key={id}
-            ref={el => { slotRefs.current[id] = el }}
-            visible={false}
-          >
-            <MiniPedestalIsland season={season} padKind={spec.padKind} />
-            <group
-              position={spec.position}
-              rotation={[0, spec.rotationY, 0]}
-              scale={spec.scale}
-            >
-              {renderLandmarkModel(id, season, outfit, carVisual, progression)}
-            </group>
-          </group>
-        )
-      })}
+      <PreviewLights shadows />
+      <MiniPedestalIsland season={season} padKind={spec.padKind} />
+      <group key={id} position={spec.position} rotation={[0, spec.rotationY, 0]} scale={scale}>
+        {renderLandmarkModel(id, season, outfit, unlocked, carVisual, progression)}
+      </group>
     </>,
     virtualScene,
   )

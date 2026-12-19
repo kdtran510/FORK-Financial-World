@@ -21,6 +21,8 @@ export type SandboxBanner = {
 }
 
 export type SandboxRenderState = {
+  reactions?: LandmarkId[]
+  celebration?: { graduation: boolean; oak: boolean }
   active: boolean
   playerName?: string
   carOwned: boolean

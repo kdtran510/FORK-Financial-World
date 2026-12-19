@@ -22,7 +22,7 @@ export const ISLAND_TOUR_STOPS: readonly {
     id: 'locked-slots',
     badge: '1 / 3',
     title: 'Unlock Your First Asset',
-    body: 'Click any translucent shadow on the island — or a miniature island below — to learn about it and unlock your bank, vehicle, investments or student housing.',
+    body: 'Select a building, the parking space or the sapling to get started. The miniature islands below open the same choices.',
     cta: 'Next →',
   },
   {

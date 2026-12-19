@@ -14,6 +14,7 @@ import { advanceSandboxMonth, buyCar, startSandbox, summarizeSandbox, tradeInCar
 import { createCarPurchaseEffects } from '../src/game/sandboxEffects.ts'
 import { sandboxPresets } from '../src/game/sandboxPresets.ts'
 import { getPedestalCacheKey } from '../src/rendering/pedestalSpec.ts'
+import { listingVisual } from '../src/types/vehicle.ts'
 
 let server
 let CarMarketplace
@@ -187,6 +188,30 @@ test('clearing a marketplace listing restores the default deal price and upkeep'
   const resetDefaults = getCarDealDefaults(null)
   assert.equal(resetDefaults.price, 8500)
   assert.equal(resetDefaults.monthlyCosts, 220)
+})
+
+test('previewing the red hatchback leaves the bay empty until the deal is confirmed', () => {
+  const run = startSandbox(sandboxPresets[0].profile)
+  const listing = { ...searchCarCatalog('Mazda3')[0], defaultPaint: '#de2622', trim: 'roofrack' }
+  const visual = listingVisual(listing)
+  const props = { run, selectedListing: listing, season: 'summer', webglFallback: true }
+  for (const panel of [CarMarketplace, SandboxCar]) {
+    const html = renderToStaticMarkup(createElement(panel, props))
+    assert.match(html, /data-body-style="hatchback"/)
+    assert.match(html, /data-trim="roofrack"/)
+    assert.match(html, /#de2622/)
+  }
+  const canceled = renderToStaticMarkup(createElement(SandboxCar, { ...props, selectedListing: null }))
+  assert.doesNotMatch(canceled, /#de2622/)
+  assert.equal(run.unlockedAssets.car, false)
+  assert.ok(!run.car)
+  const confirmed = buyCar(run, {
+    ...getCarDealDefaults(listing), name: listing.displayName, visual,
+    downPayment: 500, annualRate: 5, termMonths: 48,
+  })
+  assert.equal(confirmed.unlockedAssets.car, true)
+  assert.deepEqual(confirmed.car.visual, visual)
+  assert.equal(run.unlockedAssets.car, false)
 })
 
 test('trade-in preview excludes an installment after the old loan is paid off', () => {

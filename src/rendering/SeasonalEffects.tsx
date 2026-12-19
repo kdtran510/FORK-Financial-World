@@ -1,3 +1,4 @@
+import { groundHeight as landingHeight } from './layout'
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, InstancedMesh, MeshBasicMaterial, Object3D } from 'three'
@@ -41,14 +42,6 @@ export function SeasonalEffects({
 
 const RAIN_COUNT = 88
 const SPLASH_SECONDS = 0.22
-
-// Match Terrain's clipped edges and lowered pond so splashes never float.
-function landingHeight(x: number, z: number) {
-  const tx = Math.round(x)
-  const tz = Math.round(z)
-  if (Math.abs(tx) + Math.abs(tz) > 9 || (tx === -6 && tz < -2) || (tx === 6 && tz > 3)) return null
-  return tx >= -5 && tx <= -4 && tz >= 2 && tz <= 3 ? -0.13 : 0
-}
 
 function RainField({ raining }: { raining: boolean }) {
   const meshRef = useRef<InstancedMesh>(null)

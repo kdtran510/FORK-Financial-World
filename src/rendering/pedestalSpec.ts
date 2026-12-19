@@ -1,4 +1,5 @@
 import type { IslandProgression } from '../game/islandProgression.ts'
+import { DEFAULT_CAR_VISUAL } from '../types/vehicle.ts'
 import type { CarVisualSpec } from '../types/vehicle.ts'
 import type { LandmarkId, WorldPoint } from '../types/world.ts'
 import { SEASONS } from './seasons.ts'
@@ -7,12 +8,12 @@ import type { SeasonId } from './seasons.ts'
 export const PEDESTAL_SNAPSHOT_SIZE = { width: 220, height: 200 } as const
 
 export const PEDESTAL_CAMERA = {
-  position: [12, 10.5, 13.5] as WorldPoint,
-  target: [0, -0.05, 0] as WorldPoint,
-  left: -2.25,
-  right: 2.25,
-  top: 2.15,
-  bottom: -1.95,
+  position: [10, 7.5, 14] as WorldPoint,
+  target: [0, 0.52, 0] as WorldPoint,
+  left: -2.035,
+  right: 2.035,
+  top: 1.85,
+  bottom: -1.85,
   near: 0.1,
   far: 50,
 } as const
@@ -28,10 +29,10 @@ export type PedestalLandmarkSpec = {
 
 export const PEDESTAL_LANDMARK_SPECS: Record<LandmarkId, PedestalLandmarkSpec> = {
   house: { scale: 0.56, position: [0, 0, -0.04], rotationY: 0 },
-  car: { scale: 0.78, position: [0, 0, 0.04], rotationY: 0.18, padKind: 'path' },
+  car: { scale: 0.87, position: [0, 0, 0.04], rotationY: Math.PI / 2, padKind: 'path' },
   bank: { scale: 0.54, position: [0, 0, -0.04], rotationY: 0 },
   tree: { scale: 0.58, position: [0, 0, 0], rotationY: 0, padKind: 'earth' },
-  player: { scale: 1.02, position: [0, 0, 0.05], rotationY: 0 },
+  player: { scale: 1.1, position: [0, 0, 0.05], rotationY: 0 },
 }
 
 export function getPedestalCacheKey(
@@ -40,20 +41,56 @@ export function getPedestalCacheKey(
   outfit: string,
   carVisual?: CarVisualSpec,
   progression?: IslandProgression,
+  unlocked = true,
 ): string {
+  if (id !== 'player' && !unlocked) return `${id}:${season}:locked`
   if (id === 'player') {
-    return progression?.graduated ? `player:${season}:${outfit}:grad` : `player:${season}:${outfit}`
+    return `player:${season}:${outfit}${progression?.graduated ? ':grad' : ''}${progression?.postGradStarted ? ':work' : ''}`
   }
   if (id === 'car' && carVisual) {
-    return `car:${season}:${carVisual.bodyStyle}:${carVisual.paint}:${carVisual.trim ?? 'standard'}`
+    const accent = carVisual.accent && carVisual.accent !== DEFAULT_CAR_VISUAL.accent ? `:${carVisual.accent}` : ''
+    if (carVisual.bodyStyle === DEFAULT_CAR_VISUAL.bodyStyle && carVisual.paint === DEFAULT_CAR_VISUAL.paint
+      && carVisual.trim === DEFAULT_CAR_VISUAL.trim && !accent) return `car:${season}`
+    return `car:${season}:${carVisual.bodyStyle}:${carVisual.paint}:${carVisual.trim ?? 'standard'}${accent}`
   }
-  if (id === 'house' && progression) {
+  if (id === 'bank' && progression?.hasSavingsCrest) return `bank:${season}:crest`
+  if (id === 'house' && progression && progression.housingStyle !== 'commuter') {
     return `house:${season}:${progression.housingStyle}`
   }
-  if (id === 'tree' && progression) {
+  if (id === 'tree' && progression && progression.oakStage !== 'mature') {
     return `tree:${season}:${progression.oakStage}`
   }
   return `${id}:${season}`
+}
+
+// A canvas update may arrive after the UI has already switched timelines.
+// Check each site's key independently so unchanged thumbnails remain visible.
+export type PedestalSnapshots = Partial<Record<LandmarkId, string>> & {
+  keys?: Partial<Record<LandmarkId, string>>
+}
+
+export function currentPedestalSnapshot(snapshots: PedestalSnapshots | undefined, id: LandmarkId, key: string) {
+  return snapshots?.keys?.[id] === key ? snapshots[id] : undefined
+}
+
+// Only PNG strings survive a capture. Evict the least recently displayed image.
+export function createPedestalCache(limit = 40) {
+  const images = new Map<string, string>()
+  return {
+    get(key: string) {
+      const image = images.get(key)
+      if (image) {
+        images.delete(key)
+        images.set(key, image)
+      }
+      return image
+    },
+    set(key: string, image: string) {
+      images.delete(key)
+      images.set(key, image)
+      if (images.size > limit) images.delete(images.keys().next().value!)
+    },
+  }
 }
 
 export type MiniIslandTexture = 'grass' | 'snow' | 'path' | 'earth' | 'stone' | 'bark' | 'foliage'
@@ -63,7 +100,6 @@ export type MiniIslandBlock = {
   size: WorldPoint
   color: string
   texture?: MiniIslandTexture
-  roughness?: number
 }
 
 export type MiniIslandBlocks = {
@@ -107,11 +143,11 @@ export function buildMiniIslandBlocks(
   const surfaceTexture: MiniIslandTexture = palette.snowCaps ? 'snow' : 'grass'
 
   const top: MiniIslandBlock[] = TOP_TILE_LAYOUT.map(tile => {
-    const isCarPad = padKind === 'path' && tile.x === 0 && (tile.z === 0 || tile.z === 0.78)
+    const isCarPad = padKind === 'path' && tile.x === 0 && tile.z >= 0
     const isTreeBed = padKind === 'earth' && tile.x === 0 && tile.z === 0
     return {
       at: [tile.x, -tile.h / 2, tile.z],
-      size: [0.80, tile.h, 0.80],
+      size: [0.78, tile.h, 0.78],
       color: isCarPad
         ? palette.paths[0]
         : isTreeBed
@@ -121,31 +157,30 @@ export function buildMiniIslandBlocks(
     }
   })
 
+  // Shallow cutaway, with irregular turf lips and darker shelves below the soil.
   const earth: MiniIslandBlock[] = [
-    { at: [0, -0.58, 0], size: [2.16, 0.56, 2.16], color: earthPalette[0], texture: 'earth' },
-    { at: [-0.36, -0.68, 0.36], size: [1.46, 0.52, 1.46], color: earthPalette[1], texture: 'earth' },
-    { at: [0.38, -0.64, -0.34], size: [1.34, 0.48, 1.34], color: earthPalette[2], texture: 'earth' },
+    { at: [0, -0.42, 0], size: [2.23, 0.36, 2.23], color: earthPalette[0], texture: 'earth' },
+    { at: [-0.66, -0.46, 1.07], size: [0.48, 0.32, 0.16], color: earthPalette[1], texture: 'earth' },
+    { at: [1.07, -0.49, 0.32], size: [0.16, 0.34, 0.58], color: earthPalette[2], texture: 'earth' },
   ]
 
   const stone: MiniIslandBlock[] = [
-    { at: [0, -1.12, 0], size: [1.58, 0.56, 1.58], color: STONE_COLORS[0], texture: 'stone' },
-    { at: [0.08, -1.52, -0.06], size: [1.00, 0.44, 1.00], color: STONE_COLORS[1], texture: 'stone' },
-    { at: [-0.04, -1.82, 0.04], size: [0.54, 0.28, 0.54], color: STONE_COLORS[2], texture: 'stone' },
+    { at: [0, -0.64, 0], size: [1.99, 0.22, 1.99], color: STONE_COLORS[0], texture: 'stone' },
+    { at: [0.10, -0.80, -0.05], size: [1.42, 0.14, 1.42], color: STONE_COLORS[1], texture: 'stone' },
+    { at: [-0.44, -0.78, 0.59], size: [0.45, 0.22, 0.48], color: STONE_COLORS[2], texture: 'stone' },
   ]
 
   const roots: MiniIslandBlock[] = [
-    { at: [-0.88, -1.06, 0.68], size: [0.11, 0.36, 0.11], color: ROOT_COLORS[0], texture: 'bark' },
-    { at: [0.52, -1.04, 0.92], size: [0.10, 0.32, 0.10], color: ROOT_COLORS[1], texture: 'bark' },
-    { at: [0.92, -1.06, 0.16], size: [0.11, 0.38, 0.11], color: ROOT_COLORS[0], texture: 'bark' },
-    { at: [-0.22, -1.10, 0.96], size: [0.09, 0.28, 0.09], color: ROOT_COLORS[1], texture: 'bark' },
+    { at: [-0.22, -0.44, 1.12], size: [0.12, 0.28, 0.09], color: ROOT_COLORS[0], texture: 'bark' },
+    { at: [0.64, -0.46, 1.12], size: [0.10, 0.35, 0.08], color: ROOT_COLORS[1], texture: 'bark' },
+    { at: [1.11, -0.44, -0.62], size: [0.12, 0.32, 0.12], color: ROOT_COLORS[0], texture: 'bark' },
   ]
 
   const icicles: MiniIslandBlock[] = palette.snowCaps
     ? [
-        { at: [-0.62, -1.48, 0.64], size: [0.13, 0.34, 0.13], color: ICICLE_COLORS[0], texture: 'snow', roughness: 0.30 },
-        { at: [0.54, -1.46, 0.62], size: [0.12, 0.30, 0.12], color: ICICLE_COLORS[1], texture: 'snow', roughness: 0.30 },
-        { at: [0.68, -1.48, -0.44], size: [0.13, 0.34, 0.13], color: ICICLE_COLORS[0], texture: 'snow', roughness: 0.30 },
-        { at: [-0.08, -1.94, 0.24], size: [0.10, 0.24, 0.10], color: ICICLE_COLORS[1], texture: 'snow', roughness: 0.30 },
+        { at: [-0.62, -0.52, 1.17], size: [0.13, 0.50, 0.13], color: ICICLE_COLORS[0], texture: 'snow' },
+        { at: [0.54, -0.44, 1.15], size: [0.12, 0.35, 0.12], color: ICICLE_COLORS[1], texture: 'snow' },
+        { at: [1.15, -0.48, -0.44], size: [0.13, 0.42, 0.13], color: ICICLE_COLORS[0], texture: 'snow' },
       ]
     : []
 
@@ -155,10 +190,12 @@ export function buildMiniIslandBlocks(
         { at: [0.80, 0.04, -0.82], size: [0.36, 0.08, 0.34], color: '#eef6ff', texture: 'snow' },
       ]
     : [
-        { at: [-0.86, 0.09, -0.78], size: [0.28, 0.18, 0.26], color: palette.shrubBase, texture: 'foliage' },
-        { at: [-0.80, 0.20, -0.80], size: [0.18, 0.12, 0.18], color: palette.shrubTop, texture: 'foliage' },
+        { at: [-0.99, 0.09, 0.97], size: [0.28, 0.18, 0.26], color: palette.shrubBase, texture: 'foliage' },
+        { at: [-0.96, 0.20, 0.99], size: [0.18, 0.12, 0.18], color: palette.shrubTop, texture: 'foliage' },
+        { at: [0.93, -0.28, 1.13], size: [0.22, 0.29, 0.16], color: palette.shrubTop, texture: 'foliage' },
+        { at: [1.14, -0.31, -0.65], size: [0.16, 0.35, 0.26], color: palette.shrubBase, texture: 'foliage' },
         ...(palette.flowerColors[0]
-          ? [{ at: [-0.79, 0.28, -0.75] as WorldPoint, size: [0.09, 0.05, 0.09] as WorldPoint, color: palette.flowerColors[0] }]
+          ? [{ at: [-0.95, 0.28, 1.01] as WorldPoint, size: [0.12, 0.09, 0.12] as WorldPoint, color: palette.flowerColors[0] }]
           : []),
       ]
 

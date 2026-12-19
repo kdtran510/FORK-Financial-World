@@ -1,3 +1,5 @@
+import { sitePoint } from './layout'
+import { ambientSeconds } from './motion'
 import { OrbitControls } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
@@ -36,6 +38,7 @@ type CameraTween = {
 
 export function Camera({
   focus,
+  milestone,
   eventSpot,
   command,
   frame,
@@ -44,6 +47,7 @@ export function Camera({
   cutsceneShot = null,
   onDragStart,
 }: {
+  milestone?: 'player' | 'tree' | null
   eventSpot?: LandmarkId | null
   focus: LandmarkId | null
   command: CameraCommand | null
@@ -54,6 +58,7 @@ export function Camera({
   onDragStart?: () => void
 }) {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
+  const savedView = useRef<CameraPose | null>(null)
   const lastCommand = useRef<CameraCommand>(null)
   const tween = useRef<CameraTween | null>(null)
   const initialized = useRef(false)
@@ -95,13 +100,13 @@ export function Camera({
       toTarget: new Vector3(...pose.target),
       fromZoom: camera.zoom,
       toZoom: pose.zoom,
-      startedAt: performance.now(),
+      startedAt: ambientSeconds() * 1000,
       durationMs,
     }
   }, [applyPoseImmediate, camera, still])
 
   useLayoutEffect(() => {
-    if (fit <= 0 || !controls.current) return
+    if (fit <= 0 || !controls.current || savedView.current) return
     if (cutsceneShot && !initialized.current) {
       swoopConsumed.current = true
       initialized.current = true
@@ -173,6 +178,26 @@ export function Camera({
     startTweenTo(pose, 680)
   }, [cutsceneShot, fit, focus, frame, height, startTweenTo, width])
 
+  // A milestone borrows the player's camera and returns their exact orbit.
+  useLayoutEffect(() => {
+    const orbit = controls.current
+    if (!orbit) return
+    if (milestone && !still) {
+      savedView.current ??= {
+        position: camera.position.toArray(),
+        target: orbit.target.toArray(),
+        zoom: camera.zoom,
+      }
+      const student = milestone === 'player'
+      const target = sitePoint(milestone, student ? 1.26 : 1.7)
+      const position: CameraPose['position'] = [target[0]+3, target[1]+5.8, target[2]+14]
+      startTweenTo({ position, target, zoom: fit * (student ? 2.65 : 2.18) }, 820)
+    } else if (savedView.current) {
+      startTweenTo(savedView.current, 580)
+      savedView.current = null
+    }
+  }, [milestone, startTweenTo, camera, fit, still])
+
   // A small pan brings a new envelope into view without opening inspection mode.
   useEffect(() => {
     const orbit = controls.current
@@ -196,8 +221,8 @@ export function Camera({
     const orbit = controls.current
     if (!activeTween || !orbit) return
 
-    const elapsed = performance.now() - activeTween.startedAt
-    const rawT = Math.min(1, elapsed / activeTween.durationMs)
+    const elapsed = ambientSeconds() * 1000 - activeTween.startedAt
+    const rawT = Math.max(0, Math.min(1, elapsed / activeTween.durationMs))
     const eased = easeInOutCubic(rawT)
 
     camera.position.lerpVectors(activeTween.fromPos, activeTween.toPos, eased)
@@ -242,7 +267,7 @@ export function Camera({
     <OrbitControls
       ref={controls}
       target={OVERVIEW_TARGET}
-      enabled={!cutsceneShot}
+      enabled={!cutsceneShot && !milestone}
       enablePan={false}
       enableDamping={false}
       minPolarAngle={Math.PI * 0.18}

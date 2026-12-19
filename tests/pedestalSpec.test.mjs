@@ -3,10 +3,59 @@ import assert from 'node:assert/strict'
 import { SEASON_ORDER } from '../src/rendering/seasons.ts'
 import {
   buildMiniIslandBlocks,
+  createPedestalCache,
+  currentPedestalSnapshot,
   getPedestalCacheKey,
   PEDESTAL_LANDMARK_ORDER,
   PEDESTAL_LANDMARK_SPECS,
 } from '../src/rendering/pedestalSpec.ts'
+import { deriveIslandProgression } from '../src/game/islandProgression.ts'
+
+test('locked miniatures share a site and season key regardless of hidden model choices', () => {
+  const defaults = deriveIslandProgression(null)
+  const changed = { ...defaults, housingStyle: 'dorm', hasSavingsCrest: true, oakStage: 'flourishing' }
+  const red = { bodyStyle: 'hatchback', paint: '#ff2200', trim: 'standard' }
+  for (const id of ['house', 'car', 'bank', 'tree']) {
+    const key = getPedestalCacheKey(id, 'summer', '', red, changed, false)
+    assert.equal(key, getPedestalCacheKey(id, 'summer', '', undefined, defaults, false))
+    assert.notEqual(key, getPedestalCacheKey(id, 'summer', '', red, changed, true))
+    assert.notEqual(key, getPedestalCacheKey(id, 'winter', '', red, changed, false))
+  }
+})
+
+test('crest loss and starting work invalidate only their own miniatures', () => {
+  const before = { ...deriveIslandProgression(null), graduated: true, hasSavingsCrest: true }
+  const after = { ...before, hasSavingsCrest: false, postGradStarted: true }
+  const key = (id, state) => getPedestalCacheKey(id, 'summer', '#2299cc', undefined, state)
+  for (const id of PEDESTAL_LANDMARK_ORDER) {
+    assert.equal(key(id, before) !== key(id, after), id === 'bank' || id === 'player')
+  }
+})
+
+test('late captures survive timeline switches only if their visible state matches', () => {
+  const red = { bodyStyle: 'hatchback', paint: '#ff2200', trim: 'standard', accent: '#eeeeee' }
+  const key = (visual, unlocked = true) => getPedestalCacheKey('car', 'summer', '', visual, undefined, unlocked)
+  const captured = { car: 'red.png', keys: { car: key(red) } }
+  for (const change of [{ paint: '#338844' }, { trim: 'spoiler' }, { bodyStyle: 'sedan' }, { accent: '#115581' }]) {
+    assert.equal(currentPedestalSnapshot(captured, 'car', key({ ...red, ...change })), undefined)
+  }
+  const lockedKey = key(undefined, false)
+  const empty = { car: 'empty.png', keys: { car: lockedKey } }
+  assert.equal(currentPedestalSnapshot(captured, 'car', lockedKey), undefined)
+  assert.equal(currentPedestalSnapshot(empty, 'car', key(red)), undefined)
+  assert.equal(currentPedestalSnapshot(captured, 'car', key({ ...red })), 'red.png')
+})
+
+test('thumbnail cache evicts old images without evicting a recently reused one', () => {
+  const cache = createPedestalCache(2)
+  cache.set('bay', 'empty.png')
+  cache.set('sedan', 'sedan.png')
+  assert.equal(cache.get('bay'), 'empty.png')
+  cache.set('hatch', 'red.png')
+  assert.equal(cache.get('sedan'), undefined)
+  assert.equal(cache.get('bay'), 'empty.png')
+  assert.equal(cache.get('hatch'), 'red.png')
+})
 
 test('pedestal landmark specs cover all 5 landmarks with positive scales', () => {
   assert.deepEqual([...PEDESTAL_LANDMARK_ORDER], ['house', 'car', 'bank', 'tree', 'player'])

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
+import { getPedestalCacheKey } from '../src/rendering/pedestalSpec.ts'
 
 let server
 let IntroSequence
@@ -308,6 +309,44 @@ test('FieldJournal and JournalArt render seasonal effects, custom car visual/sna
   assert.match(journalHtml, /journal-pixel-bird/)
   assert.match(journalHtml, /data-body-style="sedan"/)
   assert.match(journalHtml, /Inspect on Island/)
+})
+
+test('Field Journal follows a red hatchback across timelines while images are still arriving', () => {
+  const empty = sandbox.startSandbox(sandboxPresets[0].profile)
+  const visual = { bodyStyle: 'hatchback', paint: '#cf3128', accent: '#f8eb6a', trim: 'spoiler' }
+  const owned = sandbox.buyCar(empty, {
+    price: 12000, downPayment: 500, annualRate: 5, termMonths: 48, monthlyCosts: 200,
+    name: 'Red hatchback', visual,
+  })
+  const shots = { car: 'data:image/png;base64,BBBB', keys: { car: getPedestalCacheKey('car', 'summer', '', visual) } }
+  const render = (run, pedestalSnapshots) => renderToStaticMarkup(createElement(FieldJournal, {
+    run, pedestalSnapshots, season: 'summer', page: 'accounts', onPage() {}, onQuest() {},
+  }))
+  const locked = render(empty, shots)
+  assert.match(locked, /Empty parking space/)
+  assert.match(locked, /data-empty-bay="true"/)
+  assert.doesNotMatch(locked, /BBBB|data-body-style|Trail GT/)
+  const fallback = render(owned)
+  assert.match(fallback, /data-body-style="hatchback"/)
+  assert.match(fallback, /data-trim="spoiler"/)
+  assert.match(fallback, /#cf3128/)
+  assert.match(fallback, /#f8eb6a/)
+  assert.match(render(owned, shots), /BBBB/)
+  assert.match(render(empty, shots), /data-empty-bay="true"/)
+  assert.match(render(owned, shots), /BBBB/)
+})
+
+test('journal fallback shows only unlocked housing, crest and canopy details', () => {
+  const render = (asset, locked, hasSavingsCrest = true) => renderToStaticMarkup(createElement(JournalArt, {
+    asset, locked, progression: { housingStyle: 'shared_apt', oakStage: 'flourishing', hasSavingsCrest },
+  }))
+  assert.match(render('home', false), /data-housing="shared_apt"/)
+  assert.match(render('home', true), /data-housing="vacant"/)
+  assert.match(render('cash', false), /data-crest="true"/)
+  assert.doesNotMatch(render('cash', true), /data-crest/)
+  assert.doesNotMatch(render('cash', false, false), /data-crest/)
+  assert.match(render('investments', false), /data-oak="flourishing"/)
+  assert.match(render('investments', true), /data-oak="sprout"/)
 })
 
 test('wallet keeps negative checking visible, separates income and lists a reserve gap', () => {
