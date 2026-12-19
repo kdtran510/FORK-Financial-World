@@ -13,6 +13,10 @@ import { getPeriodicWeather } from '../../rendering/islandLife'
 import { currentPedestalSnapshot, getPedestalCacheKey } from '../../rendering/pedestalSpec'
 import type { SeasonId } from '../../rendering/seasons'
 import { useLocalSolarState } from '../../rendering/solarTime'
+import type { PedestalSnapshots } from '../../rendering/pedestalSpec'
+import { SummaryButton } from './SummaryButton'
+import type { DockSummary } from './dockSummary'
+import type { Dashboard } from '../dashboard/useMenu'
 import { PixelPedestalIcon } from './PixelPedestalIcons'
 import { PixelSky } from './PixelSky'
 
@@ -63,6 +67,9 @@ function useReducedMotion() {
 }
 
 export function World({
+  dock,
+  dashboard,
+  onOpenDashboard,
   outfit,
   selected,
   transitionStartedAt,
@@ -76,6 +83,9 @@ export function World({
   onSelect,
   onLearnMore,
 }: {
+  dock: DockSummary
+  dashboard: Dashboard | null
+  onOpenDashboard: (page: Dashboard, trigger: HTMLButtonElement) => void
   outfit: string
   selected: LandmarkId | null
   transitionStartedAt: number | null
@@ -85,14 +95,14 @@ export function World({
   sandbox?: SandboxRenderState
   onEvent?: (id: LandmarkId) => void
   onWebglUnavailable?: () => void
-  onPedestalSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
+  onPedestalSnapshots?: (snapshots: PedestalSnapshots) => void
   onSelect: (id: LandmarkId, trigger: HTMLElement) => void
   onLearnMore: (id: LandmarkId, trigger?: HTMLElement) => void
 }) {
   const [hoverState, setHoverState] = useState<HoverState>(null)
   const [command, setCommand] = useState<CameraCommand | null>(null)
   const [frame, setFrame] = useState<CameraFrame>()
-  const [pedestalSnapshots, setPedestalSnapshots] = useState<Partial<Record<LandmarkId, string>>>({})
+  const [pedestalSnapshots, setPedestalSnapshots] = useState<PedestalSnapshots>({})
   const [unavailable, setUnavailable] = useState(() => !window.WebGL2RenderingContext)
   const canvasFrame = useRef<HTMLDivElement>(null)
   const dockRef = useRef<HTMLDivElement>(null)
@@ -120,7 +130,7 @@ export function World({
   const canvasPromptEnabled = webglOk && !still
   const hint = hoverState?.id ?? null
 
-  const handlePedestalSnapshots = useCallback((next: Partial<Record<LandmarkId, string>>) => {
+  const handlePedestalSnapshots = useCallback((next: PedestalSnapshots) => {
     setPedestalSnapshots(next)
     onPedestalSnapshots?.(next)
   }, [onPedestalSnapshots])
@@ -279,6 +289,11 @@ export function World({
     )
   }
 
+  const summaryButton = (id: 'wallet' | 'progress') => (
+    <SummaryButton id={id} dock={dock} season={season} snapshots={pedestalSnapshots}
+      active={dashboard} clearHover={clearHoverNow} onOpen={onOpenDashboard} />
+  )
+
   return (
     <section className={'world-stage daylight-world' + (selected ? ' is-inspecting' : '')} aria-label="Island explorer">
       <PixelSky transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} raining={raining} />
@@ -291,6 +306,7 @@ export function World({
           <SceneBoundary onError={() => setUnavailable(true)}>
             <Suspense fallback={<p className="scene-message" role="status">Loading island…</p>}>
               <Scene
+                dockArt={dock.art}
                 outfit={outfit}
                 active={hint || selected}
                 focused={selected}
@@ -318,7 +334,8 @@ export function World({
           </SceneBoundary>}
       </div>
       <div className="world-dock" ref={dockRef}>
-        <nav className="landmark-menu" aria-label="Island landmarks">
+        <nav className="landmark-menu" aria-label="Island landmarks and finances">
+          {summaryButton('wallet')}
           {items.map(({ id, label }) => {
             const locked = id !== 'player' && Boolean(sandbox?.active && !sandbox.unlockedAssets[id])
             const landmarkName = resolveLandmarkName(id)
@@ -360,7 +377,10 @@ export function World({
                     )}
                   </span>
                   <span className="landmark-plate">
-                    <span>{label}</span>
+                    {id === 'tree' ? <>
+                      <span className="dock-full">{label}</span>
+                      <span className="dock-short">Invest</span>
+                    </> : <span>{label}</span>}
                   </span>
                   {locked && (
                     <span className="landmark-lock-badge" aria-label="Locked">
@@ -372,6 +392,7 @@ export function World({
               </Fragment>
             )
           })}
+          {summaryButton('progress')}
         </nav>
         <div className="camera-dock">
           <div className="camera-controls" role="group" aria-label="Camera controls">

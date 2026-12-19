@@ -9,7 +9,8 @@ let server
 let IntroSequence
 let MainMenu
 let AssetShowcase
-let FinanceHud
+let SummaryButton
+let dockSummary
 let FieldJournal
 let JournalArt
 let App
@@ -25,7 +26,8 @@ before(async () => {
   ;({ IntroSequence } = await server.ssrLoadModule('/src/components/intro/IntroSequence.tsx'))
   ;({ MainMenu } = await server.ssrLoadModule('/src/components/intro/MainMenu.tsx'))
   ;({ AssetShowcase } = await server.ssrLoadModule('/src/components/dashboard/AssetShowcase.tsx'))
-  ;({ FinanceHud } = await server.ssrLoadModule('/src/components/dashboard/FinanceHud.tsx'))
+  ;({ SummaryButton } = await server.ssrLoadModule('/src/components/world/SummaryButton.tsx'))
+  ;({ dockSummary } = await server.ssrLoadModule('/src/components/world/dockSummary.ts'))
   ;({ FieldJournal } = await server.ssrLoadModule('/src/components/dashboard/FieldJournal.tsx'))
   ;({ JournalArt } = await server.ssrLoadModule('/src/components/dashboard/JournalArt.tsx'))
   ;({ App } = await server.ssrLoadModule('/src/App.tsx'))
@@ -212,61 +214,23 @@ test('App initial SSR render starts on intro screen rather than main menu or isl
   assert.doesNotMatch(html, /data-screen="island"/)
 })
 
-test('FinanceHud renders crisp seasonal 2D GUI floating stat islands in sandbox and practice modes', () => {
-  const run = sandbox.startSandbox(sandboxPresets[0].profile)
-  const totals = sandbox.summarizeSandbox(run)
-
-  const winterHtml = renderToStaticMarkup(
-    createElement(FinanceHud, {
-      active: null,
-      season: 'winter',
-      sandboxTotals: totals,
-      sandboxMonth: 3,
-      onOpen: () => {},
-      onQuest: () => {},
-    }),
-  )
-
-  assert.match(winterHtml, /aria-label="Expand accounts"/)
-  assert.match(winterHtml, /aria-label="Expand progress"/)
-  assert.match(winterHtml, /data-season="winter"/)
-  assert.match(winterHtml, /stat-snow-cap/)
-  assert.match(winterHtml, /stat-island-base is-accounts/)
-  assert.match(winterHtml, /stat-island-base is-progress/)
-  assert.match(winterHtml, /Net worth/)
-  assert.match(winterHtml, /Checking/)
-  assert.match(winterHtml, /Savings/)
-  assert.match(winterHtml, />Month</)
-  assert.match(winterHtml, />3</)
-  assert.match(winterHtml, /Age 18/)
-
-  const summerHtml = renderToStaticMarkup(
-    createElement(FinanceHud, {
-      active: null,
-      season: 'summer',
-      sandboxTotals: totals,
-      sandboxMonth: 0,
-      onOpen: () => {},
-      onQuest: () => {},
-    }),
-  )
-
-  assert.match(summerHtml, /data-season="summer"/)
-  assert.doesNotMatch(summerHtml, /stat-snow-cap/)
-  assert.match(summerHtml, />Start</)
-
-  const practiceHtml = renderToStaticMarkup(
-    createElement(FinanceHud, {
-      active: null,
-      season: 'autumn',
-      onOpen: () => {},
-      onQuest: () => {},
-    }),
-  )
-
-  assert.match(practiceHtml, /Daily quest/)
-  assert.match(practiceHtml, /Inspect the car/)
-  assert.doesNotMatch(practiceHtml, /<button\b(?:(?!<\/button>)[\s\S])*<button\b/)
+test('dock summaries expose exact values with seasonal fallback art and support Practice', () => {
+  const render = (id, dock, snapshots = {}) => renderToStaticMarkup(createElement(SummaryButton, {
+    id, dock, snapshots, season: 'winter', active: null, clearHover() {}, onOpen() {},
+  }))
+  const dock = dockSummary({checking: -123456.78, monthsElapsed: 3})
+  const wallet = render('wallet', dock)
+  assert.match(wallet, /aria-label="Wallet · checking · -\$123,456.78"/)
+  assert.match(wallet, /class="landmark-tile dock-summary"/)
+  assert.match(wallet, /class="pedestal-svg"/)
+  assert.match(wallet, /#eef5fc/)
+  assert.match(render('progress', dock), />Month 3</)
+  assert.match(render('progress', dockSummary({checking:0, monthsElapsed:0})), />Start</)
+  assert.match(render('wallet', dockSummary(null)), /Wallet · net worth/)
+  assert.match(render('progress', dockSummary(null)), /Progress · savings goal · 60%/)
+  const snapshots = {wallet:'data:image/png;base64,AAA',keys:{wallet:'wallet:winter:0'}}
+  assert.match(render('wallet', dock, snapshots), /class="pedestal-img"/)
+  assert.doesNotMatch(render('wallet', dockSummary({checking:10,monthsElapsed:4}), snapshots), /pedestal-img/)
 })
 
 test('FieldJournal and JournalArt render seasonal effects, custom car visual/snapshot, and lock states', () => {

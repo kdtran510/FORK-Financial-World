@@ -12,7 +12,7 @@ import { buildGazetteEdition, type GazetteActionTarget } from './game/gazette'
 import { soundEngine } from './audio/soundEngine'
 import { useGameAudio } from './audio/useGameAudio'
 import { AssetShowcase } from './components/dashboard/AssetShowcase'
-import { FinanceHud } from './components/dashboard/FinanceHud'
+import { dockSummary } from './components/world/dockSummary'
 import { Details } from './components/dashboard/Details'
 import { Shell } from './components/dashboard/Shell'
 import type { Destination } from './components/dashboard/Shell'
@@ -44,7 +44,6 @@ import {
   PERSONAL_BIKE_COST,
   RESEARCH_LAB_STIPEND,
   startSandbox,
-  summarizeSandbox,
   tradeInCar,
 } from './game/sandbox'
 import type { CarPurchase, SandboxProfile, SandboxState } from './game/sandbox'
@@ -134,7 +133,7 @@ export function App() {
   const bannerTimer = useRef<number | null>(null)
   const arrivalTimer = useRef<number | null>(null)
 
-  const sandboxTotals = run ? summarizeSandbox(run) : undefined
+  const dock = useMemo(() => dockSummary(run, wallet?.awards), [run, wallet])
 
   const clearEffectTimers = useCallback(() => {
     if (effectsTimer.current !== null) {
@@ -683,17 +682,10 @@ export function App() {
         </div>
       ))}
 
-      <FinanceHud
-        key={session?.paths[session.active].id}
-        active={view && 'dashboard' in view ? view.dashboard : null}
-        season={season}
-        sandboxTotals={sandboxTotals}
-        sandboxMonth={run?.monthsElapsed}
-        onOpen={handleOpenDashboard}
-        onQuest={trigger => handleSelect('car', trigger)}
-      />
-
       <World
+        dock={dock}
+        onOpenDashboard={handleOpenDashboard}
+        dashboard={view && 'dashboard' in view ? view.dashboard : null}
         outfit={outfit}
         selected={selectedLandmark}
         transitionStartedAt={transitionStartedAt}

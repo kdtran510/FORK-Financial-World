@@ -2,6 +2,15 @@ import type { ForkPath, ForkSession } from './forks/session.ts'
 import { summarizeSandbox, type SandboxState } from './sandbox.ts'
 
 export const savingsCrest = 'Reached $3,000 in savings'
+// Stable bookmark order, independent of the order achievements were earned.
+const award = {
+  bank: 'Opened a bank account',
+  savings: savingsCrest,
+  surplus: 'Finished a month with a surplus',
+  payoff: 'Paid off a car loan',
+  career: 'Started a career after graduation',
+} as const
+export const journalAwards = Object.values(award)
 export const transferLabels = { deposit: 'Deposit to savings', withdraw: 'Withdraw to checking' } as const
 type Direction = 'deposit' | 'withdraw'
 type Transfer = { month: number; direction: Direction; amount: number }
@@ -57,13 +66,13 @@ export function earnedFromLog(log: ForkPath['log']): string[] {
   const earned = new Set<string>()
   for (const [i, { run }] of log.entries()) {
     const previous = log[i - 1]?.run
-    if (run.unlockedAssets.bank) earned.add('Opened a bank account')
-    if (run.profile.savings >= 3000) earned.add(savingsCrest)
-    if (run.lastMonth && run.lastMonth.income > run.lastMonth.expenses) earned.add('Finished a month with a surplus')
+    if (run.unlockedAssets.bank) earned.add(award.bank)
+    if (run.profile.savings >= 3000) earned.add(award.savings)
+    if (run.lastMonth && run.lastMonth.income > run.lastMonth.expenses) earned.add(award.surplus)
     if (previous?.car?.balance && run.car?.balance === 0 && previous.events.vehicleVersion === run.events.vehicleVersion) {
-      earned.add('Paid off a car loan')
+      earned.add(award.payoff)
     }
-    if (run.postGradStarted) earned.add('Started a career after graduation')
+    if (run.postGradStarted) earned.add(award.career)
   }
   return [...earned].reverse()
 }

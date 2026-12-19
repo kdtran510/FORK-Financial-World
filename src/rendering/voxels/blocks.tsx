@@ -1,3 +1,6 @@
+import { useFrame } from '@react-three/fiber'
+import { rainIntensity, seasonWeight } from '../motion'
+import { pavingRoughness } from '../daylight'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Ref, RefObject } from 'react'
 import { Color, InstancedMesh, Object3D } from 'three'
@@ -121,15 +124,25 @@ export function SnowCap(props: BoxProps) {
   return <group ref={group}><Box {...props} season="winter" nonInteractive /></group>
 }
 
+function PavingMaterial() {
+  const material = useRef<MeshStandardMaterial>(null)
+  useFrame(() => {
+    if (material.current) material.current.roughness = pavingRoughness(rainIntensity(), seasonWeight('winter'))
+  })
+  return <meshStandardMaterial ref={material} roughness={0.92} />
+}
+
 // Repeated terrain blocks share one geometry, with a transform and color per block.
 export function BlockField({
   blocks,
   texture,
   season,
+  wettable = false,
   icicles = false,
   castShadow = true,
   roughness,
 }: {
+  wettable?: boolean
   icicles?: boolean
   castShadow?: boolean
   blocks: Block[]
@@ -192,7 +205,7 @@ export function BlockField({
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, blocks.length]} castShadow={castShadow} receiveShadow raycast={noRaycast}>
       <boxGeometry />
-      {roughness === undefined ? <meshLambertMaterial /> : <meshStandardMaterial roughness={roughness} />}
+      {wettable ? <PavingMaterial /> : roughness === undefined ? <meshLambertMaterial /> : <meshStandardMaterial roughness={roughness} />}
     </instancedMesh>
   )
 }

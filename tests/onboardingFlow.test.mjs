@@ -39,7 +39,7 @@ test('ONBOARDING_STEPS and ISLAND_TOUR_STOPS define exact 3-step workflows', () 
   )
   assert.deepEqual(
     ISLAND_TOUR_STOPS.map(stop => stop.id),
-    ['locked-slots', 'floating-signs', 'advance-month'],
+    ['locked-slots', 'dock-summaries', 'advance-month'],
   )
 })
 
