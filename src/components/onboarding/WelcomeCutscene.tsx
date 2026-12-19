@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, FastForward, Sparkles } from 'lucide-react'
 import { soundEngine } from '../../audio/soundEngine.ts'
 import type { WelcomeCutsceneBeat } from '../../game/welcomeCutscene.ts'
@@ -64,6 +64,17 @@ export function WelcomeCutscene({
 }: WelcomeCutsceneProps) {
   const beat = beats[beatIndex]
   const total = beats.length
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const advanceRef = useRef<HTMLButtonElement>(null)
+
+  // Keep the camera sequence visible while the browser makes the island inert.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    dialog.showModal()
+    advanceRef.current?.focus({ preventScroll: true })
+    return () => dialog.close()
+  }, [])
 
   const [visibleChars, setVisibleChars] = useState<number>(() => {
     if (typeof window === 'undefined') return beat?.text.length ?? 0
@@ -120,7 +131,7 @@ export function WelcomeCutscene({
       }
       if (event.key === ' ' || event.key === 'Enter' || event.key === 'ArrowRight') {
         const tag = (event.target as HTMLElement | null)?.tagName
-        if (tag === 'BUTTON') return
+        if (tag === 'BUTTON' && event.key !== 'ArrowRight') return
         event.preventDefault()
         if (!beat) return
         if (visibleChars < beat.text.length) {
@@ -139,7 +150,10 @@ export function WelcomeCutscene({
   if (!beat) return null
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      aria-label={`${beat.speaker} welcome dialogue`}
+      onCancel={onSkip}
       className="welcome-cutscene-layer"
       data-testid="welcome-cutscene"
       data-cutscene-beat={beat.id}
@@ -161,9 +175,6 @@ export function WelcomeCutscene({
 
       <section
         className="cutscene-dialogue-box"
-        role="dialog"
-        aria-modal="false"
-        aria-label={`${beat.speaker} welcome dialogue`}
         onClick={handleAdvance}
       >
         <div className="cutscene-speaker-row">
@@ -211,6 +222,7 @@ export function WelcomeCutscene({
             )}
             <button
               type="button"
+              ref={advanceRef}
               className="onboarding-primary-btn cutscene-action-btn"
               data-sfx="none"
               onClick={event => {
@@ -224,6 +236,6 @@ export function WelcomeCutscene({
           </div>
         </div>
       </section>
-    </div>
+    </dialog>
   )
 }

@@ -159,7 +159,7 @@ test('Player name customization updates Student ID, onboarding input, and welcom
       onSkip: () => {},
     }),
   )
-  assert.match(cutsceneHtml, /data-testid="welcome-cutscene"/)
+  assert.match(cutsceneHtml, /<dialog[^>]*data-testid="welcome-cutscene"[^>]*>.*aria-label="Skip cutscene".*<\/dialog>/s)
   assert.match(cutsceneHtml, /Fern · Campus Guide/)
   assert.match(cutsceneHtml, /1 \/ 5/)
   assert.match(cutsceneHtml, /Hi Maya!/)
