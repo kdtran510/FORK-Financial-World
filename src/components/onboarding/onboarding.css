@@ -687,38 +687,6 @@
   animation: tour-beacon-pulse 1.5s ease-in-out infinite;
 }
 
-.tour-beacon.is-locked-slots .tour-beacon-box {
-  left: 50%;
-  bottom: 14px;
-  width: min(560px, calc(100vw - 32px));
-  height: 112px;
-  transform: translateX(-50%);
-}
-
-.tour-beacon.is-floating-signs .tour-beacon-box.is-left {
-  left: clamp(10px, 2.5vw, 38px);
-  top: 51%;
-  width: 188px;
-  height: 280px;
-  transform: translateY(-50%);
-}
-
-.tour-beacon.is-floating-signs .tour-beacon-box.is-right {
-  right: clamp(10px, 2.5vw, 38px);
-  top: 51%;
-  width: 158px;
-  height: 254px;
-  transform: translateY(-50%);
-}
-
-.tour-beacon.is-advance-month .tour-beacon-box {
-  left: 50%;
-  top: 62px;
-  width: min(500px, calc(100vw - 24px));
-  height: 50px;
-  transform: translateX(-50%);
-}
-
 @keyframes tour-beacon-pulse {
   0%,
   100% {
@@ -745,18 +713,6 @@
   color: #4c2e16;
   pointer-events: auto;
   filter: drop-shadow(0 8px 16px rgba(42, 24, 12, 0.24));
-}
-
-.island-tour-layer[data-tour-stop="locked-slots"] .tour-card {
-  bottom: 138px;
-}
-
-.island-tour-layer[data-tour-stop="floating-signs"] .tour-card {
-  bottom: 128px;
-}
-
-.island-tour-layer[data-tour-stop="advance-month"] .tour-card {
-  top: 122px;
 }
 
 .tour-card-top {
@@ -852,14 +808,6 @@
     height: 60px;
   }
 
-  .tour-beacon.is-floating-signs .tour-beacon-box.is-left,
-  .tour-beacon.is-floating-signs .tour-beacon-box.is-right {
-    display: none;
-  }
-
-  .island-tour-layer[data-tour-stop="advance-month"] .tour-card {
-    top: 196px;
-  }
 }
 
 @media (max-width: 520px) {
@@ -877,10 +825,6 @@
     font-size: 12.5px;
   }
 
-  .island-tour-layer[data-tour-stop="locked-slots"] .tour-card,
-  .island-tour-layer[data-tour-stop="floating-signs"] .tour-card {
-    bottom: 132px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

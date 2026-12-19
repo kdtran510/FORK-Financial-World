@@ -13,7 +13,7 @@ const PEDESTAL_TURF: Record<SeasonId, { top: string; hi: string; lipL: string; l
   summer: { top: '#78bc56', hi: '#9bd478', lipL: '#538e3a', lipR: '#42752d' },
 }
 
-function PixelBase({ season }: { season: SeasonId }) {
+export function PixelBase({ season }: { season: SeasonId }) {
   const turf = PEDESTAL_TURF[season]
   const outline = '#3a281c'
   const dirtL = '#8c5e3e'

@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import type { Group, MeshStandardMaterial, PointLight } from 'three'
 import type { HousingStyle } from '../../game/collegeTimeline'
-import { sampleDaylight } from '../daylight'
+import { islandLight, localLightStrength } from '../daylight'
 import { getWindowEmissive } from '../islandLife'
 import { ambientSeconds, smooth } from '../motion'
 import type { SeasonId } from '../seasons'
@@ -74,12 +74,12 @@ function Structure({
     })
 
     if (locked && kind === 'bank') return
-    const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, { solar })
+    const light = islandLight(transitionStartedAt, still, performance.now(), season, solar)
     const glow = getWindowEmissive(light.nightFactor, light.sunset, season)
     for (const pane of glass.current) {
       if (pane) pane.emissiveIntensity = glow + .36 + .13 * open
     }
-    if (pool.current) pool.current.intensity = Math.max(0, light.nightFactor - .1) * 1.45 + .5 * open
+    if (pool.current) pool.current.intensity = localLightStrength(light.nightFactor, light.sunset) * 1.65 + .5 * open
   })
 
   return (
@@ -92,7 +92,7 @@ function Structure({
           emissive="#ffb622" emissiveIntensity={.6} roughness={.31} />
       ))}
       {model.panes.length > 0 && (
-        <pointLight ref={pool} position={[0, 1.21, 1.62]} color="#ffbc51" intensity={0} distance={5} decay={2} />
+        <pointLight ref={pool} position={[0, 1.21, 1.62]} color="#ffbc51" intensity={0} distance={3.8} decay={2} />
       )}
       {model.doors.map(({ hinge, blocks }, i) => (
         <group key={i} ref={leaf => { doors.current[i] = leaf }} position={hinge}>
