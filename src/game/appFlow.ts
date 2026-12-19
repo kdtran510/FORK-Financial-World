@@ -9,7 +9,7 @@ export const ONBOARDING_STEPS: readonly { id: OnboardingStepId; number: number; 
   { id: 'launch', number: 3, label: 'Ready to Land' },
 ]
 
-export type IslandTourStopId = 'locked-slots' | 'floating-signs' | 'advance-month'
+export type IslandTourStopId = 'locked-slots' | 'dock-summaries' | 'advance-month'
 
 export const ISLAND_TOUR_STOPS: readonly {
   id: IslandTourStopId
@@ -26,10 +26,10 @@ export const ISLAND_TOUR_STOPS: readonly {
     cta: 'Next →',
   },
   {
-    id: 'floating-signs',
+    id: 'dock-summaries',
     badge: '2 / 3',
-    title: 'Live Floating Stat Signs',
-    body: 'Open Wallet to check what’s safe to spend after bills. Progress shows your month trail and financial forecasts.',
+    title: 'Wallet and Progress',
+    body: 'Choose Wallet below to see what’s safe to spend after bills. Progress opens your month trail, forecasts and milestones.',
     cta: 'Next →',
   },
   {

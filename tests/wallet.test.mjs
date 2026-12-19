@@ -1,3 +1,4 @@
+import { balanceLabels, dockSummary } from '../src/components/world/dockSummary.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { defaultFredDataset } from '../src/data/fredBenchmarks.ts'
@@ -57,6 +58,12 @@ test('shared transfers survive switching and commitment while later milestones s
   const a = recordRun(createPair(original, pair, 0), saved, 'Deposit to savings')
   const spent = recordRun(a, transferFunds(saved, 'withdraw', 1), 'Withdraw to checking')
   const b = playPath(spent, 1)
+  const dock = session => dockSummary(session.paths[session.active].run, achievements(session))
+  assert.equal(dock(spent).art.bookmarks, 3)
+  assert.equal(dock(b).art.bookmarks, 1)
+  assert.equal(dock(spent).wallet[0], '$1,501')
+  assert.deepEqual(dock(commitPath(b, 0, {})), dock(spent))
+  assert.deepEqual(dock(commitPath(spent, 1, {})), dock(b))
   assert.deepEqual(transferHistory(b), [{ month: 0, direction: 'deposit', amount: 100 }])
   assert.deepEqual(transferHistory(playPath(b, 0)).map(row => row.amount), [1, 400, 100])
   assert.ok(achievements(spent).includes('Reached $3,000 in savings'))
@@ -70,4 +77,12 @@ test('a loan payoff earns an achievement while a cash purchase does not', () => 
   const paid = recordRun(start(financed), advanceSandboxMonth(financed), 'Month 1')
   assert.ok(achievements(paid).includes('Paid off a car loan'))
   assert.ok(!achievements(start(buyCar(bank, { ...car, downPayment: car.price }))).includes('Paid off a car loan'))
+})
+
+test('coin tiers reflect current checking and compact labels retain the sign', () => {
+  for (const [checking, coins] of [[-1,0],[0,0],[0.01,1],[999.99,1],[1000,2],[2999.99,2],[3000,3]]) {
+    assert.equal(dockSummary({checking,monthsElapsed:0}).art.coins, coins)
+  }
+  assert.deepEqual(balanceLabels(-0.01), ['-$0.01'])
+  assert.deepEqual(balanceLabels(-1234567.89), ['-$1,234,567.89','-$1,234,568','-$1.2M','-$1M'])
 })

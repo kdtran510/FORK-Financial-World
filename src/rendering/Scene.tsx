@@ -2,7 +2,7 @@ import { Html } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
-import { BasicShadowMap, Color, Mesh, NeutralToneMapping } from 'three'
+import { PCFShadowMap, Color, Mesh, NeutralToneMapping } from 'three'
 import type { DirectionalLight, Group, HemisphereLight } from 'three'
 import { ASSET_EDUCATION } from '../data/assetEducation'
 import { landmarks } from '../data/mock'
@@ -13,11 +13,12 @@ import type { CameraCommand, CameraFrame } from './Camera'
 import type { CutsceneShotId } from './cameraFocus'
 import { BANK_YAW, CAR_YAW, HOUSE_YAW, SITE_ANCHORS } from './layout'
 import { FloatingCallouts } from './FloatingCallouts'
+import type { DockArt, PedestalSnapshots } from './pedestalSpec'
 import { PedestalIconBaker } from './PedestalIcons'
 import { SeasonalEffects } from './SeasonalEffects'
 import { SeasonBlend } from './SeasonBlend'
-import { ambientSeconds, routeOpacity, seasonWeight } from './motion'
-import { islandLight } from './daylight'
+import { ambientSeconds, routeOpacity, rainIntensity, seasonWeight } from './motion'
+import { islandLight, lightingRig } from './daylight'
 import { SEASONS } from './seasons'
 import type { SeasonId } from './seasons'
 import type { SolarDaylightState } from './solarTime'
@@ -49,7 +50,8 @@ type SceneProps = {
   onSelect: (id: LandmarkId) => void
   onLearnMore: (id: LandmarkId) => void
   onEvent?: (id: LandmarkId) => void
-  onPedestalSnapshots?: (snapshots: Partial<Record<LandmarkId, string>>) => void
+  dockArt?: DockArt
+  onPedestalSnapshots?: (snapshots: PedestalSnapshots) => void
   onDragStart?: () => void
 }
 
@@ -252,13 +254,20 @@ function Daylight({
   const autumn = useRef(new Color('#ffe8cf'))
   useFrame(() => {
     const light = islandLight(transitionStartedAt, still, performance.now(), season, solar)
-    fill.current?.color.set('#e6f3ff').lerp(autumn.current, seasonWeight('autumn'))
+    const rig = lightingRig(light, rainIntensity())
+    if (fill.current) {
+      fill.current.intensity = rig.fill
+      fill.current.color.set('#e6f3ff').lerp(autumn.current, seasonWeight('autumn'))
+    }
     if (ambient.current) {
-      ambient.current.intensity = light.ambient + 0.08 + 1.45 * light.nightFactor
-      ambient.current.color.set(light.top).lerp(white.current, 0.56)
-      ambient.current.groundColor.set(light.ground).lerp(white.current, 0.28)
+      ambient.current.intensity = rig.ambient
+      ambient.current.color.set(light.top).lerp(white.current, rig.skyBounce)
+      ambient.current.groundColor.set(light.ground).lerp(white.current, rig.groundBounce)
     }
     if (sun.current) {
+      sun.current.position.y = rig.height
+      sun.current.shadow.radius = rig.shadowRadius
+      sun.current.shadow.intensity = rig.shadowIntensity
       sun.current.intensity = light.key
       sun.current.color.set(light.light)
     }
@@ -276,13 +285,14 @@ function Daylight({
       shadow-camera-right={10.5}
       shadow-camera-top={10.5}
       shadow-camera-bottom={-10.5}
+      shadow-camera-near={1}
+      shadow-camera-far={36}
       shadow-bias={-0.00025}
       shadow-normalBias={0.035}
-      shadow-radius={1.2}
     />
     <directionalLight
       ref={fill}
-      intensity={0.76}
+      intensity={0.42}
       position={[10, 6, 4]}
     />
   </>
@@ -309,6 +319,7 @@ export default function Scene({
   onSelect,
   onLearnMore,
   onEvent,
+  dockArt,
   onPedestalSnapshots,
   onDragStart,
 }: SceneProps) {
@@ -364,7 +375,7 @@ export default function Scene({
     }
   })
 
-  return <Canvas orthographic shadows={{type: BasicShadowMap}} dpr={[1, 1.75]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
+  return <Canvas orthographic shadows={{type: PCFShadowMap}} dpr={[1, 1.75]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
     <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} />
@@ -416,6 +427,7 @@ export default function Scene({
     })}
     {onPedestalSnapshots && (
       <PedestalIconBaker
+        dockArt={dockArt}
         unlocked={resolvedUnlocked}
         season={season}
         outfit={outfit}

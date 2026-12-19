@@ -930,9 +930,10 @@
   .main-menu[data-screen] .wall-calendar-page-info strong { display: none; }
   .main-menu[data-screen] .budget-note-btn svg { display: none; }
   .main-menu[data-screen] .budget-note-btn { padding: 4px 6px !important; min-height: 36px; }
-  .main-menu[data-screen].has-sandbox-bar .hud-side {
-    top: calc(var(--hud-top) + 158px);
-    z-index: 6;
-  }
   .gazette-masthead { padding: 8px 42px 8px 8px; text-align: left; }
+}
+
+@media(max-width:360px) {
+  .wall-calendar-tear svg { display:none }
+  .main-menu[data-screen] .wall-calendar-tear { padding-inline:2px !important; white-space:normal }
 }

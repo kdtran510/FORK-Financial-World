@@ -302,3 +302,29 @@ export function islandLight(start: number | null, still: boolean, now: number,
   }
   return light
 }
+
+// Keep a single shadow caster throughout twilight. Lower the key at the
+// horizon, then raise it along the same arc as moonlight takes over.
+export function lightingRig(light: ReturnType<typeof sampleDaylight>, rain: number) {
+  const night = light.nightFactor
+  const horizon = light.sunset
+  return {
+    height: 16 - 9 * horizon - 3 * night,
+    ambient: light.ambient * 0.88,
+    skyBounce: 0.38 - 0.2 * night,
+    groundBounce: 0.22 - 0.08 * night,
+    fill: 0.42 - 0.24 * night,
+    shadowRadius: 1.15 + 0.65 * night + 2 * rain,
+    shadowIntensity: 0.94 - 0.2 * night - 0.32 * rain,
+  }
+}
+
+// Wet stone catches a broader highlight than glass. Snow stays matte.
+export function pavingRoughness(rain: number, winter: number) {
+  return 0.92 - 0.54 * rain * (1 - winter)
+}
+
+export function localLightStrength(night: number, sunset: number) {
+  const t = Math.min(1, night + 0.32 * sunset)
+  return t * t * (3 - 2 * t)
+}

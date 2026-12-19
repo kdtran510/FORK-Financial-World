@@ -63,13 +63,26 @@ export function getPedestalCacheKey(
   return `${id}:${season}`
 }
 
-// A canvas update may arrive after the UI has already switched timelines.
-// Check each site's key independently so unchanged thumbnails remain visible.
-export type PedestalSnapshots = Partial<Record<LandmarkId, string>> & {
-  keys?: Partial<Record<LandmarkId, string>>
+export type DockArt = { coins: number; bookmarks: number }
+export type DockId = 'wallet' | 'progress'
+export type PedestalId = LandmarkId | DockId
+
+export const DOCK_SPECS: Record<DockId, PedestalLandmarkSpec> = {
+  wallet: { scale: 1, position: [0, 0, 0], rotationY: 0.22 },
+  progress: { scale: 1, position: [0, 0, 0], rotationY: 0.38 },
 }
 
-export function currentPedestalSnapshot(snapshots: PedestalSnapshots | undefined, id: LandmarkId, key: string) {
+export function getDockCacheKey(id: DockId, season: SeasonId, art: DockArt): string {
+  return `${id}:${season}:${id === 'wallet' ? art.coins : art.bookmarks}`
+}
+
+// A canvas update may arrive after the UI has already switched timelines.
+// Check each site's key independently so unchanged thumbnails remain visible.
+export type PedestalSnapshots = Partial<Record<PedestalId, string>> & {
+  keys?: Partial<Record<PedestalId, string>>
+}
+
+export function currentPedestalSnapshot(snapshots: PedestalSnapshots | undefined, id: PedestalId, key: string) {
   return snapshots?.keys?.[id] === key ? snapshots[id] : undefined
 }
 

@@ -39,12 +39,16 @@ class Model {
 function foundation(m: Model, width: number, depth: number, bank: boolean) {
   m.band(.065, width, .075, depth, '#97675d')
   m.band(.20, width - .05, .15, depth - .05, sandstone)
+  const treadThickness = .064
+  const run = .18
   for (let i = 0; i < 3; i++) {
     const w = (bank ? 1.64 : 1.12) + .13 * i
-    const z = depth / 2 + .07 + i * .18
+    const z = depth / 2 + .07 + i * run
     const h = .30 - .095 * i
-    m.block([0, h / 2, z], [w, h, .20], '#975e47')
-    m.block([0, h - .032, z], [w + .01, .064, .209], i === 2 ? '#e7bc94' : cream)
+    // Only the tread exposes a top face. The support ends at its underside.
+    const support = h - treadThickness
+    m.block([0, support / 2, z], [w, support, run], '#975e47')
+    m.block([0, h - treadThickness / 2, z], [w + .01, treadThickness, .209], i === 2 ? '#e7bc94' : cream)
   }
   m.cap([0, .32, depth / 2 + .07], [bank ? 1.6 : 1.08, .044, .18])
 }

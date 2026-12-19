@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { ArrowLeft, Compass, X } from 'lucide-react'
 import { ISLAND_TOUR_STOPS } from '../../game/appFlow.ts'
 import './onboarding.css'
@@ -15,14 +15,26 @@ export function IslandTour({ stepIndex, onNext, onBack, onSkip }: IslandTourProp
   const safeIndex = Math.max(0, Math.min(ISLAND_TOUR_STOPS.length - 1, stepIndex))
   const stop = ISLAND_TOUR_STOPS[safeIndex]
 
-  useEffect(() => {
+  const card = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
     const selectors = stop.id === 'locked-slots' ? ['.landmark-menu'] :
-      stop.id === 'floating-signs' ? ['.hud-accounts', '.hud-progress'] : ['.advance-button']
+      stop.id === 'dock-summaries' ? ['[data-summary="wallet"]', '[data-summary="progress"]'] : ['.wall-calendar-tear']
     const targets = selectors.map(selector => document.querySelector(selector))
     const boxes = document.querySelectorAll<HTMLElement>('.tour-beacon-box')
     const update = () => targets.forEach((target,i) => {
       if (!target || !boxes[i]) return
       const rect = target.getBoundingClientRect()
+      if (i === 0 && card.current) {
+        // Keep the tour above both rows on phones, or below the calendar.
+        const below = stop.id === 'advance-month'
+        const space = below ? rect.bottom + 14 : window.innerHeight - rect.top + 14
+        Object.assign(card.current.style, {
+          top: below ? space + 'px' : 'auto',
+          bottom: below ? 'auto' : space + 'px',
+          maxHeight: Math.max(80, window.innerHeight - space - 8) + 'px',
+          overflowY: 'auto',
+        })
+      }
       Object.assign(boxes[i].style, {display:'block', transform:'none', left:rect.left-5+'px',
         top:rect.top-5+'px', width:rect.width+10+'px',height:rect.height+10+'px'})
     })
@@ -52,7 +64,7 @@ export function IslandTour({ stepIndex, onNext, onBack, onSkip }: IslandTourProp
   return (
     <div className="island-tour-layer" data-tour-stop={stop.id}>
       <div className={'tour-beacon is-' + stop.id} aria-hidden="true">
-        {stop.id === 'floating-signs' ? (
+        {stop.id === 'dock-summaries' ? (
           <>
             <span className="tour-beacon-box is-left" />
             <span className="tour-beacon-box is-right" />
@@ -63,6 +75,7 @@ export function IslandTour({ stepIndex, onNext, onBack, onSkip }: IslandTourProp
       </div>
 
       <section
+        ref={card}
         className="tour-card"
         data-testid="island-tour"
         role="dialog"

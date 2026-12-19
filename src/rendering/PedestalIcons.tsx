@@ -17,6 +17,8 @@ import type { IslandProgression } from '../game/islandProgression'
 import type { CarVisualSpec } from '../types/vehicle'
 import type { LandmarkId, UnlockedAssets } from '../types/world'
 import {
+  DOCK_SPECS,
+  getDockCacheKey,
   buildMiniIslandBlocks,
   createPedestalCache,
   getPedestalCacheKey,
@@ -25,7 +27,8 @@ import {
   PEDESTAL_LANDMARK_SPECS,
   PEDESTAL_SNAPSHOT_SIZE,
 } from './pedestalSpec'
-import type { MiniIslandBlock, PedestalSnapshots } from './pedestalSpec'
+import { journalBlocks, walletBlocks } from './voxels/dockModels'
+import type { DockArt, PedestalId, MiniIslandBlock, PedestalSnapshots } from './pedestalSpec'
 import type { SeasonId } from './seasons'
 import { PreviewLights } from './PreviewLights'
 import { BlockField } from './voxels/blocks'
@@ -33,11 +36,12 @@ import { AssetPlaceholder } from './voxels/Placeholders'
 import { Oak, Player, SportsCar } from './voxels/Figures'
 import { Bank, Residence } from './voxels/Structures'
 
+const pedestalOrder = [...PEDESTAL_LANDMARK_ORDER, 'wallet', 'progress'] as const
 const snapshotCache = createPedestalCache()
 
 type Capture = {
   signature: string
-  missing: { id: LandmarkId; key: string }[]
+  missing: { id: PedestalId; key: string }[]
   snapshots: PedestalSnapshots
 }
 
@@ -138,6 +142,7 @@ export function PedestalIconBaker({
   unlocked,
   carVisual,
   progression,
+  dockArt = { coins: 0, bookmarks: 0 },
   onSnapshots,
 }: {
   season: SeasonId
@@ -145,14 +150,16 @@ export function PedestalIconBaker({
   unlocked: UnlockedAssets
   carVisual?: CarVisualSpec
   progression?: IslandProgression
+  dockArt?: DockArt
   onSnapshots?: (snapshots: PedestalSnapshots) => void
 }) {
   const gl = useThree(state => state.gl)
   const invalidate = useThree(state => state.invalidate)
 
   const [capture, setCapture] = useState<Capture | null>(null)
-  const keys = PEDESTAL_LANDMARK_ORDER.map(id =>
-    getPedestalCacheKey(id, season, outfit, carVisual, progression, id === 'player' || unlocked[id]),
+  const keys = pedestalOrder.map(id =>
+    id === 'wallet' || id === 'progress' ? getDockCacheKey(id, season, dockArt)
+      : getPedestalCacheKey(id, season, outfit, carVisual, progression, id === 'player' || unlocked[id]),
   )
   const signature = JSON.stringify(keys)
 
@@ -251,10 +258,10 @@ export function PedestalIconBaker({
   }, [gpuResources])
 
   useLayoutEffect(() => {
-    const snapshotKeys: Partial<Record<LandmarkId, string>> = {}
+    const snapshotKeys: Partial<Record<PedestalId, string>> = {}
     const snapshots: PedestalSnapshots = { keys: snapshotKeys }
     const missing: Capture['missing'] = []
-    PEDESTAL_LANDMARK_ORDER.forEach((id, i) => {
+    pedestalOrder.forEach((id, i) => {
       const key = keys[i]
       snapshotKeys[id] = key
       const hit = snapshotCache.get(key)
@@ -341,7 +348,7 @@ export function PedestalIconBaker({
 
   if (!pending) return null
   const { id } = pending
-  const spec = PEDESTAL_LANDMARK_SPECS[id]
+  const spec = id === 'wallet' || id === 'progress' ? DOCK_SPECS[id] : PEDESTAL_LANDMARK_SPECS[id]
   // Enlarge the earliest growth stages enough to see the stake at dock size.
   let scale = spec.scale
   if (id === 'tree') {
@@ -353,7 +360,12 @@ export function PedestalIconBaker({
       <PreviewLights shadows />
       <MiniPedestalIsland season={season} padKind={spec.padKind} />
       <group key={id} position={spec.position} rotation={[0, spec.rotationY, 0]} scale={scale}>
-        {renderLandmarkModel(id, season, outfit, unlocked, carVisual, progression)}
+        {id === 'wallet' ? <BlockField blocks={walletBlocks(dockArt.coins)} />
+          : id === 'progress' ? (
+            <group rotation-x={-0.48} position={[0, 0.09, 0.38]}>
+              <BlockField blocks={journalBlocks(dockArt.bookmarks)} />
+            </group>
+          ) : renderLandmarkModel(id, season, outfit, unlocked, carVisual, progression)}
       </group>
     </>,
     virtualScene,
