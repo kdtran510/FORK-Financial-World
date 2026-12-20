@@ -2,7 +2,7 @@ import { MONTH_TRANSITION_MS } from '../types/monthTransition.ts'
 import { ambientSeconds, rainIntensity, seasonWeight } from './motion.ts'
 import { SEASONS, SEASON_ORDER } from './seasons.ts'
 import type { SeasonId } from './seasons.ts'
-import type { SolarDaylightState, SolarPhase } from './solarTime.ts'
+import { solarAt, type SolarDaylightState, type SolarPhase } from './solarTime.ts'
 
 export type DaylightOptions = {
   solar?: SolarDaylightState
@@ -52,7 +52,7 @@ function buildStops(season: SeasonId) {
       sunY: 260,
       ambient: 1.1,
       key: 0.8,
-      light: '#bacfff',
+      light: '#94bcff',
       ground: '#56688c',
     },
     {
@@ -65,7 +65,7 @@ function buildStops(season: SeasonId) {
       sunY: 260,
       ambient: 1.1,
       key: 0.8,
-      light: '#bacfff',
+      light: '#94bcff',
       ground: '#56688c',
     },
     {
@@ -163,6 +163,34 @@ function buildRestingState(season: SeasonId, solar?: SolarDaylightState) {
   }
 }
 
+// Both bodies rise in the east. Keep a little elevation at the horizon
+// so even the longest shadows stay within the island's shadow map.
+function celestialDirection(progress: number, night: number, solar?: SolarDaylightState): [number, number, number] {
+  const local = solar?.arcProgress ?? 0.5
+  const localNight = (solar?.nightFactor ?? 0) >= 0.5
+  const moon = night >= 0.5
+  let arc = local
+  if (progress > 0 && progress < 1) {
+    if (progress <= 0.19) {
+      const start = localNight === moon ? local : 0
+      arc = start + (1 - start) * progress / 0.19
+    } else if (progress >= 0.82) {
+      const end = localNight === moon ? local : 1
+      arc = end * (progress - 0.82) / (1 - 0.82)
+    } else if (moon) {
+      // Halfway between the sunset/night and night/sunrise color stops.
+      arc = (progress - 0.285) / (0.72 - 0.285)
+    } else {
+      arc = progress < 0.5 ? 1 : 0
+    }
+  }
+  const angle = Math.PI * Math.max(0, Math.min(1, arc))
+  const elevation = 0.28 + (moon ? 0.55 : 0.74) * Math.sin(angle)
+  const azimuth = 1.28 * Math.cos(angle)
+  const horizontal = Math.cos(elevation)
+  return [horizontal * Math.sin(azimuth), Math.sin(elevation), -horizontal * Math.cos(azimuth)]
+}
+
 export function sampleDaylight(
   startedAt: number | null,
   still: boolean,
@@ -171,7 +199,8 @@ export function sampleDaylight(
   options?: DaylightOptions,
 ) {
   const stops = buildStops(season)
-  const resting = buildRestingState(season, options?.solar)
+  const solar = options?.solar && !still ? solarAt(options.solar, now) : options?.solar
+  const resting = buildRestingState(season, solar)
   const progress =
     still || startedAt === null ? 1 : Math.max(0, Math.min(1, (now - startedAt) / MONTH_TRANSITION_MS))
 
@@ -260,15 +289,22 @@ export function sampleDaylight(
 
   const rain = options?.rain ?? Number(Boolean(options?.raining))
   if (rain > 0) {
-    result.key *= 1 - 0.22 * rain
+    result.key *= 1 - 0.62 * rain
     result.ambient *= 1 - 0.06 * rain
-    result.sun *= 1 - 0.65 * rain
+    result.sun *= 1 - 0.91 * rain
     const wash = rain * (1 - result.nightFactor)
-    result.top = mixColor(fromRgbToHex(result.top), '#5f7c9e', 0.28 * wash)
-    result.bottom = mixColor(fromRgbToHex(result.bottom), '#8fa7c2', 0.24 * wash)
+    result.top = mixColor(fromRgbToHex(result.top), '#5f7c9e', 0.68 * wash)
+    result.bottom = mixColor(fromRgbToHex(result.bottom), '#8fa7c2', 0.62 * wash)
   }
 
-  return result
+  const t = Math.abs(2 * result.nightFactor - 1)
+  const direct = t * t * (3 - 2 * t)
+  return {
+    ...result,
+    direction: celestialDirection(progress, result.nightFactor, solar),
+    key: result.key * direct,
+    direct,
+  }
 }
 
 function fromRgbToHex(rgb: string): string {
@@ -307,15 +343,16 @@ export function islandLight(start: number | null, still: boolean, now: number,
 // horizon, then raise it along the same arc as moonlight takes over.
 export function lightingRig(light: ReturnType<typeof sampleDaylight>, rain: number) {
   const night = light.nightFactor
-  const horizon = light.sunset
+  const distance = 16
   return {
-    height: 16 - 9 * horizon - 3 * night,
+    distance,
+    height: distance * light.direction[1],
     ambient: light.ambient * 0.88,
-    skyBounce: 0.38 - 0.2 * night,
+    skyBounce: 0.32 - 0.18 * night,
     groundBounce: 0.22 - 0.08 * night,
-    fill: 0.42 - 0.24 * night,
+    fill: 0.28 - 0.17 * night,
     shadowRadius: 1.15 + 0.65 * night + 2 * rain,
-    shadowIntensity: 0.94 - 0.2 * night - 0.32 * rain,
+    shadowIntensity: light.direct * (0.94 - 0.2 * night - 0.32 * rain),
   }
 }
 

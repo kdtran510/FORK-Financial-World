@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 export type SolarPhase = 'day' | 'sunset' | 'night' | 'sunrise'
 
 export type SolarDaylightState = {
+  arcProgress?: number
+  forecast?: { at: number; next: SolarDaylightState }
   phase: SolarPhase
   nightFactor: number
   duskFactor: number
@@ -38,6 +40,7 @@ const TIMEZONE_COORDS: Record<string, { latitude: number; longitude: number }> =
 }
 
 const DEFAULT_DAY_SOLAR: SolarDaylightState = {
+  arcProgress: 0.5,
   phase: 'day',
   nightFactor: 0,
   duskFactor: 0,
@@ -135,62 +138,69 @@ export function getLocalSolarState(
 ): SolarDaylightState {
   const { latitude, longitude } = coords ?? resolveLocalCoords(date)
   const { sunriseMinutes, sunsetMinutes } = computeSolarTimes(date, latitude, longitude)
-  const nowMinutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60
+  const nowMinutes = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60 + date.getMilliseconds() / 60000
 
-  // Handle polar night gracefully
-  if (sunsetMinutes <= sunriseMinutes) {
-    return {
-      phase: 'night',
-      nightFactor: 1,
-      duskFactor: 0,
-      sunriseMinutes,
-      sunsetMinutes,
-    }
+  const times = { sunriseMinutes, sunsetMinutes }
+  const duration = sunsetMinutes - sunriseMinutes
+  if (duration <= 0 || duration === 1440) {
+    const night = duration <= 0
+    // With no horizon crossing, keep the active body above the island.
+    const arcProgress = 0.5 - 0.25 * Math.sin(nowMinutes * Math.PI / 720)
+    return { ...times, arcProgress, phase: night ? 'night' : 'day', nightFactor: Number(night), duskFactor: 0 }
   }
 
-  const sunriseStart = sunriseMinutes - LEAD_MINUTES
-  const sunriseEnd = sunriseMinutes + TAIL_MINUTES
-  const sunsetStart = sunsetMinutes - LEAD_MINUTES
-  const sunsetEnd = sunsetMinutes + TAIL_MINUTES
-
-  if (nowMinutes >= sunriseEnd && nowMinutes <= sunsetStart) {
-    return {
-      phase: 'day',
-      nightFactor: 0,
-      duskFactor: 0,
-      sunriseMinutes,
-      sunsetMinutes,
-    }
+  // The key changes hands at the midpoint of the twilight blend.
+  const midpoint = (TAIL_MINUTES - LEAD_MINUTES) / 2
+  const dawn = sunriseMinutes + midpoint
+  const dusk = sunsetMinutes + midpoint
+  let arcProgress = (nowMinutes - dawn) / duration
+  if (nowMinutes < dawn || nowMinutes >= dusk) {
+    // Use the same pair of events on either side of midnight, even across DST.
+    const morning = nowMinutes < dawn
+    const adjacent = new Date(date)
+    adjacent.setDate(date.getDate() + (morning ? -1 : 1))
+    const other = computeSolarTimes(adjacent, latitude, longitude)
+    const offset = adjacent.getTimezoneOffset() - date.getTimezoneOffset()
+    const start = morning ? other.sunsetMinutes + midpoint - 1440 + offset : dusk
+    const end = morning ? dawn : other.sunriseMinutes + midpoint + 1440 + offset
+    arcProgress = (nowMinutes - start) / (end - start)
   }
 
-  if (nowMinutes > sunsetStart && nowMinutes < sunsetEnd) {
-    const t = smoothstep(sunsetStart, sunsetEnd, nowMinutes)
-    return {
-      phase: 'sunset',
-      nightFactor: t,
-      duskFactor: Math.sin(t * Math.PI),
-      sunriseMinutes,
-      sunsetMinutes,
-    }
+  const state = { ...times, arcProgress: clamp01(arcProgress) }
+  const rising = nowMinutes < (dawn + dusk) / 2
+  const event = rising ? sunriseMinutes : sunsetMinutes
+  const t = smoothstep(event - LEAD_MINUTES, event + TAIL_MINUTES, nowMinutes)
+  const nightFactor = rising ? 1 - t : t
+  if (nightFactor === 0 || nightFactor === 1) {
+    return { ...state, phase: nightFactor ? 'night' : 'day', nightFactor, duskFactor: 0 }
   }
-
-  if (nowMinutes > sunriseStart && nowMinutes < sunriseEnd) {
-    const t = smoothstep(sunriseStart, sunriseEnd, nowMinutes)
-    return {
-      phase: 'sunrise',
-      nightFactor: 1 - t,
-      duskFactor: Math.sin(t * Math.PI) * 0.75,
-      sunriseMinutes,
-      sunsetMinutes,
-    }
-  }
-
   return {
-    phase: 'night',
-    nightFactor: 1,
-    duskFactor: 0,
-    sunriseMinutes,
-    sunsetMinutes,
+    ...state,
+    phase: rising ? 'sunrise' : 'sunset',
+    nightFactor,
+    duskFactor: Math.sin(t * Math.PI) * (rising ? 0.75 : 1),
+  }
+}
+
+// Interpolate the minute samples without re-rendering the island every frame.
+// Arc progress wraps at twilight, when the other body takes over.
+export function solarAt(state: SolarDaylightState, now: number): SolarDaylightState {
+  if (!state.forecast) return state
+  const { at, next } = state.forecast
+  const t = clamp01((now - at) / 60_000)
+  const mix = (a: number, b: number) => a + (b - a) * t
+  const nightFactor = mix(state.nightFactor, next.nightFactor)
+  const start = state.arcProgress ?? 0.5
+  const end = next.arcProgress ?? 0.5
+  const wraps = (state.nightFactor >= 0.5) !== (next.nightFactor >= 0.5)
+  const arc = mix(start, wraps ? end + 1 : end)
+  const switched = (nightFactor >= 0.5) !== (state.nightFactor >= 0.5)
+  return {
+    ...state, forecast: undefined, nightFactor,
+    phase: nightFactor === 0 ? 'day' : nightFactor === 1 ? 'night'
+      : next.nightFactor > state.nightFactor ? 'sunset' : 'sunrise',
+    arcProgress: clamp01(switched ? arc - 1 : arc),
+    duskFactor: mix(state.duskFactor, next.duskFactor),
   }
 }
 
@@ -207,7 +217,9 @@ export function useLocalSolarState(): SolarDaylightState {
 
     const update = () => {
       if (!cancelled) {
-        setState(getLocalSolarState(new Date(), coordsOverride))
+        const date = new Date()
+        const next = getLocalSolarState(new Date(date.getTime() + 60_000), coordsOverride)
+        setState({ ...getLocalSolarState(date, coordsOverride), forecast: { at: performance.now(), next } })
       }
     }
 

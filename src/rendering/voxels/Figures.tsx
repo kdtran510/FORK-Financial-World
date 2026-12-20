@@ -150,14 +150,14 @@ export function Oak({
 
   return (
     <group scale={oak.scale * (locked ? 0.8 : 1)}>
-      <BlockField blocks={oak.trunk} season={season} />
+      <BlockField blocks={oak.trunk} contact="tree" season={season} />
       <group position={[0, oak.height, 0]}>
         <group ref={crown}>
           <CrownLayer season={season} bare>
             <BlockField blocks={oak.frost} />
           </CrownLayer>
           <CrownLayer season={season}>
-            <BlockField blocks={oak.crown} season={season} />
+            <BlockField blocks={oak.crown} contact="tree" season={season} />
           </CrownLayer>
         </group>
         {growth === 'flourishing' && (

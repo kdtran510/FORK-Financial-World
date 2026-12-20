@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import type { CSSProperties } from 'react'
+import { cloudCount } from '../../rendering/skyField'
+import type { CSSProperties, RefObject } from 'react'
 import { rainIntensity, seasonWeight, smooth } from '../../rendering/motion'
 import { islandLight, sampleDaylight } from '../../rendering/daylight'
 import { SEASONS } from '../../rendering/seasons'
@@ -13,19 +14,22 @@ const birds = [0, 1, 2, 3]
 const skyFlakes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 export function PixelSky({
+  skyRef,
   transitionStartedAt,
   still,
   season = 'summer',
   solar,
   raining,
 }: {
+  skyRef?: RefObject<HTMLDivElement | null>
   transitionStartedAt: number | null
   still: boolean
   season?: SeasonId
   solar?: SolarDaylightState
   raining?: boolean
 }) {
-  const sky = useRef<HTMLDivElement>(null)
+  const fallback = useRef<HTMLDivElement>(null)
+  const sky = skyRef ?? fallback
   const theme = SEASONS[season]
   const initial = useRef(theme.sky).current
   const localSolar = useLocalSolarState()
@@ -57,7 +61,8 @@ export function PixelSky({
       host?.style.setProperty('--ui-night', light.moon.toFixed(3))
       host?.style.setProperty('--ui-dusk', light.sunset.toFixed(3))
       const blending = inWorld && (rain !== Number(raining) || seasonWeight(season) < 1)
-      if (!still && (light.progress < 1 || blending)) frame = requestAnimationFrame(paint)
+      const twilight = light.nightFactor > 0 && light.nightFactor < 1
+      if (!still && (light.progress < 1 || blending || twilight)) frame = requestAnimationFrame(paint)
     }
     const visibility = () => { if (sky.current) sky.current.toggleAttribute('data-paused', document.hidden) }
     visibility()
@@ -67,7 +72,7 @@ export function PixelSky({
       cancelAnimationFrame(frame)
       document.removeEventListener('visibilitychange', visibility)
     }
-  }, [transitionStartedAt, still, season, activeSolar, raining, theme.skyActors])
+  }, [sky, transitionStartedAt, still, season, activeSolar, raining, theme.skyActors])
 
   const initialStyle = {
     '--sky-top': initial.top,
@@ -99,7 +104,7 @@ export function PixelSky({
       </div>
       <div className="pixel-sun"><span /></div>
       <div className="pixel-moon"><i /><i /><i /></div>
-      {[0, 1, 2, 3, 4].map(i => (
+      {Array.from({ length: skyRef ? cloudCount : 5 }, (_, i) => (
         <div
           key={i}
           className={`pixel-cloud pixel-cloud-${i}`}

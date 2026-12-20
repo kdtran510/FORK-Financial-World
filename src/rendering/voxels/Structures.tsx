@@ -84,12 +84,12 @@ function Structure({
 
   return (
     <group>
-      <BlockField blocks={model.walls} season={season} />
+      <BlockField blocks={model.walls} contact="eaves" season={season} />
       {kind === 'bank' && <BankPediment crest={hasSavingsCrest && !locked} />}
       {model.snow.map((cap, i) => <SnowCap key={i} {...cap} season={season} />)}
       {model.panes.map((pane, i) => (
-        <Box key={i} {...pane} materialRef={material => { glass.current[i] = material }}
-          emissive="#ffb622" emissiveIntensity={.6} roughness={.31} />
+        <Box glass key={i} {...pane} materialRef={material => { glass.current[i] = material }}
+          emissive="#ffb622" emissiveIntensity={.6} roughness={.25} />
       ))}
       {model.panes.length > 0 && (
         <pointLight ref={pool} position={[0, 1.21, 1.62]} color="#ffbc51" intensity={0} distance={3.8} decay={2} />

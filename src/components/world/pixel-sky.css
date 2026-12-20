@@ -233,12 +233,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pixel-sky {
-    --sun-opacity: 1 !important;
-    --night-opacity: 0 !important;
-    --sunset-opacity: 0 !important;
-    --sun-y: 0px !important;
-  }
   .pixel-cloud,
   .pixel-bird,
   .pixel-bird i,
@@ -267,3 +261,26 @@
 }
 .rain-bank-left { top: 24%; animation-duration: 89s; animation-delay: -24s; }
 .rain-bank-right { top: 16%; animation-duration: 91s; animation-delay: -61s; }
+
+.world-stage .pixel-sky[data-projected] {
+  container-type: size;
+  --sky-offset: 0px;
+}
+@media (max-width: 650px) {
+  .world-stage .pixel-sky[data-projected] { --sky-offset: 10dvh; }
+}
+
+/* World bearings take over once the 3D camera is ready. */
+.world-stage .pixel-sky[data-projected] :is(.pixel-sun, .pixel-moon) {
+  left: var(--body-x);
+  top: calc(var(--body-y) + var(--sky-offset));
+  right: auto;
+  transform: translate(-50%, -50%);
+}
+.world-stage .pixel-sun { opacity: calc(var(--sun-opacity) * var(--sun-view, 1)); }
+.world-stage .pixel-moon { opacity: calc(var(--night-opacity) * var(--moon-view, 1)); }
+.world-stage .pixel-sky[data-projected] > .pixel-cloud {
+  display: block;
+  animation: none;
+  top: 0;
+}

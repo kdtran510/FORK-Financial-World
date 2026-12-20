@@ -104,6 +104,7 @@ export function World({
   const [frame, setFrame] = useState<CameraFrame>()
   const [pedestalSnapshots, setPedestalSnapshots] = useState<PedestalSnapshots>({})
   const [unavailable, setUnavailable] = useState(() => !window.WebGL2RenderingContext)
+  const skyRef = useRef<HTMLDivElement>(null)
   const canvasFrame = useRef<HTMLDivElement>(null)
   const dockRef = useRef<HTMLDivElement>(null)
   const hoverTimeoutRef = useRef<number | null>(null)
@@ -296,7 +297,7 @@ export function World({
 
   return (
     <section className={'world-stage daylight-world' + (selected ? ' is-inspecting' : '')} aria-label="Island explorer">
-      <PixelSky transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} raining={raining} />
+      <PixelSky skyRef={skyRef} transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} raining={raining} />
       <div className="scene-fit" ref={canvasFrame} aria-hidden="true" />
       <div
         className={'scene-canvas' + (hoverState?.source === 'canvas' ? ' is-hovering' : '')}
@@ -306,6 +307,7 @@ export function World({
           <SceneBoundary onError={() => setUnavailable(true)}>
             <Suspense fallback={<p className="scene-message" role="status">Loading island…</p>}>
               <Scene
+                skyRef={skyRef}
                 dockArt={dock.art}
                 outfit={outfit}
                 active={hint || selected}

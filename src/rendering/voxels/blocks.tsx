@@ -1,3 +1,4 @@
+import { useCloudLight } from '../CloudLight'
 import { useFrame } from '@react-three/fiber'
 import { rainIntensity, seasonWeight } from '../motion'
 import { pavingRoughness } from '../daylight'
@@ -10,6 +11,7 @@ import type { BufferGeometry, Mesh, Group, MeshStandardMaterial } from 'three'
 
 import type { SeasonId } from '../seasons'
 import type { WorldPoint } from '../../types/world'
+import { shadeBox, type ContactShade } from './contactShading'
 import { getVoxelTexture } from './textures'
 import type { VoxelTextureKind } from './textures'
 
@@ -18,6 +20,7 @@ export const noRaycast = () => {}
 export type Block = { at: WorldPoint; size: WorldPoint; color: string }
 
 export type BoxProps = Block & {
+  glass?: boolean
   texture?: VoxelTextureKind
   season?: SeasonId
   emissive?: string
@@ -58,7 +61,12 @@ function offsetAt([x, y, z]: WorldPoint) {
   return Math.abs(x * 0.37 + y * 0.71 + z * 0.23) % 1
 }
 
+function shadeGlass(geometry: BufferGeometry) {
+  shadeBox(geometry, 'glass')
+}
+
 export function Box({
+  glass = false,
   at,
   size,
   color,
@@ -66,10 +74,11 @@ export function Box({
   season,
   emissive,
   emissiveIntensity,
-  roughness = 0.84,
+  roughness = texture === 'foliage' ? 1 : 0.84,
   nonInteractive,
   materialRef,
 }: BoxProps) {
+  const compile = useCloudLight()
   const mesh = useRef<Mesh<BufferGeometry, MeshStandardMaterial>>(null)
   const initialColor = useRef(color)
   const offset = offsetAt(at)
@@ -92,8 +101,10 @@ export function Box({
 
   return (
     <mesh ref={mesh} position={at} castShadow receiveShadow raycast={nonInteractive ? noRaycast : undefined}>
-      <boxGeometry args={size} />
+      <boxGeometry args={size} onUpdate={glass ? shadeGlass : undefined} />
       <meshStandardMaterial
+        onBeforeCompile={compile}
+        vertexColors={glass}
         ref={materialRef}
         color={initialColor.current}
         emissive={emissive}
@@ -124,12 +135,16 @@ export function SnowCap(props: BoxProps) {
   return <group ref={group}><Box {...props} season="winter" nonInteractive /></group>
 }
 
-function PavingMaterial() {
+function PavingMaterial({ shaded }: { shaded: boolean }) {
   const material = useRef<MeshStandardMaterial>(null)
   useFrame(() => {
-    if (material.current) material.current.roughness = pavingRoughness(rainIntensity(), seasonWeight('winter'))
+    if (!material.current) return
+    const rain = rainIntensity()
+    const winter = seasonWeight('winter')
+    material.current.roughness = pavingRoughness(rain, winter)
+    material.current.color.setScalar(1 - 0.15 * rain * (1 - winter))
   })
-  return <meshStandardMaterial ref={material} roughness={0.92} />
+  return <meshStandardMaterial onBeforeCompile={useCloudLight()} ref={material} vertexColors={shaded} roughness={0.92} />
 }
 
 // Repeated terrain blocks share one geometry, with a transform and color per block.
@@ -137,11 +152,13 @@ export function BlockField({
   blocks,
   texture,
   season,
+  contact = texture === 'pond' ? 'pond' : undefined,
   wettable = false,
   icicles = false,
   castShadow = true,
   roughness,
 }: {
+  contact?: ContactShade
   wettable?: boolean
   icicles?: boolean
   castShadow?: boolean
@@ -150,7 +167,11 @@ export function BlockField({
   season?: SeasonId
   roughness?: number
 }) {
+  const compile = useCloudLight()
   const mesh = useRef<InstancedMesh>(null)
+  const applyShade = useMemo(() => contact
+    ? (geometry: BufferGeometry) => shadeBox(geometry, contact)
+    : undefined, [contact])
   const offsets = useMemo(() => blocks.map(block => offsetAt(block.at)), [blocks])
   useSeasonMap(mesh, texture, season, (blocks.length * 0.37) % 1)
 
@@ -204,8 +225,8 @@ export function BlockField({
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, blocks.length]} castShadow={castShadow} receiveShadow raycast={noRaycast}>
-      <boxGeometry />
-      {wettable ? <PavingMaterial /> : roughness === undefined ? <meshLambertMaterial /> : <meshStandardMaterial roughness={roughness} />}
+      <boxGeometry key={contact} onUpdate={applyShade} />
+      {wettable ? <PavingMaterial shaded={!!contact} /> : roughness === undefined ? <meshLambertMaterial onBeforeCompile={compile} vertexColors={!!contact} /> : <meshStandardMaterial onBeforeCompile={compile} vertexColors={!!contact} roughness={roughness} />}
     </instancedMesh>
   )
 }

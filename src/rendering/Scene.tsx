@@ -1,7 +1,8 @@
 import { Html } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import type { ReactNode } from 'react'
+import { useMemo, useRef } from 'react'
+import { CloudLight, createCloudLight } from './CloudLight'
+import type { ReactNode, RefObject } from 'react'
 import { PCFShadowMap, Color, Mesh, NeutralToneMapping } from 'three'
 import type { DirectionalLight, Group, HemisphereLight } from 'three'
 import { ASSET_EDUCATION } from '../data/assetEducation'
@@ -30,6 +31,7 @@ import { Bank, Residence } from './voxels/Structures'
 import { Terrain } from './voxels/Terrain'
 
 type SceneProps = {
+  skyRef: RefObject<HTMLDivElement | null>
   outfit: string
   active: LandmarkId | null
   focused: LandmarkId | null
@@ -237,11 +239,14 @@ function DriftingClouds({ season, still }: { season: SeasonId; still: boolean })
 }
 
 function Daylight({
+  clouds, skyRef,
   transitionStartedAt,
   still,
   season,
   solar,
 }: {
+  clouds: ReturnType<typeof createCloudLight>
+  skyRef: SceneProps['skyRef']
   transitionStartedAt: number | null
   still: boolean
   season: SeasonId
@@ -251,25 +256,30 @@ function Daylight({
   const sun = useRef<DirectionalLight>(null)
   const fill = useRef<DirectionalLight>(null)
   const white = useRef(new Color('#fff9ed'))
+  const overcast = useRef(new Color('#ccddfa'))
   const autumn = useRef(new Color('#ffe8cf'))
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const light = islandLight(transitionStartedAt, still, performance.now(), season, solar)
-    const rig = lightingRig(light, rainIntensity())
+    const rain = rainIntensity()
+    const rig = lightingRig(light, rain)
+    const axis = camera.matrixWorld.elements
+    const cover = clouds.update(skyRef.current, axis[0], axis[2], still ? 0 : ambientSeconds(),
+      light.direction, light.nightFactor, rain, light.top)
     if (fill.current) {
-      fill.current.intensity = rig.fill
+      fill.current.intensity = rig.fill * (1 - 0.25 * cover)
       fill.current.color.set('#e6f3ff').lerp(autumn.current, seasonWeight('autumn'))
     }
     if (ambient.current) {
-      ambient.current.intensity = rig.ambient
+      ambient.current.intensity = rig.ambient * (1 - 0.08 * cover)
       ambient.current.color.set(light.top).lerp(white.current, rig.skyBounce)
       ambient.current.groundColor.set(light.ground).lerp(white.current, rig.groundBounce)
     }
     if (sun.current) {
-      sun.current.position.y = rig.height
+      sun.current.position.set(...light.direction).multiplyScalar(rig.distance)
       sun.current.shadow.radius = rig.shadowRadius
       sun.current.shadow.intensity = rig.shadowIntensity
-      sun.current.intensity = light.key
-      sun.current.color.set(light.light)
+      sun.current.intensity = light.key * (1 - 0.17 * cover)
+      sun.current.color.set(light.light).lerp(overcast.current, rain * 0.72)
     }
   })
   return <>
@@ -278,7 +288,7 @@ function Daylight({
       ref={sun}
       color="#fff6e0"
       intensity={2.6}
-      position={[-8, 15, 9]}
+      position={[0, 15, -9]}
       castShadow
       shadow-mapSize={[1024, 1024]}
       shadow-camera-left={-10.5}
@@ -299,6 +309,7 @@ function Daylight({
 }
 
 export default function Scene({
+  skyRef,
   outfit,
   active,
   focused,
@@ -323,6 +334,7 @@ export default function Scene({
   onPedestalSnapshots,
   onDragStart,
 }: SceneProps) {
+  const clouds = useMemo(createCloudLight, [])
   const isUnlocked = (id: LandmarkId): boolean =>
     id === 'player' || !sandbox?.active || sandbox.unlockedAssets[id]
 
@@ -378,7 +390,7 @@ export default function Scene({
   return <Canvas orthographic shadows={{type: PCFShadowMap}} dpr={[1, 1.75]} camera={{ position: initialCameraPosition, near: 0.1, far: 100 }}
     gl={{ alpha: true, antialias: true, toneMapping: NeutralToneMapping, toneMappingExposure: 1.08 }} frameloop={still ? 'demand' : 'always'}
     fallback={<p className="scene-message">3D is unavailable. You can still explore the landmarks below.</p>}>
-    <Daylight transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} />
+    <CloudLight.Provider value={clouds}>
     <SeasonBlend season={season} still={still}>
       <Terrain season={season} transitionStartedAt={transitionStartedAt} still={still} solar={solar} />
       <DriftingClouds season={season} still={still} />
@@ -408,6 +420,7 @@ export default function Scene({
           onLearnMore={onLearnMore}
           still={still}>{node}</Site>)}
     </SeasonBlend>
+    </CloudLight.Provider>
     <FloatingCallouts effects={sandbox?.effects ?? []} still={still} />
     {sites.map(({ id, at, marker }) => {
       const cards = sandbox?.markers?.filter(item => item.landmark === id)
@@ -447,5 +460,6 @@ export default function Scene({
       cutsceneShot={cutsceneShot}
       onDragStart={onDragStart}
     />
+    <Daylight clouds={clouds} skyRef={skyRef} transitionStartedAt={transitionStartedAt} still={still} season={season} solar={solar} />
   </Canvas>
 }

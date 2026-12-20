@@ -70,13 +70,13 @@ export function Terrain({
     <group>
       <BlockField blocks={layers.surface} texture={surfaceTexture} season={season} />
       <BlockField blocks={layers.paths} texture="path" season={season} wettable />
-      <BlockField blocks={layers.stairs} texture="stone" season={season} />
-      <BlockField blocks={layers.treads} season={season} wettable />
+      <BlockField blocks={layers.stairs} contact="tread" texture="stone" season={season} />
+      <BlockField blocks={layers.treads} contact="tread" season={season} wettable />
       <BlockField
         blocks={layers.pond}
         texture="pond"
         season={season}
-        roughness={palette.frozenPond ? 0.44 : 0.38}
+        roughness={palette.frozenPond ? 0.44 : 0.29}
       />
       <BlockField blocks={layers.earth} castShadow={false} texture="earth" season={season} />
       <BlockField blocks={layers.stone} castShadow={false} texture="stone" season={season} />
