@@ -35,6 +35,14 @@ npm run preview
 
 `src/App.tsx` connects the systems. Keep the scene lazy-loaded through the world viewport. Pass render state through props and return picking events as landmark IDs. Keep menu state in the UI and player state in `src/game/`. For future movement, keep simulation math and collision in `src/game/movement/`, feed it input from the UI, and pass its resulting transforms to the renderer. The current island has static player placement, decorative animation, and camera orbit.
 
+## Interface conventions
+
+The current Fernwood UI uses Jersey 10 for headings and key actions, and Chakra Petch for body text and labels. Prefer solid, high-contrast controls and warm paper surfaces. Keep textures on selected decorative elements. Use destination colors and the existing pixel illustrations for identity. Do not apply island daylight filters to interface surfaces.
+
+Shared materials, landmark styles, HUD and transient overlays live in `src/components/ui/`. Journal, Simulate and related dialogs share `src/components/dashboard/planner.css`. Opening screens and the welcome and tour overlays use `src/components/intro/arrival.css`. The backpack and its destinations use `src/components/ui/backpack.css`. Shared sound controls are in `AudioControl.tsx` and illustrated headers use `PlannerStamp.tsx`.
+
+Check desktop and compact layouts when changing gameplay UI. Verify keyboard focus and dismissal, reduced-motion behavior, and short landscape screens where tour cards and landmark previews share space with the HUD.
+
 ## World coordinates and units
 
 - Use Three.js right-handed coordinates and `[x, y, z]` order. `+Y` is up, and the island occupies the XZ plane. `+X` is the east axis and `+Z` is the south axis when laying out the island. The default camera looks in from positive X, Y, and Z. Landmark fronts generally face local `+Z`.

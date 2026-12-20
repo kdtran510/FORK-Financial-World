@@ -2,15 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Ramp, routeOpacity, startAmbient, ambientSeconds, setWeather, rainIntensity, seasonWeight } from '../src/rendering/motion.ts'
 import { sampleDaylight, islandLight } from '../src/rendering/daylight.ts'
-import { BOAT_LANES, BOAT_SPAN, sampleBoatPose } from '../src/rendering/islandLife.ts'
 
-test('boat and cloud wraps stay invisible on both sides, even at low frame rates', () => {
-  for (const [index, lane] of BOAT_LANES.entries()) {
-    const boundary = (BOAT_SPAN - lane.phase) / lane.speed
-    for (const offset of [-0.3, 0, 0.3]) {
-      assert.equal(routeOpacity(sampleBoatPose(index, boundary + offset).phase), 0)
-    }
-  }
+test('cloud route fades symmetrically at both ends', () => {
   assert.equal(routeOpacity(0.5), 1)
   assert.equal(routeOpacity(1), 0)
   for (let i = 0; i < 50; i++) {

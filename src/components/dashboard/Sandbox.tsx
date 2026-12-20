@@ -427,11 +427,9 @@ export function SandboxCar({
       </div>
 
       <h3>{isTradeIn ? 'Trade-In vs. Loan Comparison' : 'Compare Cash vs. Loan'}</h3>
-      <p>
-        {isTradeIn
-          ? `Apply ${sandboxDollars(tradeInEquity)} trade-in equity from your ${car?.name ?? 'Trail GT'} toward ${activeName}.`
-          : 'Pick a payment option and adjust your down payment to see how it affects your cash and monthly budget.'}
-      </p>
+      {isTradeIn && <p>
+        {`Apply ${sandboxDollars(tradeInEquity)} trade-in equity from your ${car?.name ?? 'Trail GT'} toward ${activeName}.`}
+      </p>}
 
       <div className="deal-modes" role="group" aria-label="Payment option">
         <button type="button" className="journal-button" aria-pressed={mode === 'loan48'} onClick={() => selectMode('loan48')}>
@@ -444,6 +442,19 @@ export function SandboxCar({
           Pay Cash
         </button>
       </div>
+
+      {quote && (
+        <div className="showcase-hero-grid" aria-label="Vehicle costs">
+          <div className="showcase-stat-box">
+            <span>{cashBack ? 'Cash back' : 'Due at signing'}</span>
+            <strong>{sandboxDollars(cashBack || effectiveCashRequired)}</strong>
+          </div>
+          <div className="showcase-stat-box">
+            <span>Monthly with upkeep</span>
+            <strong>{sandboxDollars(quote.monthlyTotal)}</strong>
+          </div>
+        </div>
+      )}
 
       {mode !== 'cash' && (
         <label className="deal-slider-field">

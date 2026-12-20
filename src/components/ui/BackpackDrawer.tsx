@@ -1,15 +1,20 @@
+import { SoundControls } from './AudioControl'
 import { useEffect, useRef, useState } from 'react'
 import {
   Backpack,
+  BookOpen,
+  CarFront,
+  UserRound,
+  X,
   Compass,
   GitBranch,
   Layers,
   LogOut,
-  Music,
   SlidersHorizontal,
-  Volume2,
   VolumeX,
 } from 'lucide-react'
+import { PlannerStamp } from './PlannerStamp'
+import { getAcademicStatus, getPlayerDisplayName } from '../../game/collegeTimeline'
 import { soundEngine } from '../../audio/soundEngine.ts'
 import { useAudioPrefs } from '../../audio/useGameAudio.ts'
 import { EVENT_MODES } from '../../game/events.ts'
@@ -21,6 +26,9 @@ export function BackpackDrawer({
   onSetEventMode,
   onOpenEvents,
   onOpenForks,
+  onNavigate,
+  onProfile,
+  onOpen,
   onTour,
   onNewRun,
   onReturnToMenu,
@@ -29,24 +37,39 @@ export function BackpackDrawer({
   onSetEventMode?: (mode: EventMode) => void
   onOpenEvents?: (page: string) => void
   onOpenForks?: () => void
+  onNavigate?: (destination: 'Marketplace' | 'Learn', trigger: HTMLButtonElement) => void
+  onProfile?: (trigger: HTMLButtonElement) => void
+  onOpen?: () => void
   onTour?: () => void
   onNewRun?: () => void
   onReturnToMenu?: () => void
 }) {
   const prefs = useAudioPrefs()
   const [open, setOpen] = useState(false)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  function visit(destination: 'Marketplace' | 'Learn' | 'Profile') {
+    if (!toggle.current) return
+    setOpen(false)
+    if (destination === 'Profile') onProfile?.(toggle.current)
+    else onNavigate?.(destination, toggle.current)
+  }
   const rootRef = useRef<HTMLDivElement>(null)
   const audible = !prefs.muted && (prefs.musicEnabled || prefs.sfxEnabled)
 
   useEffect(() => {
     if (!open) return
+    closeButton.current?.focus({ preventScroll: true })
     const onPointerDown = (event: PointerEvent) => {
       if (rootRef.current && event.target instanceof Node && !rootRef.current.contains(event.target)) {
         setOpen(false)
       }
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        setOpen(false)
+        toggle.current?.focus()
+      }
     }
     document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('keydown', onKeyDown)
@@ -60,6 +83,7 @@ export function BackpackDrawer({
     <div ref={rootRef} className="backpack-control">
       <button
         type="button"
+        ref={toggle}
         className={'backpack-btn' + (audible ? '' : ' is-muted')}
         data-sfx="tab"
         aria-label="Open backpack and game settings"
@@ -71,6 +95,7 @@ export function BackpackDrawer({
             soundEngine.toggleMute()
             return
           }
+          if (!open) onOpen?.()
           soundEngine.unlock()
           setOpen(current => !current)
         }}
@@ -81,78 +106,38 @@ export function BackpackDrawer({
       >
         <Backpack size={16} aria-hidden="true" />
         <span>Backpack</span>
-        {!audible && <VolumeX size={13} aria-hidden="true" />}
+        {!audible && <VolumeX size={16} aria-hidden="true" />}
       </button>
 
       {open && (
         <div className="backpack-drawer" role="dialog" aria-label="Student backpack and settings">
-          <div className="backpack-pocket">
-            <div className="backpack-pocket-title">
-              <span>Soundscape Pocket</span>
-              <button
-                type="button"
-                className={`audio-pill-switch${prefs.muted ? ' is-off' : ''}`}
-                aria-pressed={!prefs.muted}
-                onClick={() => soundEngine.toggleMute()}
-              >
-                {prefs.muted ? 'Muted' : 'Active'}
-              </button>
+          <header className="pack-cover">
+            <PlannerStamp scene="pack" />
+            <div>
+              <span>{run ? `${getPlayerDisplayName(run.profile.student)} · ${getAcademicStatus(run.monthsElapsed, run.profile.student).termLabel}` : 'Fernwood Island'}</span>
+              <h2>Student Backpack</h2>
             </div>
-
-            <div className="audio-row">
-              <button
-                type="button"
-                className={`audio-channel-btn${prefs.musicEnabled && !prefs.muted ? '' : ' is-off'}`}
-                aria-pressed={prefs.musicEnabled}
-                onClick={() => soundEngine.updatePrefs({ musicEnabled: !prefs.musicEnabled })}
-              >
-                <Music size={13} aria-hidden="true" />
-                <span>Music</span>
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={Math.round(prefs.musicVolume * 100)}
-                aria-label="Music volume"
-                className="audio-slider"
-                onChange={event =>
-                  soundEngine.updatePrefs({ musicVolume: Number(event.target.value) / 100, muted: false })
-                }
-              />
-            </div>
-
-            <div className="audio-row">
-              <button
-                type="button"
-                className={`audio-channel-btn${prefs.sfxEnabled && !prefs.muted ? '' : ' is-off'}`}
-                aria-pressed={prefs.sfxEnabled}
-                onClick={() => soundEngine.updatePrefs({ sfxEnabled: !prefs.sfxEnabled })}
-              >
-                <Volume2 size={13} aria-hidden="true" />
-                <span>Effects</span>
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={Math.round(prefs.sfxVolume * 100)}
-                aria-label="Sound effects volume"
-                className="audio-slider"
-                onChange={event =>
-                  soundEngine.updatePrefs({ sfxVolume: Number(event.target.value) / 100, muted: false })
-                }
-              />
-            </div>
+            <button type="button" ref={closeButton} aria-label="Close backpack" onClick={() => {
+              setOpen(false)
+              toggle.current?.focus()
+            }}><X size={18} /></button>
+          </header>
+          <div className="pack-links" role="navigation" aria-label="Island shortcuts">
+            {([['Profile', UserRound], ['Marketplace', CarFront], ['Learn', BookOpen]] as const).map(([name, Icon]) =>
+              <button key={name} type="button" className="journal-button" onClick={() => visit(name)}>
+                <Icon size={19} aria-hidden="true" />{name}
+              </button>)}
           </div>
+          <SoundControls />
 
           {run && onSetEventMode && (
             <div className="backpack-pocket">
               <div className="backpack-pocket-title">
-                <span>Life Pace Pocket</span>
-                <span>{run.events.mode}</span>
+                <span>Event pace</span>
+                {onOpenEvents && <button type="button" className="pack-settings" onClick={() => {
+                  setOpen(false)
+                  onOpenEvents('settings')
+                }}>Event settings <SlidersHorizontal size={14} /></button>}
               </div>
               <div className="backpack-mode-grid" role="group" aria-label="Event draw difficulty">
                 {EVENT_MODES.map(mode => (
@@ -172,7 +157,7 @@ export function BackpackDrawer({
 
           <div className="backpack-pocket">
             <div className="backpack-pocket-title">
-              <span>Field Kit Pocket</span>
+              <span>Field kit</span>
             </div>
             <div className="backpack-kit-grid">
               {run && onTour && (
@@ -184,7 +169,7 @@ export function BackpackDrawer({
                     onTour()
                   }}
                 >
-                  <Compass size={13} aria-hidden="true" /> Island Tour
+                  <Compass size={16} aria-hidden="true" /> Island Tour
                 </button>
               )}
               {run && onOpenEvents && (
@@ -196,7 +181,7 @@ export function BackpackDrawer({
                     onOpenEvents('deck')
                   }}
                 >
-                  <Layers size={13} aria-hidden="true" /> Event Deck
+                  <Layers size={16} aria-hidden="true" /> Event Deck
                 </button>
               )}
               {run && onOpenForks && (
@@ -208,7 +193,7 @@ export function BackpackDrawer({
                     onOpenForks()
                   }}
                 >
-                  <GitBranch size={13} aria-hidden="true" /> Timelines
+                  <GitBranch size={16} aria-hidden="true" /> Timelines
                 </button>
               )}
               {onNewRun && (
@@ -220,7 +205,7 @@ export function BackpackDrawer({
                     onNewRun()
                   }}
                 >
-                  <SlidersHorizontal size={13} aria-hidden="true" /> Student Setup
+                  <SlidersHorizontal size={16} aria-hidden="true" /> Student Setup
                 </button>
               )}
               {onReturnToMenu && (
@@ -232,7 +217,7 @@ export function BackpackDrawer({
                     onReturnToMenu()
                   }}
                 >
-                  <LogOut size={13} aria-hidden="true" /> Main Menu
+                  <LogOut size={16} aria-hidden="true" /> Main Menu
                 </button>
               )}
             </div>

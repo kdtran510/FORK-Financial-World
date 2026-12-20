@@ -1,9 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronRight, FastForward, Sparkles } from 'lucide-react'
+import { ArrowLeft, ChevronRight, FastForward } from 'lucide-react'
 import { soundEngine } from '../../audio/soundEngine.ts'
 import type { WelcomeCutsceneBeat } from '../../game/welcomeCutscene.ts'
 import './onboarding.css'
 import '../intro/opening.css'
+
+const chapterNames: Record<WelcomeCutsceneBeat['shot'], string> = {
+  character: 'Welcome to Fernwood',
+  'island-wide': 'Campus life',
+  'bank-home': 'Home and banking',
+  'car-tree': 'Cars and Growth Oak',
+  'hero-overview': 'Your first month',
+}
 
 function PixelGuidePortrait() {
   return (
@@ -17,13 +25,17 @@ function PixelGuidePortrait() {
       focusable="false"
     >
       {/* Sky backdrop inside dialogue portrait */}
-      <rect x="0" y="0" width="28" height="28" fill="#d9eefc" />
+      <rect x="0" y="0" width="28" height="28" fill="#91d2de" />
       <rect x="2" y="3" width="6" height="2" fill="#ffffff" />
       <rect x="19" y="5" width="5" height="2" fill="#ffffff" />
 
+      <path fill="#508374" d="M0 17H3V12H5V17H8V23H20V16H23V10H25V15H27V18H28V28H0Z"/>
+      <path fill="#9ab959" d="M0 22H6V24H21V21H28V28H0Z"/>
+      <path fill="#492f28" d="M7 8H21V17H19V19H9V17H7Z"/>
+      <path fill="#a86b46" d="M6 12H8V15H6ZM20 12H22V15H20Z"/>
       {/* Ranger hat / warm academic cap */}
-      <rect x="7" y="4" width="14" height="3" fill="#4f7c46" />
-      <rect x="5" y="7" width="18" height="2" fill="#3a6133" />
+      <rect x="7" y="4" width="14" height="3" fill="#386859" />
+      <rect x="5" y="7" width="18" height="2" fill="#204942" />
       <rect x="12" y="5" width="4" height="2" fill="#e5b32e" />
 
       {/* Face */}
@@ -39,9 +51,11 @@ function PixelGuidePortrait() {
       <rect x="12" y="15" width="4" height="1" fill="#8b5535" />
 
       {/* Scarf & campus vest */}
-      <rect x="9" y="17" width="10" height="2" fill="#f3dfc0" />
+      <rect x="9" y="17" width="10" height="2" fill="#ffd178" />
       <rect x="7" y="19" width="14" height="9" fill="#6f4627" />
       <rect x="10" y="19" width="8" height="9" fill="#3c734e" />
+      <path fill="#f5b655" d="M10 19H14V21H12V24H10Z"/>
+      <path fill="#274e42" d="M16 19H18V28H16Z"/>
       <rect x="13" y="21" width="2" height="3" fill="#e5b32e" />
     </svg>
   )
@@ -162,44 +176,35 @@ export function WelcomeCutscene({
       <div className="cutscene-letterbox-top" aria-hidden="true" />
       <div className="cutscene-letterbox-bottom" aria-hidden="true" />
 
-      <button
-        type="button"
-        className="cutscene-skip-btn"
-        data-sfx="back"
-        aria-label="Skip cutscene"
-        onClick={onSkip}
-      >
-        <FastForward size={14} aria-hidden="true" />
-        <span>Skip Cutscene</span>
-      </button>
-
-      <section
-        className="cutscene-dialogue-box"
-        onClick={handleAdvance}
-      >
-        <div className="cutscene-speaker-row">
-          <span className="cutscene-speaker-plate">
-            <Sparkles size={13} aria-hidden="true" />
-            <span>{beat.speaker} · {beat.role}</span>
-          </span>
-          <span className="cutscene-beat-pill">{beatIndex + 1} / {total}</span>
-        </div>
-
-        <div className="cutscene-dialogue-main">
-          <div className="cutscene-portrait-frame">
-            <PixelGuidePortrait />
+      <section className="cutscene-dialogue-box" onClick={handleAdvance}>
+        <header className="cutscene-speaker-row">
+          <div className="cutscene-portrait-frame"><PixelGuidePortrait /></div>
+          <div>
+            <span className="guide-name">{beat.speaker} · {beat.role}</span>
+            <h2>{chapterNames[beat.shot]}</h2>
           </div>
+          <button
+            type="button"
+            className="cutscene-skip-btn"
+            data-sfx="back"
+            aria-label="Skip cutscene"
+            onClick={event => {
+              event.stopPropagation()
+              onSkip()
+            }}
+          >
+            <FastForward size={15} aria-hidden="true" /> Skip
+          </button>
+        </header>
 
-          <div className="cutscene-text-col">
-            <p className="cutscene-text" aria-live="polite">
-              {shownText}
-              {!isTyping && <span className="cutscene-caret" aria-hidden="true">▼</span>}
-            </p>
-          </div>
-        </div>
+        <p className="cutscene-text" aria-live="polite" aria-atomic="true">
+          <span className="sr-only">{beat.text}</span>
+          <span aria-hidden="true">{shownText}<span style={{visibility: 'hidden'}}>{beat.text.slice(visibleChars)}</span></span>
+        </p>
 
         <div className="cutscene-footer">
-          <div className="cutscene-dots" aria-hidden="true">
+          <div className="cutscene-dots">
+            <span className="guide-count">{beatIndex + 1} / {total}</span>
             {beats.map((item, idx) => (
               <span key={item.id} className={idx === beatIndex ? 'is-active' : idx < beatIndex ? 'is-done' : ''} />
             ))}
@@ -231,7 +236,7 @@ export function WelcomeCutscene({
               }}
             >
               <span>{isTyping ? 'Reveal' : beat.cta}</span>
-              <ChevronRight size={15} aria-hidden="true" />
+              {!isTyping && !isFinalBeat && <ChevronRight size={15} aria-hidden="true" />}
             </button>
           </div>
         </div>

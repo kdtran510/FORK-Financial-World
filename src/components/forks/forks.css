@@ -77,7 +77,6 @@
 @container(max-width:450px){
  .forks-journal .pair {grid-template-columns:minmax(0,1fr);gap:13px}
  .forks-journal .stats .row {font-size:16px}
- .forks-journal .head>svg {display:none}
 }
 .forks-journal {
   background:transparent;
@@ -109,3 +108,25 @@
 }
 .forks-journal .head{position:sticky;top:0;z-index:3}
 .forks-journal{scroll-padding-top:90px}
+
+dialog.forks-journal {
+  & .stage { padding: 3px; background: #b67243; border-radius: 6px; box-shadow: 0 4px #452619 }
+  & .paper { border: none; background: #fff0cc }
+  & .trail { background: #f5dfaf; border-bottom: 1px solid var(--rule); color: #57391e }
+  & .fork-home { align-items: stretch }
+  & .fork-home canvas { align-self: center; border-color: #4d3528 }
+  & .fork-home .stack { align-content: center }
+  & .fork-totals { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); background: var(--page); border-left: 4px solid #ae603c }
+  & .fork-totals div { min-width: 0; padding: 8px 10px }
+  & .fork-totals div + div { border-left: 1px solid var(--rule) }
+  & .fork-totals dt { font-size: 14px; color: #684929 }
+  & .fork-totals dd, & .num { font: 400 28px/1.1 var(--display); color: var(--cover); overflow-wrap: anywhere }
+  & .fork-guide { margin: 0; padding: 0; border: none }
+  & .fork-guide summary { min-height: 40px; color: var(--cover) }
+  & .record { background: var(--page); border-left: 4px solid #bc7643; margin-top: 8px; padding: 10px }
+  & .strip { box-shadow: none; border: 1px solid #97ae75 }
+  & .isle .name { border-bottom: none; background: var(--cover) }
+  & .isle .name.second { background: #35476b }
+  & .isle h3 { font-weight: 400; letter-spacing: 0 }
+  & .stack button[aria-disabled="true"] { opacity: 1; filter: none; border-color: #659266; background: #e3edd4; color: #214b37; cursor: default; box-shadow: none }
+}

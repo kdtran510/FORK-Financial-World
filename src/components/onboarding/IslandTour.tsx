@@ -1,5 +1,6 @@
+import { PlannerStamp } from '../ui/PlannerStamp'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { ArrowLeft, Compass, X } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 import { ISLAND_TOUR_STOPS } from '../../game/appFlow.ts'
 import './onboarding.css'
 import '../intro/opening.css'
@@ -26,7 +27,7 @@ export function IslandTour({ stepIndex, onNext, onBack, onSkip }: IslandTourProp
       const rect = target.getBoundingClientRect()
       if (i === 0 && card.current) {
         // Keep the tour above both rows on phones, or below the calendar.
-        const below = stop.id === 'advance-month'
+        const below = stop.id !== 'locked-slots'
         const space = below ? rect.bottom + 14 : window.innerHeight - rect.top + 14
         Object.assign(card.current.style, {
           top: below ? space + 'px' : 'auto',
@@ -82,8 +83,9 @@ export function IslandTour({ stepIndex, onNext, onBack, onSkip }: IslandTourProp
         aria-label="Island tour"
       >
         <div className="tour-card-top">
+          <PlannerStamp scene={stop.id === 'locked-slots' ? 'forks' : stop.id === 'dock-summaries' ? 'journal' : 'calendar'} />
           <span className="tour-step-badge">
-            <Compass size={14} aria-hidden="true" />
+            Island tour ·{' '}
             <span>{stop.badge}</span>
           </span>
           <button
@@ -97,13 +99,15 @@ export function IslandTour({ stepIndex, onNext, onBack, onSkip }: IslandTourProp
           </button>
         </div>
 
-        <h2 className="tour-title">{stop.title}</h2>
-        <p className="tour-body">{stop.body}</p>
+        <div aria-live="polite" aria-atomic="true">
+          <h2 className="tour-title">{stop.title}</h2>
+          <p className="tour-body">{stop.body}</p>
+        </div>
 
         <div className="tour-footer">
           <div className="tour-dots" aria-hidden="true">
             {ISLAND_TOUR_STOPS.map((item, idx) => (
-              <span key={item.id} className={'tour-dot' + (idx === safeIndex ? ' is-active' : '')} />
+              <span key={item.id} className={'tour-dot' + (idx === safeIndex ? ' is-active' : idx < safeIndex ? ' is-done' : '')} />
             ))}
           </div>
 

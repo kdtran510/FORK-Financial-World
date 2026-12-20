@@ -132,7 +132,7 @@ export function IntroSequence({ onComplete, season = getRealWorldSeason() }: Int
       >
         <div className="intro-crest" aria-hidden="true">
           <div className="intro-crest-frame">
-            <span className="brand-glyph intro-brand-glyph">
+            <span className="opening-glyph intro-brand-glyph">
               <i />
               <i />
               <i />

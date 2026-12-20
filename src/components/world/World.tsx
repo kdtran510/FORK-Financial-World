@@ -1,6 +1,6 @@
 import { Component, Fragment, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FocusEvent, ReactNode } from 'react'
-import { LocateFixed, Lock } from 'lucide-react'
+import { LocateFixed, Lock, MapPinned } from 'lucide-react'
 import { ASSET_EDUCATION } from '../../data/assetEducation'
 import { landmarks } from '../../data/mock'
 import { HOUSING_STYLES } from '../../game/collegeTimeline'
@@ -107,6 +107,25 @@ export function World({
   const skyRef = useRef<HTMLDivElement>(null)
   const canvasFrame = useRef<HTMLDivElement>(null)
   const dockRef = useRef<HTMLDivElement>(null)
+  const [placesOpen, setPlacesOpen] = useState(false)
+  const placesButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!placesOpen) return
+    function dismiss(event: PointerEvent) {
+      if (!dockRef.current?.contains(event.target as Node)) setPlacesOpen(false)
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setPlacesOpen(false)
+      placesButton.current?.focus()
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [placesOpen])
   const hoverTimeoutRef = useRef<number | null>(null)
   const promptHoveredRef = useRef(false)
   const buttons = useRef<Partial<Record<LandmarkId, HTMLButtonElement | null>>>({})
@@ -213,13 +232,14 @@ export function World({
 
   function selectFromCanvas(id: LandmarkId) {
     clearHoverNow()
-    const trigger = buttons.current[id]
+    const trigger = placesButton.current?.offsetWidth ? placesButton.current : buttons.current[id]
     if (trigger) onSelect(id, trigger)
   }
 
   function handleSceneLearnMore(id: LandmarkId) {
     clearHoverNow()
-    onLearnMore(id, buttons.current[id] ?? undefined)
+    setPlacesOpen(false)
+    onLearnMore(id, placesButton.current?.offsetWidth ? placesButton.current : buttons.current[id] ?? undefined)
   }
 
   function moveCamera(action: CameraAction) {
@@ -250,7 +270,7 @@ export function World({
     if (isHoverLocked) {
       return (
         <div
-          className="hover-card hover-preview-card is-locked"
+          className="hover-card hover-preview-card is-locked" data-site={hoverId}
           data-testid="placeholder-hover-card"
           role="region"
           aria-label={`${hoverTitle} preview`}
@@ -279,7 +299,7 @@ export function World({
     }
     return (
       <div
-        className="hover-card"
+        className="hover-card" data-site={hoverId}
         role="tooltip"
         onMouseEnter={clearHoverTimeout}
         onMouseLeave={() => scheduleDismiss('dock')}
@@ -292,7 +312,7 @@ export function World({
 
   const summaryButton = (id: 'wallet' | 'progress') => (
     <SummaryButton id={id} dock={dock} season={season} snapshots={pedestalSnapshots}
-      active={dashboard} clearHover={clearHoverNow} onOpen={onOpenDashboard} />
+      active={dashboard} clearHover={clearHoverNow} onOpen={(page, trigger) => { setPlacesOpen(false); onOpenDashboard(page, trigger) }} />
   )
 
   return (
@@ -335,65 +355,74 @@ export function World({
             </Suspense>
           </SceneBoundary>}
       </div>
+      {summaryButton('wallet')}
       <div className="world-dock" ref={dockRef}>
         <nav className="landmark-menu" aria-label="Island landmarks and finances">
-          {summaryButton('wallet')}
-          {items.map(({ id, label }) => {
-            const locked = id !== 'player' && Boolean(sandbox?.active && !sandbox.unlockedAssets[id])
-            const landmarkName = resolveLandmarkName(id)
-            const key = getPedestalCacheKey(id, season, outfit, sandbox?.carVisual, sandbox?.progression, !locked)
-            const snapshot = currentPedestalSnapshot(pedestalSnapshots, id, key)
-            return (
-              <Fragment key={id}>
-                <button
-                  type="button"
-                  className="landmark-tile"
-                  title={locked ? `${landmarkName} (Locked)` : landmarkName}
-                  data-landmark={id}
-                  data-locked={locked ? 'true' : undefined}
-                  aria-pressed={selected === id}
-                  ref={button => { buttons.current[id] = button }}
-                  onFocus={() => activateHover(id, 'focus')}
-                  onBlur={handleDockBlur}
-                  onMouseEnter={() => activateHover(id, 'dock')}
-                  onMouseLeave={() => scheduleDismiss('dock')}
-                  onClick={event => {
-                    clearHoverNow()
-                    onSelect(id, event.currentTarget)
-                  }}
-                >
-                  <span className="landmark-pedestal" aria-hidden="true">
-                    {snapshot ? (
-                      <img
-                        key={key}
-                        className={'pedestal-img' + (locked ? ' is-locked' : '')}
-                        src={snapshot}
-                        alt=""
-                        width={92}
-                        height={84}
-                        draggable={false}
-                      />
-                    ) : (
-                      <PixelPedestalIcon id={id} season={season} locked={locked} outfit={outfit}
-                        progression={sandbox?.progression} carVisual={sandbox?.carVisual} />
-                    )}
-                  </span>
-                  <span className="landmark-plate">
-                    {id === 'tree' ? <>
-                      <span className="dock-full">{label}</span>
-                      <span className="dock-short">Invest</span>
-                    </> : <span>{label}</span>}
-                  </span>
-                  {locked && (
-                    <span className="landmark-lock-badge" aria-label="Locked">
-                      <Lock size={11} aria-hidden="true" />
+          <button type="button" className="places-button" ref={placesButton}
+            aria-expanded={placesOpen} aria-controls="island-places"
+            onClick={() => setPlacesOpen(open => !open)}>
+            <MapPinned size={19} /> Places
+          </button>
+          <div id="island-places" data-open={placesOpen}>
+            <div className="places-label"><MapPinned size={16} aria-hidden="true" /> Island places</div>
+            {items.map(({ id, label }) => {
+              const locked = id !== 'player' && Boolean(sandbox?.active && !sandbox.unlockedAssets[id])
+              const landmarkName = resolveLandmarkName(id)
+              const key = getPedestalCacheKey(id, season, outfit, sandbox?.carVisual, sandbox?.progression, !locked)
+              const snapshot = currentPedestalSnapshot(pedestalSnapshots, id, key)
+              return (
+                <Fragment key={id}>
+                  <button
+                    type="button"
+                    className="landmark-tile"
+                    title={locked ? `${landmarkName} (Locked)` : landmarkName}
+                    data-landmark={id}
+                    data-locked={locked ? 'true' : undefined}
+                    aria-pressed={selected === id}
+                    ref={button => { buttons.current[id] = button }}
+                    onFocus={() => activateHover(id, 'focus')}
+                    onBlur={handleDockBlur}
+                    onMouseEnter={() => activateHover(id, 'dock')}
+                    onMouseLeave={() => scheduleDismiss('dock')}
+                    onClick={event => {
+                      clearHoverNow()
+                      setPlacesOpen(false)
+                      onSelect(id, placesButton.current?.offsetWidth ? placesButton.current : event.currentTarget)
+                    }}
+                  >
+                    <span className="landmark-pedestal" aria-hidden="true">
+                      {snapshot ? (
+                        <img
+                          key={key}
+                          className={'pedestal-img' + (locked ? ' is-locked' : '')}
+                          src={snapshot}
+                          alt=""
+                          width={92}
+                          height={84}
+                          draggable={false}
+                        />
+                      ) : (
+                        <PixelPedestalIcon id={id} season={season} locked={locked} outfit={outfit}
+                          progression={sandbox?.progression} carVisual={sandbox?.carVisual} />
+                      )}
                     </span>
-                  )}
-                </button>
-                {hoverState?.id === id && showDockHoverCard && renderDockHoverCard()}
-              </Fragment>
-            )
-          })}
+                    <span className="landmark-plate">
+                      {id === 'tree' ? <>
+                        <span className="dock-full">{label}</span>
+                        <span className="dock-short">Invest</span>
+                      </> : <span>{label}</span>}
+                    </span>
+                    {locked && (
+                      <span className="landmark-lock-badge" aria-label="Locked">
+                        <Lock size={11} aria-hidden="true" />
+                      </span>
+                    )}
+                  </button>
+                  {hoverState?.id === id && showDockHoverCard && renderDockHoverCard()}
+                </Fragment>
+              )
+            })}
+          </div>
           {summaryButton('progress')}
         </nav>
         <div className="camera-dock">

@@ -1,0 +1,179 @@
+@font-face {
+  font-family: "Jersey 10";
+  src: url("../../../assets/fonts/jersey-10-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("../../../assets/fonts/chakra-petch-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("../../../assets/fonts/chakra-petch-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* The timber and brass tiles repeat at a fixed pixel pitch, independent of label width. */
+.main-menu[data-screen] :is(.asset-showcase[data-landmark="house"],.showcase-stage-bar[data-place="house"]) {
+  --face: #ffe8bc;
+  --beam: #874426;
+  --rail: #bd6932 var(--timber);
+  --inlay: #245445;
+  --emblem: url("../../../assets/textures/ui/lease-key.svg");
+}
+.main-menu[data-screen] :is(.asset-showcase[data-landmark="bank"],.showcase-stage-bar[data-place="bank"]) {
+  --face: #f6dfac;
+  --beam: #553329;
+  --rail: #79432b var(--timber);
+  --inlay: #123f40;
+  --emblem: url("../../../assets/textures/ui/teller-coin.svg");
+}
+.main-menu[data-screen] :is(.asset-showcase[data-landmark],.showcase-stage-bar[data-place]) {
+  font: 600 15px/1.35 var(--font-sans);
+  font-synthesis: none;
+
+  & .showcase-header h2 {font:400 clamp(28px,3vw,36px)/.95 var(--display);letter-spacing:.2px}
+  & h3 {font:400 25px/1 var(--display);letter-spacing:.2px}
+  & :is(.stage-tour-label,.stage-back-btn span,.bank-insights summary) {font:400 20px/1 var(--display)}
+  & :is(.showcase-note,.fern-warning p,.teller-form label,.fern-line,.showcase-legend span) {
+    font:600 15px/1.35 var(--font-sans);
+  }
+  & :is(.showcase-stat-box,.fern-balances > div) :is(span,small) {font-weight:700}
+  & :is(.showcase-stat-box,.fern-balances > div) strong {font:700 22px/1.2 var(--font-sans)}
+  & .housing-option-grid strong {font:700 14px/1.2 var(--font-sans)}
+  --outline: #402218;
+  --raised: 0 2px #936340;
+  --steps: polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,
+    calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),
+    3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));
+
+  &.asset-showcase {
+    border:3px solid var(--outline);
+    border-radius:0;
+    padding:5px;
+    background:var(--rail);
+    box-shadow:inset 3px 3px #ffcc7b95,inset -3px -3px #40190b77,0 5px #321d16,0 10px 22px #23121255;
+    clip-path:var(--steps);
+  }
+  & .showcase-header, & .stage-tour, & .stage-sandbox-chip {
+    background:var(--beam);
+    border:2px solid var(--outline);
+    border-radius:0;
+    box-shadow:inset 0 -2px #32180d40;
+  }
+  & .showcase-header {padding:10px 12px 13px;position:relative}
+  & .showcase-header h2 {text-shadow:0 3px #381911;color:#fff3cb}
+  & .showcase-status-badge {border-radius:0;background:#ffdf9c;color:#422511;border:1px solid #341f19}
+  & .landmark-emblem {width:42px;height:42px;flex:none;background:var(--emblem) center/contain no-repeat}
+  & .showcase-body {
+    background:#fff4da;
+    border:2px solid var(--outline);
+    border-top:none;
+    padding:12px;
+    scrollbar-color:#99613a #edd09d;
+  }
+  & .location-scene {border:3px solid #462517;border-radius:0;box-shadow:0 2px #ffefb7;clip-path:var(--steps)}
+  & :is(.showcase-card,.showcase-unlock-card,.bank-insights,.teller-form,.lesson) {
+    background:#fffaf0;
+    border:1px solid #dfc9a0;
+    border-radius:0;
+    box-shadow:0 2px #e6d1ac;
+  }
+  & .showcase-stat-box small {line-height:1.25}
+  & .showcase-card-head {padding-bottom:7px;border-bottom:1px solid #dbc196}
+  & .showcase-pill {border-radius:0;background:#f4e1b9;color:#553422}
+  & :is(.showcase-stat-box,.fern-balances > div) {
+    background:var(--inlay);
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    padding:11px;
+  }
+  & :is(.showcase-stat-box,.fern-balances > div) strong {color:#fff5ce;font-variant-numeric:tabular-nums}
+  & :is(.showcase-hero-grid,.fern-balances) {gap:10px;margin:4px 2px}
+  & :is(.journal-button,.fern-btn,.text-button,.camera-button,.stage-back-btn,.stage-tour-btn,.fork-entry),
+  & .location-scene button span {
+    border:1px solid #936340;
+    background:var(--face);
+    color:#3c2013;
+    border-radius:2px;
+    box-shadow:var(--raised);
+    text-shadow:none;
+    margin-bottom:4px;
+    font:400 21px/1 var(--display);
+    letter-spacing:.15px;
+    transition:none;
+  }
+  & :is(.showcase-cta,.fern-btn[data-tone="green"],.journal-button[aria-pressed="true"]) {
+    background:var(--inlay);
+    color:#fff6cf;
+    border-color:#302016;
+    text-shadow:0 2px #132a25;
+    box-shadow:0 2px #18322b;
+  }
+  & .housing-option-grid button {padding:12px 4px;position:relative}
+  & .showcase-header::before,
+  & .showcase-header::after {
+    content:"";position:absolute;top:5px;width:4px;height:4px;
+    background:#ffdf85;box-shadow:0 1px #6e351a,0 0 0 1px #7b421b;
+    pointer-events:none;
+  }
+  & .showcase-header::before {left:5px}
+  & .showcase-header::after {right:5px}
+  & .housing-option-grid button[aria-pressed=true] {box-shadow:inset 0 -3px #efbb62}
+  & .showcase-explain-toggle {
+    background:transparent;border:0;box-shadow:none;color:#63452d;
+    padding:4px 2px;min-height:30px;margin:0;
+  }
+  & .showcase-explain-toggle:hover {color:#1a5a49;text-decoration:underline}
+  & button:enabled:hover {filter:brightness(1.09);translate:none}
+  & button:enabled:active:not(.location-scene button) {
+    translate:0 3px;
+    box-shadow:inset 0 3px #4527154d,0 1px var(--outline);
+  }
+  & button:disabled {filter:saturate(.25);opacity:.65;box-shadow:inset 0 2px #52341455}
+  & :is(button,input,summary):focus-visible {outline:3px solid #0087b1;outline-offset:2px}
+  & .location-scene button:focus-visible {outline-offset:-4px;outline-color:#ffdb73}
+  & .teller-form {padding:15px}
+  & .teller-form h3 {display:flex;gap:8px;align-items:center;padding-bottom:8px;border-bottom:3px double #ad7338}
+  & .teller-form input {background:#fffdf0;border:2px solid #845529;border-radius:0;box-shadow:inset 0 3px #e4cfa8}
+  & .fern-highlight {background:#e2ebce;border:1px dashed #426845;border-radius:0}
+  & .fern-warning {background:#ffebcf;color:#7e281c;border:2px solid #ad4d32;border-radius:0}
+  & .fern-actions {gap:8px}
+}
+@media (max-width:420px) {
+  .main-menu[data-screen] .asset-showcase[data-landmark] {
+    padding:4px;
+    & .showcase-body {padding:8px;gap:8px}
+    & .showcase-card {padding:10px}
+    & .showcase-card-head {padding-bottom:4px}
+    & .showcase-legend {gap:4px 8px}
+    & .showcase-legend span {font-size:12px}
+    & .showcase-header {padding:9px}
+    & .landmark-emblem {width:32px;height:32px}
+    & .housing-option-grid button {font-size:18px}
+    & :is(.showcase-note,.showcase-legend span) {font-size:14px}
+    & .housing-option-grid strong {font-size:13px}
+  }
+}
+
+@media (max-width:900px) and (min-height:666px) {
+  .main-menu[data-screen].has-panel.is-inspecting .asset-showcase[data-landmark="bank"] {
+    height:fit-content;
+    max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom) - 116px);
+    bottom:auto;
+  }
+}
+@media (max-width:630px) and (min-height:666px) {
+  .main-menu[data-screen].has-panel.is-inspecting .asset-showcase[data-landmark="bank"] {
+    max-height:calc(100dvh - var(--hud-bottom) - 72px);
+  }
+}

@@ -1,3 +1,5 @@
+import { PlannerStamp } from '../ui/PlannerStamp'
+import { useEffect, useRef } from 'react'
 import { ForkLink } from '../forks/ForkActions'
 import {
   ArrowUpRight,
@@ -6,7 +8,7 @@ import {
   Layers,
   Mail,
   Newspaper,
-  StickyNote,
+  X,
 } from 'lucide-react'
 import { DEGREE_TRACKS, getAcademicStatus } from '../../game/collegeTimeline'
 import { getBlockingEvents } from '../../game/events'
@@ -26,12 +28,12 @@ export function SimulateBar({
   season,
   advancing,
   open,
+  onClose,
   banner,
   hasUnreadGazette = false,
   onOpenGazette,
   onEvents,
   onAdvance,
-  onToggle,
   onOpenJournal,
   onInspectCar,
   onNewRun,
@@ -42,18 +44,22 @@ export function SimulateBar({
   season?: SeasonId
   advancing: boolean
   open: boolean
+  onClose: () => void
   banner: SandboxBanner | null
   hasUnreadGazette?: boolean
   onOpenGazette?: () => void
   onEvents: (page: string) => void
   onAdvance: () => void
-  onToggle: () => void
   onOpenJournal: () => void
   onInspectCar: () => void
   onNewRun: () => void
   onLaunchPostGrad?: () => void
   onDismissBanner: () => void
 }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (open) heading.current?.focus({ preventScroll: true })
+  }, [open])
   const blocked = getBlockingEvents(run).length > 0
   const count = run.events.pending.length
   const totals = summarizeSandbox(run)
@@ -80,33 +86,6 @@ export function SimulateBar({
           onAdvance={onAdvance}
           title={`Age ${totals.age} · Month ${run.monthsElapsed}`}
         />
-
-        {onOpenGazette && (
-          <button
-            type="button"
-            className="gazette-trigger-btn"
-            aria-label="Read The Fernwood Gazette"
-            onClick={onOpenGazette}
-            title="Open monthly newspaper & FRED summary"
-          >
-            <Newspaper size={14} aria-hidden="true" />
-            <span>Gazette</span>
-            {hasUnreadGazette && <span className="gazette-unread-dot" aria-label="New edition" />}
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="simulate-flow-pill simulate-toggle-btn budget-note-btn"
-          aria-expanded={open}
-          onClick={onToggle}
-          title="Toggle pinned monthly budget note"
-        >
-          <StickyNote size={13} aria-hidden="true" />
-          <span className={totals.cashFlow < 0 ? 'tone-clay' : 'tone-green'}>
-            {signedMoney(totals.cashFlow)}/mo
-          </span>
-        </button>
       </div>
 
       {!open && !advancing && <ForkLink hud />}
@@ -125,19 +104,19 @@ export function SimulateBar({
 
       {open && (
         <div className="simulate-popdown">
-          <div className="island-deck-row">
-            <ForkLink />
-            <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('deck')}>
-              <Layers size={16} /> Scenario Deck
-            </button>
-            <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('settings')}>
-              Events · {run.events.mode}
-            </button>
-            {count > 0 && <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('pending')}>{count} pending</button>}
-          </div>
+          <header className="sim-heading">
+            <PlannerStamp scene="simulate" />
+            <div><span>Month {run.monthsElapsed} · {academic.termLabel}</span>
+              <h2 ref={heading} tabIndex={-1}>Simulate</h2>
+            </div>
+            <button type="button" aria-label="Close Simulate" onClick={onClose}><X size={18}/></button>
+          </header>
+          {count > 0 && <button type="button" className="pending-review" disabled={advancing} onClick={() => onEvents('pending')}>
+            <Mail size={16}/> {count} pending · {blocked ? 'Resolve before advancing' : 'Review events'}
+          </button>}
           <div className="simulate-college-strip">
             <span>
-              {academic.termLabel} · Age {totals.age}
+              Age {totals.age}
               {studentInfo ? ` · ${studentInfo.schoolName || DEGREE_TRACKS[studentInfo.degreeTrack].label}` : ''}
             </span>
             <strong>
@@ -163,7 +142,7 @@ export function SimulateBar({
 
             <div className="simulate-metric simulate-flow-metric">
               <div className="simulate-flow-head">
-                <span className="simulate-metric-label">Monthly flow</span>
+                <span className="simulate-metric-label">Monthly cash flow</span>
                 <AnimatedCurrency
                   value={totals.cashFlow}
                   format={signedMoney}
@@ -187,12 +166,12 @@ export function SimulateBar({
               {flow.carMonthlyTotal > 0 && <span><i className="legend-dot is-car" />Car {sandboxDollars(flow.carMonthlyTotal)}</span>}
               <span>
                 <i className={'legend-dot ' + (totals.cashFlow < 0 ? 'is-car' : 'is-surplus')} />
-                {totals.cashFlow < 0 ? `Shortfall ${sandboxDollars(-totals.cashFlow)}` : `Saved ${sandboxDollars(totals.cashFlow)}`}
+                {totals.cashFlow < 0 ? `Shortfall ${sandboxDollars(-totals.cashFlow)}` : `Surplus ${sandboxDollars(totals.cashFlow)}`}
               </span>
             </div>
 
             {month ? (
-              <dl className="breakdown-grid">
+              <details className="month-recap"><summary>Last month’s breakdown</summary><dl className="breakdown-grid">
                 <div><dt>Last month income</dt><dd>{sandboxDollars(month.income)}</dd></div>
                 <div><dt>Total expenses</dt><dd>{sandboxDollars(month.expenses)}</dd></div>
                 {!!month.eventPayment && <div><dt>Event payments</dt><dd>{sandboxDollars(month.eventPayment)}</dd></div>}
@@ -200,9 +179,9 @@ export function SimulateBar({
                 {month.interest > 0 && <div><dt>Loan interest</dt><dd>{sandboxDollars(month.interest)}</dd></div>}
                 {month.carCosts > 0 && <div><dt>Car upkeep</dt><dd>{sandboxDollars(month.carCosts)}</dd></div>}
                 <div><dt>Total debt</dt><dd>{sandboxDollars(totals.debt)}</dd></div>
-              </dl>
+              </dl></details>
             ) : (
-              <p className="preview-copy">Advance your first month to track semester cash flow and graduation progress.</p>
+              <p className="preview-copy">Advance a month to record your first Journal entry.</p>
             )}
           </div>
 
@@ -213,10 +192,32 @@ export function SimulateBar({
             </button>
           )}
 
+          <div className="island-deck-row">
+            <ForkLink />
+            {onOpenGazette && (
+              <button
+                type="button"
+                className="gazette-trigger-btn"
+                aria-label="Read The Fernwood Gazette"
+                onClick={onOpenGazette}
+                title="Open monthly newspaper & FRED summary"
+              >
+                <Newspaper size={14} aria-hidden="true" />
+                <span>Gazette</span>
+                {hasUnreadGazette && <span className="gazette-unread-dot" aria-label="New edition" />}
+              </button>
+            )}
+            <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('deck')}>
+              <Layers size={16} /> Scenario Deck
+            </button>
+            <button type="button" className="text-button" disabled={advancing} onClick={() => onEvents('settings')}>
+              Events · {run.events.mode}
+            </button>
+          </div>
           {!run.car && (
             <button type="button" className="simulate-prompt" onClick={onInspectCar}>
               <CarFront size={14} aria-hidden="true" />
-              <span>Inspect Trail GT on the island to compare Cash vs. Loan</span>
+              <span>Compare car payments on the island</span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </button>
           )}

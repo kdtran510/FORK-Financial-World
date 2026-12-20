@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { BookOpen, X } from 'lucide-react'
+import { PlannerStamp } from '../ui/PlannerStamp'
+import { X } from 'lucide-react'
 import type { ForkPair, ForkSession } from '../../game/forks/session'
 import { summarizeSandbox } from '../../game/sandbox'
 import { getAcademicStatus } from '../../game/collegeTimeline'
@@ -46,9 +47,9 @@ export function ForkPanel(props: PanelProps) {
   }} aria-labelledby="forks-heading">
     <div className="stage"><div className="paper">
       <div className="head">
-        <BookOpen size={34} aria-hidden="true" />
+        <PlannerStamp scene="forks" />
         <div className="mast">
-          <div className="tag">Fernwood Island · Field Journal</div>
+          <div className="tag">Fernwood · Forks</div>
           <h2 className="title" id="forks-heading" ref={heading} tabIndex={-1}>
             {archive ? 'Fork history' : 'Alternate timelines'}
           </h2>
@@ -91,18 +92,22 @@ function BookmarkButton({ session, onBookmark }: Pick<PanelProps, 'session' | 'o
 
 function Bookmarks({ session, onBookmark, onRestore }: PanelProps) {
   const { run } = session.paths[0]
+  const totals = summarizeSandbox(run)
   return <>
     <div className="trail"><strong>Your island</strong>{eventDate(run.monthsElapsed)}</div>
     <div className="body stack">
-      <div className="solo">
+      <div className="solo fork-home">
         <ForkIsland run={run} />
         <div className="stack">
-          <div className="row">Net worth <span className="num">{money(summarizeSandbox(run).netWorth)}</span></div>
-          <p>Bookmark this moment before a decision. Return later to try a different choice while keeping your progress.</p>
+          <dl className="fork-totals">
+            <div><dt>Net worth</dt><dd>{money(totals.netWorth)}</dd></div>
+            <div><dt>Checking</dt><dd>{money(totals.checking)}</dd></div>
+          </dl>
+          <p>Save this month to try another choice later without losing your current path.</p>
           <BookmarkButton session={session} onBookmark={onBookmark} />
         </div>
       </div>
-      <div className="inset">You can also choose “Compare paths” on a purchase or event to preview both outcomes before you decide.</div>
+
       <section>
         <h3 className="section" aria-live="polite">Bookmarks · {session.bookmarks.length}</h3>
         {session.bookmarks.map(mark => <div key={mark.id} className="row record">
@@ -110,7 +115,11 @@ function Bookmarks({ session, onBookmark, onRestore }: PanelProps) {
           <button type="button" className="gold" onClick={() => onRestore(mark.id)}>Compare from here</button>
         </div>)}
       </section>
-      <p className="small">Bookmarks and history last until you start a new run, refresh or close this tab.</p>
+      <details className="fork-guide">
+        <summary>How do I compare paths?</summary>
+        <p>Return to a bookmark to explore another timeline, or choose “Compare paths” on a purchase or event to preview both outcomes.</p>
+      </details>
+      <p className="small">Bookmarks and history clear when you refresh, close this tab or start a new run.</p>
     </div>
   </>
 }

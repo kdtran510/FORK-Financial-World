@@ -1,3 +1,4 @@
+import { PlannerStamp } from '../ui/PlannerStamp'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ForkSession } from '../../game/forks/session'
 import { islandReaction } from '../../game/islandReactions'
@@ -80,10 +81,12 @@ export function IslandMilestone({ milestone, finish }: { milestone: IslandReacti
   const label = milestone.graduation
     ? milestone.oak ? 'Graduation day · Growth Oak flourished!' : 'Graduation day!'
     : 'Growth Oak flourished!'
-  return <dialog ref={ref} className="welcome-cutscene-layer" aria-label={label}
+  return <dialog ref={ref} className="welcome-cutscene-layer celebration" aria-label={label}
     onCancel={event => { event.preventDefault(); finish() }}>
-    <div className="cutscene-letterbox-top" />
-    <button type="button" className="cutscene-skip-btn" onClick={finish}>Skip celebration</button>
-    <div className="cutscene-letterbox-bottom milestone-title">{label}</div>
+    <div className="celebration-card">
+      <PlannerStamp scene="award" />
+      <div><span>Island milestone</span><h2>{label}</h2></div>
+      <button type="button" onClick={finish}>Continue</button>
+    </div>
   </dialog>
 }

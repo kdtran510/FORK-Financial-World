@@ -43,16 +43,6 @@ export function CampusBulletinBoard({
 
   return (
     <section className="bulletin-board" aria-label="Fernwood Campus Bulletin Board">
-      <div className="bulletin-board-header">
-        <div>
-          <h3>Fernwood Campus Bulletin Board</h3>
-          <p className="showcase-note" style={{ color: '#e4f0e7', margin: 0 }}>
-            Pinned student jobs, classifieds, campus events &amp; orientation field guides.
-          </p>
-        </div>
-        <span className="diegetic-stamp is-gold">Notice Kiosk</span>
-      </div>
-
       <div className="bulletin-grid">
         {/* Flyer 1: Campus Research Lab */}
         <article className="bulletin-flyer is-mint" aria-label="Campus research lab flyer">

@@ -1,3 +1,4 @@
+import { PlannerStamp } from '../ui/PlannerStamp'
 import { useContext } from 'react'
 import { ForkContext } from '../forks/ForkActions'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -88,7 +89,8 @@ function CardGallery({ collection, view, onSelect }: {
       <div><strong>{progress.discovered.length} of {EVENT_DECK.length} discovered</strong><span>Automatic encounters unlock cards. Practice scenarios earn a Simulated badge.</span></div>
       <progress value={progress.discovered.length} max={EVENT_DECK.length} aria-label="Cards discovered" />
     </div> : <div className="event-deck-intro">
-      <p>Browse all {EVENT_DECK.length} cards and try a scenario in this run.</p>
+      <strong aria-live="polite">{entries.length} {entries.length === 1 ? 'scenario' : 'scenarios'}</strong>
+      <span>Pick a card to preview your choices.</span>
     </div>}
     <div className="event-filters" role="group" aria-label="Filter event categories">
       {(['All', ...eventCategories] as const).map(label => <button key={label} type="button" className="event-button event-button--filter" aria-pressed={category === label} onClick={() => setCategory(label)}>{label}</button>)}
@@ -133,15 +135,19 @@ function PendingEvents({ run, onSelect }: { run: SandboxState; onSelect: (id: st
 
 function EventSettings({ run, onMode }: { run: SandboxState; onMode: (mode: EventMode) => void }) {
   return <div className="event-stack">
-    <p className="event-description">Choose how often Fernwood surprises you. Manual scenarios and scheduled payments are available in every mode.</p>
+    <p className="event-description">Choose how often new events appear each month.</p>
     <fieldset className="event-modes">
       <legend className="event-sr-only">Event mode</legend>
       {EVENT_MODES.map(mode => <label key={mode} className="event-mode">
         <input type="radio" name="event-mode" checked={run.events.mode === mode} onChange={() => onMode(mode)} />
-        <span><strong>{mode}</strong><span>{modeDescriptions[mode][0]}</span><small>{modeDescriptions[mode][1]}</small></span>
+        <span>
+          <strong>{mode}</strong>
+          <span className="draw-rate">{modeDescriptions[mode][0]}</span>
+          <small>{modeDescriptions[mode][1]}</small>
+        </span>
       </label>)}
     </fieldset>
-    <p className="event-note">Draw rates are game settings. Existing deadlines and payments continue when you change modes.</p>
+    <p className="event-note">Every mode keeps manual scenarios, existing deadlines and scheduled payments.</p>
   </div>
 }
 
@@ -347,10 +353,11 @@ export function EventPanel({ run, fred, initial, collection, onChange, onAdvance
 
   return <dialog ref={dialogRef} className={`event-panel${route.page === 'card' ? ' event-panel--reveal' : ''}`} aria-labelledby="event-panel-heading"
     onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => { if (event.key === 'Escape') event.stopPropagation() }}>
-    <div className="event-panel-frame">
+    <div className="event-panel-frame" data-page={active}>
       <header className="event-panel-header">
+        <PlannerStamp scene={active === 'deck' || active === 'collection' ? 'deck' : 'events'} />
         <div>
-          <p className="event-panel-kicker"><span>{kicker}</span><span>{eventDate(date)}</span></p>
+          <p className="event-panel-kicker"><span>{kicker} ·</span><span>{eventDate(date)}</span></p>
           <h2 ref={headingRef} id="event-panel-heading" tabIndex={-1}>{heading}</h2>
         </div>
         <button className="event-button event-close" type="button" onClick={onClose} aria-label="Close events"><X size={21} aria-hidden="true" /></button>

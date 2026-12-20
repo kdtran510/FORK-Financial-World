@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef } from 'react'
+import { outfits } from '../../game/player'
 import './LocationScene.css'
 
 type LocationArt = {
-  place: 'bank' | 'housing' | 'car' | 'investments' | 'journal' | 'setup'
+  place: 'bank' | 'housing' | 'car' | 'investments' | 'journal' | 'setup' | 'studio'
+  outfit?: string
   savings?: number
   earned?: boolean
   investments?: number
@@ -17,13 +19,13 @@ type LocationSceneProps = LocationArt & {
 }
 
 export function LocationScene({
-  place, savings, earned, investments, paint, housing, owned, actions, collapsed,
+  place, outfit, savings, earned, investments, paint, housing, owned, actions, collapsed,
 }: LocationSceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const context = canvas.current?.getContext('2d')
-    if (context) draw(context, { place, savings, earned, investments, paint, housing, owned })
-  }, [place, savings, earned, investments, paint, housing, owned])
+    if (context) draw(context, { place, outfit, savings, earned, investments, paint, housing, owned })
+  }, [place, outfit, savings, earned, investments, paint, housing, owned])
 
   return (
     <div className="location-scene" data-compact={collapsed} data-place={place}>
@@ -38,7 +40,7 @@ export function LocationScene({
 }
 
 // Draw in the original 176 × 68 pixel grid. Only the display size changes.
-function draw(ctx: CanvasRenderingContext2D, { place, earned, investments = 0, savings = 0, paint = '#c63242', owned, housing }: LocationArt) {
+function draw(ctx: CanvasRenderingContext2D, { place, outfit = '#00acb3', earned, investments = 0, savings = 0, paint = '#c63242', owned, housing }: LocationArt) {
   function r(x: number, y: number, w: number, h: number, color: string) {
     ctx.fillStyle = color
     ctx.fillRect(x, y, w, h)
@@ -103,7 +105,7 @@ function draw(ctx: CanvasRenderingContext2D, { place, earned, investments = 0, s
       r(x + i, y - 6, 1, 2, navy)
     r(x, y - 2, 3, 1, '#a14a31')
   }
-  r(0, 0, 176, 68, { bank: '#39787a', housing: '#e5b473', car: '#41617a', investments: '#6f995e', journal: '#c5925e', setup: '#578e92' }[place])
+  r(0, 0, 176, 68, { bank: '#39787a', housing: '#e5b473', car: '#41617a', investments: '#6f995e', journal: '#c5925e', setup: '#578e92', studio: '#a67c72' }[place])
   for (let x = 0; x < 176; x += 8)
     r(x, 0, 1, 44, '#00000013')
   for (let y = 42; y < 68; y += 5)
@@ -160,6 +162,37 @@ function draw(ctx: CanvasRenderingContext2D, { place, earned, investments = 0, s
       r(47, 11, 2, 6, cream)
       r(45, 13, 6, 2, cream)
     }
+  }
+  else if (place === 'studio') {
+    // Dressing mirror, brass clothes rail and folded knits.
+    panel(60, 5, 56, 51, amber)
+    panel(63, 8, 50, 45, '#9ac3c4')
+    r(65, 10, 4, 40, '#c5e1d8')
+    r(71, 10, 2, 40, '#c5e1d8')
+    person(88, 29)
+    r(81, 29, 15, 12, outfit)
+    r(82, 31, 2, 9, '#ffffff30')
+    r(92, 31, 3, 10, '#00000022')
+    r(78, 30, 4, 9, outfit)
+    r(96, 30, 4, 9, outfit)
+    r(85, 29, 7, 2, cream)
+    r(82, 41, 13, 4, navy)
+    for (const x of [82, 90]) {
+      r(x, 44, 5, 6, navy)
+      r(x - 1, 49, 7, 3, cream)
+    }
+    panel(15, 12, 41, 3, amber)
+    for (const [i, { color }] of outfits.entries()) {
+      const x = 17 + i * 9
+      r(x + 3, 15, 2, 4, gold)
+      panel(x, 18, 10, 18, color)
+      r(x + 2, 20, 2, 13, '#ffffff44')
+      panel(126 + i % 2 * 15, 34 - Math.floor(i / 2) * 5, 16, 6, color)
+    }
+    panel(121, 39, 39, 15, wood)
+    panel(125, 42, 31, 8, amber)
+    r(138, 44, 5, 2, gold)
+    plant(36, 53)
   }
   else if (place === 'housing') {
     panel(15, 21, 11, 32, wood)

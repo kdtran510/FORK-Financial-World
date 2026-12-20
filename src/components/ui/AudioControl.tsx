@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Music, Volume2, VolumeX } from 'lucide-react'
+import { Music, Volume2, VolumeX, X } from 'lucide-react'
+import { PlannerStamp } from './PlannerStamp'
 import { soundEngine } from '../../audio/soundEngine.ts'
 import { useAudioPrefs } from '../../audio/useGameAudio.ts'
 
@@ -13,6 +14,11 @@ export function AudioControl({ className = '', compact = true }: AudioControlPro
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
 
+  function close() {
+    setOpen(false)
+    rootRef.current?.querySelector('button')?.focus()
+  }
+
   const audible = !prefs.muted && (prefs.musicEnabled || prefs.sfxEnabled)
 
   useEffect(() => {
@@ -24,7 +30,7 @@ export function AudioControl({ className = '', compact = true }: AudioControlPro
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setOpen(false)
+        close()
       }
     }
     document.addEventListener('pointerdown', onPointerDown, true)
@@ -64,67 +70,84 @@ export function AudioControl({ className = '', compact = true }: AudioControlPro
 
       {open && (
         <div className="audio-popover" role="dialog" aria-label="Audio settings">
-          <div className="audio-popover-head">
-            <span className="audio-popover-title">Soundscape</span>
-            <button
-              type="button"
-              className={`audio-pill-switch${prefs.muted ? ' is-off' : ''}`}
-              aria-pressed={!prefs.muted}
-              onClick={() => soundEngine.toggleMute()}
-            >
-              {prefs.muted ? 'Muted' : 'Active'}
-            </button>
-          </div>
-
-          <div className="audio-row">
-            <button
-              type="button"
-              className={`audio-channel-btn${prefs.musicEnabled && !prefs.muted ? '' : ' is-off'}`}
-              aria-pressed={prefs.musicEnabled}
-              onClick={() => soundEngine.updatePrefs({ musicEnabled: !prefs.musicEnabled })}
-            >
-              <Music size={13} aria-hidden="true" />
-              <span>Music</span>
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={Math.round(prefs.musicVolume * 100)}
-              aria-label="Music volume"
-              className="audio-slider"
-              onChange={event =>
-                soundEngine.updatePrefs({ musicVolume: Number(event.target.value) / 100, muted: false })
-              }
-            />
-          </div>
-
-          <div className="audio-row">
-            <button
-              type="button"
-              className={`audio-channel-btn${prefs.sfxEnabled && !prefs.muted ? '' : ' is-off'}`}
-              aria-pressed={prefs.sfxEnabled}
-              onClick={() => soundEngine.updatePrefs({ sfxEnabled: !prefs.sfxEnabled })}
-            >
-              <Volume2 size={13} aria-hidden="true" />
-              <span>Effects</span>
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={Math.round(prefs.sfxVolume * 100)}
-              aria-label="Sound effects volume"
-              className="audio-slider"
-              onChange={event =>
-                soundEngine.updatePrefs({ sfxVolume: Number(event.target.value) / 100, muted: false })
-              }
-            />
-          </div>
+          <header className="sound-cover">
+            <PlannerStamp scene="music" />
+            <h2>Soundscape</h2>
+            <button type="button" aria-label="Close audio settings" onClick={close}><X size={18} /></button>
+          </header>
+          <SoundControls />
         </div>
       )}
+    </div>
+  )
+}
+
+export function SoundControls() {
+  const prefs = useAudioPrefs()
+  return (
+    <div className="backpack-pocket">
+      <div className="backpack-pocket-title">
+        <span>Sound</span>
+        <button
+          type="button"
+          className={`audio-pill-switch${prefs.muted ? ' is-off' : ''}`}
+          aria-label="Game audio"
+          aria-pressed={!prefs.muted}
+          onClick={() => soundEngine.toggleMute()}
+        >
+          {prefs.muted ? <VolumeX size={15} /> : <Volume2 size={15} />} {prefs.muted ? 'Muted' : 'Sound on'}
+        </button>
+      </div>
+
+      <div className="audio-row">
+        <button
+          type="button"
+          className={`audio-channel-btn${prefs.musicEnabled && !prefs.muted ? '' : ' is-off'}`}
+          aria-pressed={prefs.musicEnabled}
+          onClick={() => soundEngine.updatePrefs({ musicEnabled: !prefs.musicEnabled })}
+        >
+          <Music size={16} aria-hidden="true" />
+          <span>Music</span>
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(prefs.musicVolume * 100)}
+          aria-label="Music volume"
+          className="audio-slider"
+          onChange={event =>
+            soundEngine.updatePrefs({ musicVolume: Number(event.target.value) / 100, muted: false })
+          }
+        />
+        <span className="pack-volume" aria-hidden="true">{Math.round(prefs.musicVolume * 100)}%</span>
+      </div>
+
+      <div className="audio-row">
+        <button
+          type="button"
+          className={`audio-channel-btn${prefs.sfxEnabled && !prefs.muted ? '' : ' is-off'}`}
+          aria-pressed={prefs.sfxEnabled}
+          onClick={() => soundEngine.updatePrefs({ sfxEnabled: !prefs.sfxEnabled })}
+        >
+          <Volume2 size={16} aria-hidden="true" />
+          <span>Effects</span>
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={Math.round(prefs.sfxVolume * 100)}
+          aria-label="Sound effects volume"
+          className="audio-slider"
+          onChange={event =>
+            soundEngine.updatePrefs({ sfxVolume: Number(event.target.value) / 100, muted: false })
+          }
+        />
+        <span className="pack-volume" aria-hidden="true">{Math.round(prefs.sfxVolume * 100)}%</span>
+      </div>
     </div>
   )
 }

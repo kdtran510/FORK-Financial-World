@@ -1448,7 +1448,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   --vx-lo: var(--slab-lo);
   --vx-side: var(--slab-side);
   --vx-cast-shadow: var(--vx-cast);
-  filter: brightness(calc(1 - var(--ui-night, 0) * .24)) saturate(calc(1 - var(--ui-night, 0) * .18)) sepia(calc(var(--ui-dusk, 0) * .18));
 }
 .wordmark:hover {
   --vx-top: #e8f3c6;
@@ -2627,7 +2626,7 @@ svg.lucide {
   gap: clamp(5px, 1vw, 14px);
   align-items: stretch;
 }
-.landmark-menu > button.landmark-tile {
+.landmark-menu button.landmark-tile {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -2644,15 +2643,15 @@ svg.lucide {
   color: #ffffff;
   transition: translate .14s cubic-bezier(.22, 1, .36, 1), filter .14s ease;
 }
-.landmark-menu > button.landmark-tile:hover:not(:disabled):not([aria-disabled="true"]) {
+.landmark-menu button.landmark-tile:hover:not(:disabled):not([aria-disabled="true"]) {
   translate: 0 -5px;
   filter: brightness(1.04);
   background: transparent;
 }
-.landmark-menu > button.landmark-tile:active:not(:disabled):not([aria-disabled="true"]) {
+.landmark-menu button.landmark-tile:active:not(:disabled):not([aria-disabled="true"]) {
   translate: 0 1px;
 }
-.landmark-menu > button.landmark-tile[aria-pressed="true"] {
+.landmark-menu button.landmark-tile[aria-pressed="true"] {
   background: transparent;
   box-shadow: none;
   translate: 0 -4px;
@@ -2667,7 +2666,7 @@ svg.lucide {
   height: min(88cqw, 84px);
   pointer-events: none;
 }
-.landmark-menu > button.landmark-tile .pedestal-img {
+.landmark-menu button.landmark-tile .pedestal-img {
   display: block;
   width: 100%;
   height: 100%;
@@ -2676,17 +2675,17 @@ svg.lucide {
   user-select: none;
   filter: drop-shadow(0 6px 6px rgba(34, 48, 68, .28));
 }
-.landmark-menu > button.landmark-tile .pedestal-img.is-locked {
+.landmark-menu button.landmark-tile .pedestal-img.is-locked {
   filter: saturate(.85) drop-shadow(0 6px 6px rgba(34, 48, 68, .22));
 }
-.landmark-menu > button.landmark-tile .pedestal-svg {
+.landmark-menu button.landmark-tile .pedestal-svg {
   display: block;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
   filter: drop-shadow(0 5px 5px rgba(38, 52, 72, .26));
 }
-.landmark-menu > button.landmark-tile .pedestal-svg.is-locked {
+.landmark-menu button.landmark-tile .pedestal-svg.is-locked {
   filter: saturate(.85) drop-shadow(0 5px 5px rgba(38, 52, 72, .22));
 }
 
@@ -2714,7 +2713,7 @@ svg.lucide {
   box-shadow: none;
   filter: drop-shadow(0 2px 3px rgba(36, 22, 12, .16));
 }
-.landmark-menu > button.landmark-tile[aria-pressed="true"] .landmark-plate {
+.landmark-menu button.landmark-tile[aria-pressed="true"] .landmark-plate {
   border-color: transparent;
   border-image-source: url('../assets/textures/ui/plate-gold.svg');
   border-image-slice: 8 fill;
@@ -2726,7 +2725,7 @@ svg.lucide {
   box-shadow: none;
   filter: drop-shadow(0 2px 3px rgba(42, 26, 14, .16));
 }
-.landmark-menu > button.landmark-tile[data-locked="true"] .landmark-plate {
+.landmark-menu button.landmark-tile[data-locked="true"] .landmark-plate {
   border-color: transparent;
   border-image-source: url('../assets/textures/ui/plate-locked.svg');
   border-image-slice: 8 fill;
@@ -2832,7 +2831,7 @@ svg.lucide {
     min-width: 96px;
     padding: 4px 8px 5px;
   }
-  .landmark-menu > button.landmark-tile {
+  .landmark-menu button.landmark-tile {
     flex: 1 1 0;
     min-width: 0;
   }
@@ -2840,11 +2839,11 @@ svg.lucide {
     width: min(100%, 58px);
     height: 52px;
   }
-  .landmark-menu > button.landmark-tile .pedestal-img {
+  .landmark-menu button.landmark-tile .pedestal-img {
     width: 58px;
     height: 53px;
   }
-  .landmark-menu > button.landmark-tile .pedestal-svg {
+  .landmark-menu button.landmark-tile .pedestal-svg {
     width: 54px;
     height: 44px;
   }
@@ -2865,7 +2864,7 @@ svg.lucide {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landmark-menu > button.landmark-tile,
+  .landmark-menu button.landmark-tile,
   .player-menu .level-pill,
   .simulate-bar .simulate-flow-pill {
     animation: none;

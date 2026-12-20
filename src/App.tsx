@@ -1,6 +1,6 @@
 import { IslandMilestone, useIslandReactions } from './components/world/IslandMilestone'
 import { WalletContext } from './components/dashboard/Wallet'
-import { achievements, transferFunds, transferHistory, transferLabels } from './game/wallet'
+import { achievements, walletSummary, transferFunds, transferHistory, transferLabels } from './game/wallet'
 import { ForkContext } from './components/forks/ForkActions'
 import { advanceSession, commitPath, createPair, markMonth, playPath, previewPair, recordRun, restorePair, startSession } from './game/forks/session'
 import type { ForkPair, ForkSession } from './game/forks/session'
@@ -133,7 +133,7 @@ export function App() {
   const bannerTimer = useRef<number | null>(null)
   const arrivalTimer = useRef<number | null>(null)
 
-  const dock = useMemo(() => dockSummary(run, wallet?.awards), [run, wallet])
+  const dock = useMemo(() => dockSummary(run, wallet?.awards, run ? walletSummary(run) : undefined), [run, wallet])
 
   const clearEffectTimers = useCallback(() => {
     if (effectsTimer.current !== null) {
@@ -167,13 +167,7 @@ export function App() {
 
   const finishCutscene = useCallback(() => {
     setCutsceneStep(null)
-    const name = getPlayerDisplayName(runRef.current?.profile.student)
-    triggerEffects([], {
-      id: `welcome-done-${Date.now()}`,
-      text: `Welcome to Fernwood Island, ${name}! Click a locked site or advance a month.`,
-      tone: 'positive',
-    })
-  }, [triggerEffects])
+  }, [])
 
   const advanceMonth = useCallback(() => {
     const current = runRef.current
@@ -641,9 +635,11 @@ export function App() {
       <Shell
         active={activeDestination}
         onNavigate={handleNavigate}
-        onProfile={trigger => handleSelect('player', trigger)}
         backpack={
           <BackpackDrawer
+            onNavigate={handleNavigate}
+            onProfile={trigger => handleSelect('player', trigger)}
+            onOpen={() => setSimMenuOpen(false)}
             run={run}
             onSetEventMode={handleSetEventMode}
             onOpenEvents={openEvents}
@@ -661,6 +657,7 @@ export function App() {
           season={season}
           advancing={transitionStartedAt !== null}
           open={simMenuOpen}
+          onClose={() => setSimMenuOpen(false)}
           banner={banner}
           hasUnreadGazette={run.monthsElapsed > 0 && lastReadGazetteMonth < run.monthsElapsed}
           onOpenGazette={() => {
@@ -669,7 +666,6 @@ export function App() {
           }}
           onAdvance={() => requestMonthAdvance()}
           onEvents={openEvents}
-          onToggle={() => setSimMenuOpen(open => !open)}
           onOpenJournal={() => handleOpenDashboard('progress')}
           onInspectCar={() => handleSelect('car')}
           onNewRun={handleNewRun}
@@ -796,6 +792,7 @@ export function App() {
           onJoinResearchLab={handleJoinResearchLab}
           onOpenJournal={page => handleOpenDashboard(page)}
           onStartSandbox={handleStartSandbox}
+          onSimulate={trigger => handleNavigate('Simulate', trigger)}
           onOpenSetup={() => navigate('Simulate')}
           onReturnToMenu={handleReturnToMenu}
           onTour={() => {

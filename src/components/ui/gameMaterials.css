@@ -1,0 +1,178 @@
+/* Repeating art keeps grain and stitches at the same scale across screen sizes. */
+:root {
+  --display:"Jersey 10",monospace;
+  --font-sans:"Chakra Petch",sans-serif;
+  --timber:url("../../../assets/textures/ui/cedar-grain.svg");
+  --steel:url("../../../assets/textures/ui/steel.svg");
+  --weave:url("../../../assets/textures/ui/linen.svg");
+  --hide-grain:url("../../../assets/textures/ui/leather.svg");
+  --bark-grain:url("../../../assets/textures/ui/bark.svg");
+  --brushing:url("../../../assets/textures/ui/brass-cut.svg");
+  --fern-paper:#fff1d0;
+  --fern-teal:#205153;
+  --beam:#743c26;
+  --rail:#af6335 var(--timber);
+  --face:#ffe9bc;
+  --inlay:#204940;
+}
+body {font-family:var(--font-sans);font-weight:600;font-synthesis:none}
+.main-menu[data-screen] :is([data-landmark="car"],[data-place="car"].showcase-stage-bar,.detail-panel-marketplace) {
+  --beam:#263e51;
+  --rail:#64828e var(--steel);
+  --face:#e2ebea;
+  --inlay:#22485e;
+}
+.main-menu[data-screen] :is([data-landmark="tree"],[data-place="tree"].showcase-stage-bar) {
+  --beam:#38532c;
+  --rail:#895433 var(--bark-grain);
+  --face:#e5efcf;
+  --inlay:#204e36;
+}
+.main-menu[data-screen] :is([data-landmark="player"],[data-place="player"].showcase-stage-bar) {
+  --beam:#673551;
+  --rail:#995972 var(--weave);
+  --face:#fbe4dc;
+  --inlay:#602f4f;
+}
+:is(.field-journal,.backpack-drawer,.audio-popover,.gazette-sheet,.event-panel,.onboarding-screen) {
+  --face:#fff3d7;
+  --beam:#723526;
+  --rail:#a15835 var(--hide-grain);
+}
+:is(.forks-journal,.simulate-bar) {
+  --beam:#673723;
+  --face:#f8dab7;
+  --rail:#ad6135 var(--steel);
+}
+:is(.title-menu,.onboarding-screen,.island-tour-layer,.welcome-cutscene-layer,.main-menu[data-screen])
+:is(.title-board,.onboarding-board,.id-card,.tour-card,.cutscene-dialogue-box,.detail-panel,.simulate-popdown,.backpack-drawer,.audio-popover) {
+  border:4px solid #ad6c43;
+  border-radius:2px;
+  background:var(--fern-paper);
+  box-shadow:0 0 0 2px #462419,0 4px #45271b,0 13px 28px #28192935;
+}
+.main-menu[data-screen].has-panel .detail-panel.wallet-panel {
+  border-radius:3px;
+  border-color:#863f27;box-shadow:0 0 0 3px #44291e,0 5px #43251a,0 0 0 100vmax #10233366;
+}
+.main-menu[data-screen] .detail-panel-marketplace {border-color:#597382}
+.main-menu[data-screen] .simulate-popdown {border-color:#a05d39}
+.main-menu[data-screen] :is(.detail-top,.wallet-panel .detail-top,.backpack-pocket-title,.billfold),
+.onboarding-screen .id-card-header,.welcome-cutscene-layer .cutscene-speaker-plate,
+dialog.forks-journal .head,dialog.event-panel .event-panel-header {
+  background:var(--beam);color:#fff2ce;border-radius:0;text-shadow:0 2px #392619;
+}
+.main-menu[data-screen] .backpack-pocket-title {padding:0 0 6px;background:none;color:#704327;text-shadow:none;border-bottom:1px solid #d7bc91}
+.main-menu[data-screen] .wallet-panel .billfold {background:var(--fern-teal)}
+.main-menu[data-screen] .wallet-panel .billfold[data-shortfall=true] {background:#922f23}
+.main-menu[data-screen] .field-journal .detail-top {border-bottom:2px dashed #edbd80}
+.main-menu[data-screen] :is(.wallet-totals .fern-line,.wallet-panel .fern-ledger,.journal-asset-card,.journal-month,
+.journal-disclosure,.backpack-pocket,.simulate-metric,.simulate-breakdown,.gazette-sheet),
+.onboarding-screen :is(.onboarding-preset-btn,.onboarding-review-tile),
+.event-panel :is(.event-gallery-card,.event-list-button,.event-choice,.event-mode,.event-term-option),
+.forks-journal :is(.isle,.paper) {
+  border-radius:2px;background:#fff7e2;border-color:#96623d;
+}
+dialog.event-panel,dialog.forks-journal .stage {background:var(--rail);border-radius:2px}
+.event-panel :is(.event-mode,.event-term-option):has(:checked),.onboarding-screen .onboarding-preset-btn[aria-pressed=true] {
+  background:#e4efcb;border-color:#216143;box-shadow:inset 4px 0 #216143,0 2px #164937;
+}
+:is(.title-menu,.intro-screen,.onboarding-screen,.welcome-cutscene-layer,.island-tour-layer,.main-menu[data-screen],.forks-journal,.event-panel)
+:is(.intro-skip,.title-btn,.onboarding-primary-btn,.onboarding-secondary-btn,.onboarding-step-pill,.onboarding-choice-pill,
+.onboarding-back-btn,.tour-skip-btn,.cutscene-skip-btn,.audio-toggle-btn,.audio-channel-btn,.audio-pill-switch,
+.gazette-trigger-btn,.gazette-read-link,.island-mail,.simulate-prompt,.event-button:not(.event-button--text),
+.forks-journal button,.detail-panel .journal-button,.backpack-drawer .journal-button,.simulate-bar .text-button,
+.detail-panel .text-button,.detail-panel .fern-btn,.detail-panel .camera-button,.camera-dock .camera-button,.fork-entry) {
+  background:var(--face);border:1px solid #99704b;border-image:none;border-radius:4px;
+  box-shadow:0 2px #97643e;color:#462719;text-shadow:none;
+  font:400 19px/1.04 var(--display);letter-spacing:.1px;
+  &:is([aria-pressed=true],[aria-current],.go,.onboarding-primary-btn,.event-button--primary,.setup-start-btn) {
+    background:var(--inlay);color:#fff7da;box-shadow:0 2px #123329;
+  }
+  &:is(.gold,.title-btn-primary,[data-tone=gold]) {background:#f0c568;color:#422318}
+  &:disabled {filter:saturate(.45);opacity:.72;box-shadow:none}
+  &:enabled:active {translate:0 2px;box-shadow:inset 0 2px #46271966;transform:none}
+  &:focus-visible {outline:3px solid #0084ac;outline-offset:2px}
+}
+.title-menu .title-btn .title-btn-label,.onboarding-screen .onboarding-preset-top strong {font:400 22px/1 var(--display)}
+.title-menu .title-btn-primary .title-btn-label {font-size:28px}
+.title-menu .title-btn .title-btn-desc {font:600 13px/1.25 var(--font-sans)}
+.title-menu .title-btn-play {color:#fff9cf;background:#235341;font:400 22px/1 var(--display)}
+:is(.intro-screen,.title-menu,.onboarding-screen,.main-menu[data-screen],.forks-journal,.event-panel)
+:is(.intro-wordmark,.title-wordmark,.title-board-heading,.onboarding-panel-head h2,.detail-top h2,.journal-section-heading,.title,.event-panel-header h2) {
+  font-family:var(--display);font-weight:400;letter-spacing:.25px;
+}
+.main-menu[data-screen] :is(.branch-button,.backpack-btn,.places-button,.landmark-menu button[data-summary="progress"],
+.wall-calendar,.wall-calendar-tear,.wall-calendar-sheet,[data-summary="wallet"],#island-places[data-open=true]) {
+  border-radius:2px;
+}
+.main-menu[data-screen] :is(.branch-button,.places-button,.wall-calendar-tear,.landmark-menu .landmark-tile .landmark-plate) {
+  font:400 21px/1 var(--display);
+}
+.main-menu[data-screen] .branch-button {background:#25494a}
+.main-menu[data-screen] .wall-calendar-sheet {background:#fff3d4}
+.main-menu[data-screen] .wall-calendar-tear:not(.is-blocked) {background:#215453;font:400 19px/1 var(--display)}
+.main-menu[data-screen] .wall-calendar-tear.is-blocked {background:#973622}
+.main-menu[data-screen] .landmark-menu::before {border-radius:2px;background:#824329 var(--timber);box-shadow:inset 0 5px #e6ac69,inset 0 8px #522d1c,var(--rim)}
+.main-menu[data-screen] :is(.asset-showcase .outfits button,.asset-showcase .deal-slider-field,.car-mkt-stage,.car-mkt-tile,.window-sticker) {border-radius:2px}
+.main-menu[data-screen] .asset-showcase .outfits button {
+  background:var(--face);border:1px solid #b28082;
+  font:400 19px/1 var(--display);box-shadow:0 2px #926276;
+}
+.main-menu[data-screen] .asset-showcase .outfits button[aria-pressed=true] {background:var(--beam);color:#fff5ce}
+.main-menu[data-screen] .asset-showcase .outfits button:focus-visible {outline:3px solid #0087b1;outline-offset:2px}
+.main-menu[data-screen] .asset-showcase .deal-slider-field {background:var(--face)}
+.main-menu[data-screen] :is(.asset-showcase,.detail-panel,.simulate-popdown) input:not([type=range]),
+.onboarding-screen :is(input,select),.event-panel .event-money-input,.forks-journal select {
+  border:1px solid #a3764d;border-radius:3px;background:#fffdf3;box-shadow:inset 0 2px #f1e3c8;
+}
+.main-menu[data-screen] input[type=range] {accent-color:var(--accent,#22614c)}
+.main-menu[data-screen] .meter {border-radius:0;border:2px solid #583826}
+@media(max-width:790px) {
+  .main-menu[data-screen] .wall-calendar-tear {font-size:17px !important}
+  .main-menu[data-screen] .branch-button {font-size:18px}
+  .main-menu[data-screen] .landmark-menu .landmark-tile .landmark-plate {font-size:17px}
+  .main-menu[data-screen] .backpack-drawer .journal-button {font-size:17px;padding-inline:4px}
+}
+
+/* Sliders use a notched brass thumb on an inset rail. */
+:is(.main-menu[data-screen],.title-menu,.onboarding-screen,.event-panel,.forks-journal) input[type=range] {
+  appearance:none;
+  height:24px;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:pointer;
+  --track:#71452d;
+  --thumb:#efbd5d var(--brushing);
+  &:disabled {opacity:.6;cursor:default}
+  &:focus-visible {outline:3px solid #0087b1;outline-offset:2px}
+  &::-webkit-slider-runnable-track {height:10px;background:var(--track);border:2px solid #492719}
+  &::-moz-range-track {height:6px;background:var(--track);border:2px solid #492719}
+  &::-webkit-slider-thumb {
+    appearance:none;width:18px;height:22px;margin-top:-8px;border:2px solid #44261c;border-radius:1px;
+    background:var(--thumb);box-shadow:inset 0 3px #ffefad,inset 0 -3px #a05d2b,0 2px #44261c;
+  }
+  &::-moz-range-thumb {
+    width:14px;height:18px;border:2px solid #44261c;border-radius:1px;
+    background:var(--thumb);box-shadow:inset 0 3px #ffefad,inset 0 -3px #a05d2b,0 2px #44261c;
+  }
+}
+.main-menu[data-screen] .asset-showcase[data-landmark=car] input[type=range] {--track:#325266 var(--steel);--thumb:#dce9e6 var(--steel)}
+.main-menu[data-screen] .asset-showcase[data-landmark=tree] input[type=range] {--track:#344c23}
+.main-menu[data-screen] .asset-showcase[data-landmark=tree] .showcase-header {background:#345a32}
+.main-menu[data-screen] .asset-showcase[data-landmark=player] .showcase-header {outline:1px dashed #fac4a3;outline-offset:-6px}
+.main-menu[data-screen] .asset-showcase[data-landmark=car] .showcase-header::before,
+.main-menu[data-screen] .asset-showcase[data-landmark=car] .showcase-header::after {background:#d9efee;box-shadow:0 2px #161e22,0 0 0 1px #152c35}
+.main-menu[data-screen] .asset-showcase .deal-slider-head {font:700 14px/1.25 var(--font-sans);color:#24291f}
+.main-menu[data-screen] .asset-showcase .deal-modes button {font-size:18px}
+.main-menu[data-screen] .gazette-clipping {background-image:url("../../../assets/textures/ui/paper-fiber.svg");border-radius:1px}
+.main-menu[data-screen] .gazette-masthead h2 {font-family:var(--display);letter-spacing:0}
+:is(.registration-desk,.detail-panel) .location-scene button span {
+  font:400 19px/1 var(--display);background:var(--face);border-radius:2px;
+}
+@media(max-width:480px) {
+  .title-menu .title-btn-utility .title-btn-label {font-size:17px}
+  .onboarding-screen .onboarding-stepper .onboarding-step-pill {font-size:16px}
+  .main-menu[data-screen] .asset-showcase .deal-modes button {font-size:17px;padding-inline:3px}
+}

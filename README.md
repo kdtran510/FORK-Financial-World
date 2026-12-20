@@ -33,7 +33,7 @@ Open **Simulate → Scenario Deck** to try any of 25 scenarios that fit your run
 **Field Journal → Journey** compares 300 paired 60-month paths with seed 108 in a worker. Both sides share investment draws and carry existing commitments. Baseline assumes immediate graduate employment. The other side models event responses (Frugal, Balanced or Flexible) and job delays of zero, three or six months with 50%, 30% and 20% weights. During a delay, customizable temporary income and 70% of career living expenses replace the college budget. Payments continue. Peaceful uses Realistic odds for the hypothetical comparison only. The chart shows the median and 10th–90th percentile range in today's dollars. Any monthly checking shortfall and negative checking at month 60 are measured separately. Scenarios are fictional and leave the run and collection unchanged.
 
 ### 1. Intro, Onboarding & Welcome Cutscene
-- **Unified 8-Bit Intro & Main Menu (`src/components/intro/`)**: Animated fade-in logo and two-column island postcard main menu rendered over the live seasonal `<PixelSky />`.
+- **Unified 8-Bit Intro & Main Menu (`src/components/intro/`)**: Centered fade-in FORK mark and an illustrated menu with a seasonal postcard of the current island layout rendered over the live seasonal `<PixelSky />`.
 - **3-Step Sandbox Onboarding & Live Student ID (`src/components/onboarding/`)**:
   - Customize **player name** (updating live across the Student ID card, welcome cutscene, island hover labels, and player showcase), **starting archetype** (*Campus Work-Study*, *Commuter Student*, *Off-Campus Junior*), **grade year**, **school type** (*In-State Public*, *Out-of-State Public*, *Private University*, *Community College*), **school name**, **degree track**, and **housing style**.
   - Live **Student ID Card** with 8-bit portrait, academic countdown, net worth, monthly cash flow, and estimated first post-grad offer.
@@ -55,14 +55,16 @@ Open **Simulate → Scenario Deck** to try any of 25 scenarios that fit your run
   - **Spring**: pink blossoms, fresh green turf, drifting petals, and pastel skies.
   - **Summer**: lush green terrain and bright azure daylight.
 - **Miniature 3D Seasonal Dock Icons (`PedestalIcons.tsx`, `pedestalSpec.ts`)**: Offscreen WebGL snapshots bake the actual seasonal 3D buildings, custom car, Growth Oak, and player outfit directly onto the bottom navigation pedestals.
-- **Redesigned Field Journal (`FieldJournal.tsx`, `JournalArt.tsx`)**: Flat 9-slice pixel-art journal featuring an animated seasonal diorama backdrop behind live asset sprites, semester-by-semester financial history, graduation report card, and net worth outlook.
-- **Flat 9-Slice Pixel Chrome & Self-Hosted Fonts (`assets/textures/ui/`, `assets/fonts/`)**: Crisp integer-pixel SVG borders paired with self-hosted **Barlow Semi Condensed** and **Bitcount Prop Single** WOFF2 fonts.
+- **Journal and Simulate** put monthly entries, cash flow, checking and net worth up front. Switch directly between the two. The Journal keeps the student planner, report card, asset previews and five-year outlook close at hand.
+- **Fernwood interface** uses self-hosted Jersey 10 for display type and Chakra Petch for readable labels and copy. Warm paper, solid controls and destination colors carry across landmarks, Forks, Scenario Deck, Events, the Gazette, Backpack and smaller overlays. Texture is reserved for details such as the dock and landmark frames.
+- **Island HUD** shows safe to spend or the amount of a shortfall. The illustrated dock uses seasonal miniatures when space allows, with Places on compact screens and a dedicated Simulate shortcut.
+- **World lighting** follows the day/night cycle independently of menu colors. The ambient sailboats and ferry were removed.
 
 ### 4. Cozy Procedural Web Audio Soundscape (`src/audio/`)
 - **Zero-Dependency Web Audio Engine (`soundEngine.ts`, `sfx.ts`, `musicSequencer.ts`)**:
   - **Soft Button Clicks & Semantic SFX**: Low-pass filtered wooden/marimba clicks (`click`, `tab`, `back`, `confirm`), airy camera focus chimes (`landmarkFocus`), page-turn month advances (`monthAdvance`), positive/shortfall cues (`cashPositive`, `cashShortfall`), unlock sparkles (`unlock`), milestone flourishes (`milestone`), and subtle RPG typewriter pips (`dialogueBlip`).
   - **Seasonal Generative Background Music**: Lookahead felt-piano, celesta, and marimba ambient sequencer with distinct chord progressions, pentatonic scales, and tempos for `autumn`, `winter`, `spring`, and `summer`. Auto-unlocks cleanly on first user interaction with a 1.4s fade-in, ducks softly during panels and cutscenes, and pauses when the browser tab is hidden.
-  - **Persistent Soundscape Controls (`AudioControl.tsx`)**: Compact speaker button + popover on the Main Menu, Onboarding, and Island HUD with Mute All, Music toggle/slider, and Effects toggle/slider saved to `localStorage` (`fork:audio-prefs:v1`).
+  - **Persistent Soundscape Controls (`AudioControl.tsx`)**: Soundscape popover on the Main Menu and Onboarding, with the same controls in the island Backpack with Mute All, Music toggle/slider, and Effects toggle/slider saved to `localStorage` (`fork:audio-prefs:v1`).
 
 ---
 

@@ -1,59 +1,30 @@
 import type { ReactNode } from 'react'
-import { ClipboardList, Compass, FlaskConical, Store } from 'lucide-react'
-import { player } from '../../data/mock'
-import { AudioControl } from '../ui/AudioControl.tsx'
-import { Progress } from '../ui/display'
 
-const navigation = [
-  { name: 'World', icon: Compass },
-  { name: 'Marketplace', icon: Store },
-  { name: 'Simulate', icon: FlaskConical },
-  { name: 'Learn', icon: ClipboardList },
-] as const
-
-export type Destination = typeof navigation[number]['name']
+export type Destination = 'World' | 'Marketplace' | 'Simulate' | 'Learn'
 export const previews: Record<Exclude<Destination, 'World' | 'Simulate'>, string> = {
   Marketplace: 'Browse fictional purchases and compare the costs that come with them.',
   Learn: 'Visit an island location and select Read Full Explanation for a short lesson. Open Wallet to review upcoming costs or Journey to explore your forecast.',
 }
 
-export function Shell({ active = 'World', onNavigate, onProfile, backpack }: {
-  active?: Destination
+export function Shell({ active, onNavigate, backpack }: {
+  active: Destination
   onNavigate: (name: Destination, trigger: HTMLButtonElement) => void
-  onProfile: (trigger: HTMLButtonElement) => void
-  backpack?: ReactNode
+  backpack: ReactNode
 }) {
   return (
     <header className="masthead">
-      <div className="masthead-inner">
-        <button className="wordmark" type="button" onClick={event => onNavigate('World', event.currentTarget)} aria-label="FORK world">
-          <span className="brand-glyph" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-          FORK<span className="brand-period">.</span>
-        </button>
-        <nav className="flex items-center" aria-label="Main navigation">
-          {navigation.map(({ name, icon: Icon }) => (
-            <button key={name} className="nav-button" aria-current={name === active ? 'page' : undefined}
-              onClick={event => onNavigate(name, event.currentTarget)}>
-              <Icon size={16} aria-hidden="true" /><span>{name}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="player-menu flex items-center">
-          <button
-            type="button"
-            className="level-pill"
-            aria-label="Open player profile"
-            onClick={event => onProfile(event.currentTarget)}
-          >
-            <strong>LVL {player.level}</strong>
-          </button>
-          <div className="xp-pill">
-            <span className="xp-readout">{player.earned}/{player.xpPerLevel} XP</span>
-            <Progress value={player.earned / player.xpPerLevel * 100} label="XP to next level" tone="gold" />
-          </div>
-          {backpack ?? <AudioControl />}
-        </div>
-      </div>
+      <button type="button" className="branch-button" aria-label="Simulate"
+        aria-expanded={active === 'Simulate'} onClick={event => onNavigate('Simulate', event.currentTarget)}>
+        <svg width="28" height="28" viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true">
+          <path fill="#563326" d="M3 4h4v7h10V4h4v10h-7v8h-4v-8H3z"/>
+          <path fill="#ffbd51" d="M3 4h3v6h12V4h3v9h-8v8h-3v-8H3z"/>
+          <path fill="#ffe49b" d="M3 10h18v1H3zM10 13h1v7h-1z"/>
+          <path fill="#a6dc80" d="M1 2h7v6H1zM16 2h7v6h-7z"/>
+          <path fill="#fff7ba" d="M1 2h7v2H1zM16 2h7v2h-7zM8 17h7v5H8z"/>
+        </svg>
+        <span>Simulate</span>
+      </button>
+      {backpack}
     </header>
   )
 }

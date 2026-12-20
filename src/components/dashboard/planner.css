@@ -1,0 +1,241 @@
+/* Shared type and controls for the student's journal and month planner. */
+.main-menu[data-screen] .field-journal:not(.wallet-panel),
+.main-menu[data-screen] .simulate-bar.is-open .simulate-popdown {
+  --book-ink: #204942;
+  --book-line: #cca978;
+  --book-paper: #fff9e8;
+  --book-gold: #ffda87;
+  font-variant-numeric: tabular-nums;
+
+  & :is(.book-switch, .sim-heading button, .pending-review) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid #4e301e;
+    border-radius: 3px;
+    background: var(--book-gold);
+    color: #452a17;
+    font-weight: 700;
+    box-shadow: 0 2px #512f20;
+    cursor: pointer;
+  }
+  & :is(.book-switch, .sim-heading button, .pending-review):hover { background: #ffeac0 }
+  & :is(.journal-nav,.journal-slots,.journal-trail,.island-deck-row,.breakdown-actions) button,
+  & .simulate-prompt {
+    min-width: 0;
+    min-height: 40px;
+    padding: 6px 8px;
+    background: var(--book-paper);
+    color: #57391f;
+    border: 1px solid var(--book-line);
+    border-radius: 3px;
+    box-shadow: 0 2px #c89b64;
+    font: 400 18px/1.1 var(--display);
+    text-shadow: none;
+    white-space: normal;
+    justify-content: center;
+  }
+  & button:is([aria-current="page"],[aria-pressed="true"]),
+  & .breakdown-actions button:first-child {
+    color: #fff7d8;
+    background: var(--book-ink);
+    border-color: #163a35;
+    box-shadow: 0 2px #112e2b;
+  }
+  & :is(.journal-nav,.journal-slots,.journal-trail,.island-deck-row,.breakdown-actions) button:hover:enabled {
+    background: #ffe3a0;
+    color: #422819;
+  }
+}
+
+.main-menu[data-screen] .field-journal:not(.wallet-panel) {
+  & .detail-top { gap: 10px; background: #743e2b; border-bottom: 3px solid #e8af60 }
+  & .detail-top > div { margin-right: auto }
+  & .detail-top h2 { font: 400 32px/1 var(--display); color: #fff1c8; text-shadow: 0 2px #472519 }
+  & .journal-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--book-line);
+  }
+  & .journal-nav button { flex: 1 1 auto }
+  & .journey-cover {
+    display: grid;
+    grid-template-columns: 45% 1fr;
+    align-items: center;
+    gap: 14px;
+    background: var(--book-ink);
+    border: 2px solid #543326;
+    border-radius: 4px;
+    color: #fff4d7;
+    overflow: hidden;
+  }
+  & .journey-cover .location-scene { border: none; border-radius: 0; height: 100%; max-height: none; aspect-ratio: 3 }
+  & .journey-cover > div:last-child { padding: 10px 8px 10px 0 }
+  & .journey-cover span { color: var(--book-gold); font-size: 13px; font-weight: 700 }
+  & .journey-cover h3 { color: #fff7e2; margin: 3px 0; font: 400 32px/1 var(--display) }
+  & .journey-cover p { margin: 0; font-size: 13px; color: inherit }
+  & .journal-disclosure { background: var(--book-paper); border: 1px solid var(--book-line); box-shadow: none }
+  & .study-plan { margin: 8px 0 0 }
+  & .study-plan summary { display: flex; align-items: center; gap: 8px; min-height: 42px; color: var(--book-ink); font-size: 15px }
+  & .study-plan summary::after { content: '+'; margin-left: auto; font-size: 20px }
+  & .study-plan[open] summary::after { content: '−' }
+  & .entry-label { margin: 14px 0 6px; font: 400 25px/1 var(--display) }
+  & .journal-slots button[aria-pressed="true"] svg { color: var(--book-gold) }
+  & .journal-account-summary > div { background: var(--book-ink); color: var(--book-paper); border: none; box-shadow: none; padding: 8px }
+  & .journal-account-summary span { color: var(--book-gold); font-size: 13px }
+  & .journal-account-summary strong { color: inherit; font: 400 24px/1 var(--display) }
+  & .journal-current { font-size: 12px; color: inherit; opacity: 1 }
+  & .journal-trail [aria-pressed="true"] .journal-current { color: var(--book-gold) }
+  & .journal-trail { margin: 0; gap: 6px }
+  & .journal-trail button { min-height: 36px }
+  & :is(.journal-month,.journal-asset-card) {
+    background: var(--book-paper);
+    border: 1px solid var(--book-line);
+    border-left: 5px solid #b76441;
+    box-shadow: 0 3px #e1c48c;
+    padding: 14px;
+  }
+  & .journal-month h4, & .journal-section-heading h3 { font: 400 26px/1 var(--display); margin: 3px 0 6px }
+  & .journal-note, & .journal-section-heading p { font-size: 13px; color: #675239 }
+}
+
+.main-menu[data-screen] .simulate-bar.is-open .simulate-popdown {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+  padding: 12px;
+  background: #fff0cc;
+  border: 3px solid #67402b;
+  box-shadow: 0 4px #42281c, 0 14px 30px #15153355;
+  & > * { margin: 0 }
+  & .sim-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin: -12px -12px 0;
+    background: var(--book-ink);
+    color: var(--book-gold);
+    border-bottom: 3px solid #e8af60;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  & .sim-heading > svg { width: 96px; border: 2px solid #122f2f }
+  & .sim-heading h2 { margin: 0; font: 400 32px/1 var(--display); color: #fff7e2; text-shadow: 0 2px #122f2f }
+  & .sim-heading button { margin-left: auto; padding: 8px; width: 40px }
+  & .simulate-college-strip { display: flex; flex-wrap: wrap; padding: 0; background: none; border: none; color: #583921; font-size: 13px; gap: 4px }
+  & .simulate-college-strip span { white-space: normal; overflow-wrap: anywhere }
+  & .simulate-college-strip strong { font: inherit; font-weight: 700; color: var(--book-ink) }
+  & .simulate-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; padding: 0; border: none }
+  & .simulate-metric { display: grid; padding: 10px 12px; background: var(--book-paper); border: none; box-shadow: none; border-radius: 0; overflow-wrap: anywhere }
+  & .simulate-metric:nth-child(2) { border-left: 1px solid var(--book-line) }
+  & .simulate-metric-label { color: #654c32; font-size: 13px; letter-spacing: 0; text-transform: none }
+  & .simulate-metric-head { flex-wrap: wrap }
+  & .animated-currency strong { font: 400 28px/1 var(--display); color: var(--book-ink) }
+  & .is-alert strong, & .is-shortfall strong { color: #ac351c }
+  & .simulate-flow-metric { grid-column: 1/-1; order: -1; background: #e4ebd2; gap: 8px }
+  & .simulate-flow-head .simulate-metric-label { font-size: 16px; color: var(--book-ink) }
+  & .cashflow-meter { height: 10px; border: none; box-shadow: none; background: #c9c5ac }
+  & .cashflow-meter::after { display: none }
+  & .simulate-breakdown { background: none; padding: 0; border: none; box-shadow: none }
+  & .cashflow-legend { font-size: 13px; color: #543526 }
+  & .month-recap summary, & .preview-copy { margin: 8px 0 0; font-size: 14px; color: #64492d }
+  & .month-recap summary { cursor: pointer; font-weight: 700 }
+  & .island-deck-row, & .breakdown-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; border: none; padding: 0 }
+  & .gazette-trigger-btn span { display: inline }
+  & .simulate-prompt { background: none; border: none; box-shadow: none; color: var(--book-ink); min-height: 32px }
+}
+
+@media (max-width: 620px) {
+  .main-menu[data-screen] .field-journal:not(.wallet-panel) {
+    & .journal-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+    & .journal-nav .journal-events-link { grid-column: 2/-1 }
+    & .journal-nav button { padding: 5px 2px; font-size: 16px }
+    & .journey-cover { grid-template-columns: 38% 1fr; gap: 9px }
+    & .journey-cover h3 { font-size: 26px }
+    & .detail-top { gap: 6px; padding: 8px }
+    & .detail-top h2 { font-size: 24px }
+    & .book-switch { padding: 6px }
+    & .journal-slots { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
+  }
+  .main-menu[data-screen] .simulate-bar.is-open .simulate-popdown {
+    & .sim-heading > svg { width: 72px }
+    & .simulate-college-strip strong { font-size: 12px }
+  }
+}
+
+/* Full-page companions to the Journal and Simulate. */
+dialog:is(.event-panel,.forks-journal) {
+  --cover: #204942;
+  --page: #fff9e8;
+  --rule: #cca978;
+  --brass: #ffda87;
+  font: 600 16px/1.35 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+
+  & :is(.event-panel-header,.head) {
+    background: var(--cover);
+    border-bottom: 3px solid #e8af60;
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  & .planner-stamp { width: 96px; flex: none; border: 2px solid #142f31 }
+  & .event-panel-header > div { flex: 1; min-width: 0 }
+  & :is(.event-panel-kicker,.tag) {
+    color: var(--brass);
+    text-transform: none;
+    font: 700 14px/1.25 var(--font-sans);
+    letter-spacing: 0;
+  }
+  & :is(.head,.event-panel-header) h2 {
+    font: 400 clamp(26px, 4vw, 35px)/1 var(--display);
+    color: #fff7e2;
+    margin: 2px 0 0;
+    text-shadow: 0 2px #122f2f;
+    letter-spacing: 0;
+  }
+  & :is(.event-button:not(.event-button--text),.fork-entry),
+  &.forks-journal button {
+    background: var(--page);
+    color: #50341c;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    box-shadow: 0 2px #c89b64;
+    font: 400 19px/1.1 var(--display);
+    min-height: 41px;
+    padding: 6px 10px;
+  }
+  & button:is(.go,.event-button--primary,[aria-current="page"],[aria-pressed="true"]) {
+    background: var(--cover);
+    border-color: #173733;
+    color: #fff7e2;
+    box-shadow: 0 2px #112e2b;
+  }
+  & :is(.head,.event-panel-header) button, & button.gold, & button.event-button.event-close {
+    color: #482914;
+    background: var(--brass);
+    border: 1px solid #663820;
+    box-shadow: 0 2px #512f20;
+  }
+  & :is(.head,.event-panel-header) button { flex: none; width: 41px; display: grid; place-items: center; padding: 0 }
+  & button:enabled:not([aria-disabled="true"]):hover { outline: 2px solid #bf7b37; outline-offset: 1px; transform: none; filter: none }
+  & button:focus-visible { outline: 3px solid #1a90d1; outline-offset: 1px }
+  & :is(.section,.hero,.event-section-title h3,.event-mode strong) { font: 400 25px/1.1 var(--display); color: var(--cover); letter-spacing: 0 }
+  & :is(.ledger,.isle,.event-gallery-card,.event-choice,.event-mode,.event-list-button,.event-term-option,.event-balances,.event-funding,.event-plan,.event-payment-summary,.event-payment-log-grid li) {
+    background: var(--page);
+    border: 1px solid var(--rule);
+    box-shadow: 0 2px #deb982;
+    border-radius: 4px;
+  }
+  @media (max-width: 600px) {
+    & :is(.event-panel-header,.head) { padding: 9px; gap: 8px }
+    & .planner-stamp { width: 64px }
+    & :is(.tag,.event-panel-kicker) { font-size: 12px; gap: 2px 6px }
+    & .event-navigation button { font-size: 17px; padding: 4px 1px }
+  }
+}

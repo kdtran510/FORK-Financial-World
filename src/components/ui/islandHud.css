@@ -1,0 +1,371 @@
+/* Exploration controls share a lacquered teal edge and brass trim. */
+.main-menu[data-screen="island"] {
+  --brass: #f3c775;
+  --rim: 0 0 0 1px #442923, 0 3px #482d24, 0 7px 12px #28192935;
+  --lacquer: #215453;
+  --leather: #873f28 var(--hide-grain);
+  --edge: max(14px, var(--hud-gap));
+}
+.main-menu[data-screen] .masthead {
+  left:auto;
+  right:var(--edge);
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.main-menu[data-screen] :is(.branch-button,.backpack-btn,.places-button) {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  border:2px solid #e7b472;
+  border-radius:12px;
+  color:#fff2ce;
+  background:var(--lacquer);
+  box-shadow:var(--rim);
+  height:48px;
+  padding:0 14px;
+  font:700 15px var(--font-sans);
+  cursor:pointer;
+}
+.main-menu[data-screen] .branch-button svg {filter:drop-shadow(0 2px #102c2c)}
+.main-menu[data-screen] .backpack-btn {background:var(--leather);width:49px;padding:0}
+.main-menu[data-screen] .backpack-btn svg:first-child {width:24px;height:24px}
+.main-menu[data-screen] .backpack-btn span {display:none}
+.main-menu[data-screen] .backpack-btn svg:last-child:not(:first-child) {position:absolute;right:1px;bottom:2px}
+.main-menu[data-screen] .pack-links {display:flex;flex-wrap:wrap;gap:5px;min-height:0;background:none;border:0;box-shadow:none;padding:0}
+.main-menu[data-screen] .pack-links button {flex:1 0 auto;font-size:13px;padding:4px}
+.main-menu[data-screen] .backpack-drawer {max-height:calc(100dvh - var(--hud-top) - 80px);overflow:auto}
+.main-menu[data-screen] .simulate-bar {top:var(--hud-top);width:max-content}
+.main-menu[data-screen] .simulate-bar.is-open {width:min(560px,94vw)}
+.main-menu[data-screen] .wall-calendar {
+  border-color:#edc27d;
+  box-shadow:var(--rim);
+  border-radius:10px;
+  min-height:48px;
+}
+.main-menu[data-screen] .wall-calendar-sheet {border-radius:8px 0 0 8px;background:#fff2cf}
+.main-menu[data-screen] .wall-calendar-tear {background:var(--lacquer);border-radius:0 8px 8px 0;color:#fff4ce}
+.main-menu[data-screen] .wall-calendar-tear.is-blocked {background:#9a432b}
+.main-menu[data-screen] .wall-calendar-header {font-size:13px;padding:6px}
+.main-menu[data-screen] .wall-calendar-page-info strong {font:700 14px var(--font-sans)}
+.main-menu[data-screen] .simulate-bar .simulate-popdown {max-height:calc(100dvh - var(--hud-top) - 84px);overflow:auto}
+.main-menu[data-screen] .simulate-bar .gazette-clipping {max-width:min(490px,90vw);margin:14px auto 0}
+.main-menu[data-screen] .simulate-bar:not(.is-open):has(.island-mail,.fork-hud) .gazette-clipping {display:none}
+.main-menu[data-screen] .simulate-bar:not(.is-open) :is(.fork-hud,.island-mail) {position:static;margin:10px 3px 0}
+
+/* Live wallet, independent of the landmark shelf. */
+.main-menu[data-screen] [data-summary="wallet"] {
+  position:absolute;
+  z-index:3;
+  top:var(--hud-top);
+  left:var(--edge);
+  display:flex;
+  align-items:center;
+  width:190px;
+  height:56px;
+  padding:0 10px 0 0;
+  border:2px solid #edb673;
+  border-radius:12px;
+  background:var(--leather);
+  box-shadow:var(--rim);
+  cursor:pointer;
+}
+.billfold::after,[data-summary="wallet"]::after {
+  content:"";
+  position:absolute;
+  inset:4px;
+  border:1px dashed #ffd8a08c;
+  border-radius:7px;
+  pointer-events:none;
+}
+.main-menu[data-screen] [data-summary="wallet"] .landmark-pedestal {
+  display:grid;
+  width:64px;
+  height:56px;
+  flex:none;
+}
+[data-summary="wallet"] :is(img,svg) {width:100%;height:100%;object-fit:contain}
+.main-menu[data-screen] [data-summary="wallet"] .landmark-plate {
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  margin:0;
+  background:none;
+  border:0;
+  box-shadow:none;
+  color:#ffe8bf;
+  font:650 12px/1.2 var(--font-sans);
+  text-shadow:none;
+}
+.main-menu[data-screen] .dock-value {font:750 22px/1.1 var(--font-sans);text-align:left;color:#fff8db}
+.main-menu[data-screen] [data-summary="wallet"][data-shortfall] {background:#982c21;border-color:#ff9a72}
+.main-menu[data-screen]:is(.is-cutscene,.has-panel) [data-summary="wallet"],
+.main-menu[data-screen].has-panel :is(.simulate-bar,.masthead,.world-dock) {visibility:hidden}
+.main-menu[data-screen]:not(.is-inspecting) .scene-fit {top:calc(var(--hud-top) + 76px);bottom:calc(var(--hud-bottom) + 108px)}
+
+/* The shelf supports the models, leaving their silhouettes against the sky. */
+.main-menu[data-screen] .world-dock {display:flex;justify-content:center;right:var(--edge);left:var(--edge)}
+.main-menu[data-screen] .world-dock .camera-dock {position:absolute;right:0;bottom:0;top:auto}
+.main-menu[data-screen] .world-dock .landmark-menu {
+  position:relative;
+  display:flex;
+  align-items:end;
+  justify-content:center;
+  width:min(630px,calc(100vw - 154px));
+  padding:0 8px 5px;
+  gap:0;
+  pointer-events:auto;
+}
+.main-menu[data-screen] .landmark-menu::before {
+  content:"";
+  position:absolute;
+  inset:auto 0 0;
+  height:50px;
+  border:2px solid #efc084;
+  border-radius:14px;
+  background:#205050;
+  box-shadow:inset 0 7px #be7745,inset 0 10px #673b24,var(--rim);
+}
+#island-places {display:contents}
+.main-menu[data-screen] .landmark-menu .places-button {display:none}
+.main-menu[data-screen] .landmark-menu button.landmark-tile {flex:1;min-width:0;pointer-events:auto}
+.main-menu[data-screen] .landmark-menu .landmark-pedestal {height:66px;width:76px;margin-bottom:-5px}
+.main-menu[data-screen] .landmark-menu .landmark-tile .landmark-plate {
+  display:grid;
+  place-items:center;
+  height:31px;
+  margin:0;
+  border:none;
+  background:transparent;
+  box-shadow:none;
+  color:#fff4d6;
+  text-shadow:0 2px #132e33;
+  font:400 20px/1 var(--display);
+}
+.main-menu[data-screen] .landmark-menu .landmark-lock-badge {
+  background:#ffdfa0;
+  border:1px solid #4a2e23;
+  color:#543223;
+  border-radius:50%;
+  top:6px;
+  right:6%;
+  width:18px;
+  height:18px;
+}
+.main-menu[data-screen] .landmark-menu .landmark-tile:hover .landmark-plate {color:#ffcf72}
+.main-menu[data-screen] :is(.branch-button,.places-button,[data-summary="wallet"],.backpack-btn):hover {filter:brightness(1.12)}
+.main-menu[data-screen] :is(.branch-button,.places-button,[data-summary="wallet"],.backpack-btn):active {translate:0 2px}
+.main-menu[data-screen] :is(.branch-button,.places-button,.landmark-tile,.backpack-btn):focus-visible {outline:3px solid #fff5be;outline-offset:5px}
+
+/* Narrow and short screens keep the same landmark buttons in a disclosure. */
+@media (max-width: 790px) {
+  .main-menu[data-screen] .masthead {gap:8px}
+  .main-menu[data-screen] .branch-button {width:46px;padding:0}
+  .branch-button span {display:none}
+  .main-menu[data-screen] [data-summary="wallet"] {width:148px}
+  .main-menu[data-screen] [data-summary="wallet"] .landmark-pedestal {width:44px}
+  .main-menu[data-screen] .dock-value {font-size:18px}
+}
+@media (max-width: 680px), (max-height: 580px) {
+  .main-menu[data-screen] .world-dock .landmark-menu {width:auto;padding:0;gap:10px}
+  .main-menu[data-screen] .landmark-menu::before {display:none}
+  .main-menu[data-screen] .landmark-menu .places-button {display:flex;pointer-events:auto;flex-direction:row}
+  .main-menu[data-screen] .landmark-menu .places-button svg {color:var(--brass);width:19px;height:19px}
+  .main-menu[data-screen] .landmark-menu button[data-summary="progress"] {
+    flex:none;width:104px;height:48px;display:flex;flex-direction:row;align-items:center;
+    background:var(--lacquer);border:2px solid var(--brass);border-radius:12px;box-shadow:var(--rim);padding:0 8px;
+  }
+  .main-menu[data-screen] .landmark-menu [data-summary="progress"] .landmark-pedestal {display:grid;width:40px;height:40px;margin:0}
+  #island-places {display:none}
+  #island-places[data-open="true"] {
+    display:grid;position:absolute;bottom:62px;left:50%;transform:translateX(-50%);
+    grid-template-columns:repeat(5,minmax(0,1fr));width:min(460px,92vw);
+    background:var(--lacquer);padding:8px 4px;border:2px solid var(--brass);
+    border-radius:14px;box-shadow:var(--rim);pointer-events:auto;
+  }
+  #island-places button.landmark-tile {grid-area:auto}
+  #island-places .landmark-pedestal {display:grid;width:min(58px,16vw);height:min(54px,15vw)}
+  #island-places .landmark-plate {font-size:14px}
+  #island-places .landmark-lock-badge {display:none}
+  .main-menu[data-screen]:not(.is-inspecting) .scene-fit {bottom:calc(var(--hud-bottom) + 62px)}
+}
+@media (max-width: 650px) {
+  .main-menu[data-screen] .simulate-bar {top:calc(var(--hud-top) + 66px)}
+  .main-menu[data-screen] .simulate-bar .simulate-popdown {max-height:calc(100dvh - var(--hud-top) - 143px)}
+  .main-menu[data-screen]:not(.is-inspecting) .scene-fit {top:calc(var(--hud-top) + 126px)}
+  .main-menu[data-screen] .simulate-bar .gazette-clipping {width:90vw}
+  .main-menu[data-screen] .branch-button {width:auto;padding:0 10px}
+  .branch-button span {display:inline}
+}
+@media (max-width: 368px) {
+  .branch-button span {display:none}
+  .main-menu[data-screen] .world-dock {justify-content:start}
+}
+
+/* A stitched billfold and paper statements. */
+.main-menu[data-screen].has-panel .detail-panel.wallet-panel {
+  width:min(540px,calc(100% - 30px));
+  inset:0;margin:auto;transform:none;translate:none;
+  height:min(740px,calc(100dvh - 44px));max-height:calc(100dvh - 44px);
+  border-radius:18px;border:4px solid #934624;background:#f6e5bf;box-shadow:var(--rim),0 0 0 100vmax #0d203751;
+}
+.main-menu[data-screen] .wallet-panel .detail-top {background:var(--leather);border:0;border-radius:12px 12px 0 0}
+.main-menu[data-screen] .wallet-panel .detail-content {padding:14px}
+.billfold {
+  position:relative;
+  background:var(--lacquer);
+  border-radius:12px;
+  padding:16px 18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  box-shadow:0 3px #422b20;
+  color:#fff4d6;
+}
+.billfold[data-shortfall="true"] {background:var(--leather)}
+.billfold span {display:flex;gap:6px;align-items:center;font-size:14px}
+.billfold strong {font:750 clamp(26px,5vw,36px)/1.2 var(--font-sans);font-variant-numeric:tabular-nums}
+.wallet-totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.main-menu[data-screen] .wallet-totals .fern-line {
+  flex-direction:column;gap:4px;align-items:start;
+  background:#fff7df;border:1px solid #d8b784;border-radius:8px;
+  padding:10px;font-size:13px;
+}
+.main-menu[data-screen] .wallet-totals strong {font-size:clamp(15px,3vw,19px);white-space:normal;overflow-wrap:anywhere}
+.main-menu[data-screen] .wallet-panel .fern-ledger {background:#fffaeb;border:1px solid #d3ae75;border-radius:9px;box-shadow:0 2px #bc9768;gap:6px}
+.main-menu[data-screen] .wallet-panel .fern-ledger p {font:500 13px/1.45 var(--font-sans)}
+.main-menu[data-screen] .wallet-panel .fern-line {font-variant-numeric:tabular-nums}
+.main-menu[data-screen] .wallet-panel .fern-line strong {color:#164c47}
+.main-menu[data-screen] .asset-showcase {
+  border-radius:16px;border:4px solid #ad7141;background:#f8eaca;box-shadow:var(--rim);overflow:hidden;
+}
+.main-menu[data-screen] .asset-showcase .showcase-header {background:var(--location-finish,var(--lacquer));border-radius:11px 11px 0 0;border:0}
+.main-menu[data-screen] .fern-bank {gap:12px}
+.main-menu[data-screen] .fern-bank .location-scene {border:3px solid #603f2b;border-radius:10px;box-shadow:0 3px #d8ad70}
+.main-menu[data-screen] .fern-bank .fern-balances > div {
+  background:var(--lacquer);color:#ffe4a4;border-radius:10px;border:2px solid #c79b61;box-shadow:0 2px #64412c;padding:12px;
+}
+.main-menu[data-screen] .fern-bank .fern-balances .animated-currency {color:#fff9da;font-size:22px}
+.main-menu[data-screen] .fern-bank .teller-form {background:#fff9e6;border:1px solid #c89761;border-radius:9px;box-shadow:0 3px #c89761}
+.main-menu[data-screen] .fern-bank .teller-form input {font-size:20px;min-width:0;flex:1}
+.main-menu[data-screen] .fern-bank .fern-actions button {min-height:42px;flex:auto;border-radius:7px}
+.main-menu[data-screen] .fern-bank[data-transferring=true] .location-scene {display:none}
+@media(max-width:480px) {
+  .main-menu[data-screen] .wallet-panel .detail-content {padding:8px}
+  .main-menu[data-screen] .wallet-totals .fern-line {padding:6px;font-size:12px}
+  .billfold {padding:12px}
+}
+
+
+.main-menu[data-screen] .bank-insights {
+  background:#fff7df;border-radius:9px;border:1px solid #ca9d62;padding:0 12px;
+}
+.main-menu[data-screen] .bank-insights summary {
+  cursor:pointer;padding:12px 0;color:#234e49;font-weight:700;
+}
+.bank-insights > :not(summary) {margin-bottom:12px}
+.main-menu[data-screen] .fern-bank .fern-balances .animated-currency strong {
+  font:700 22px/1.2 var(--font-sans);font-variant-numeric:tabular-nums;color:#fff8dd;
+}
+.main-menu[data-screen] .fern-bank:has(.fern-balances) .location-scene button span {
+  opacity:0;transition:opacity .14s;
+}
+.main-menu[data-screen] .fern-bank:has(.fern-balances) .location-scene:is(:hover,:focus-within) button span {opacity:1}
+@media (hover:none) {
+  .main-menu[data-screen] .fern-bank:has(.fern-balances) .location-scene button span {opacity:1}
+}
+.main-menu[data-screen] .asset-showcase .showcase-body:has(.teller-form) .bank-insights {display:none}
+.main-menu[data-screen] .asset-showcase .showcase-tools-section {gap:14px}
+.main-menu[data-screen] .asset-showcase .showcase-header {padding:13px 16px}
+.main-menu[data-screen] .asset-showcase .showcase-body {padding:14px}
+@media(min-width:901px) and (min-height:666px) {
+  .main-menu[data-screen].has-panel.is-inspecting .asset-showcase {
+    top:var(--hud-top);bottom:auto;height:fit-content;max-height:calc(100dvh - var(--hud-top) - var(--hud-bottom));
+  }
+  .main-menu[data-screen].has-panel.is-inspecting .showcase-stage-bar {top:var(--hud-top)}
+}
+
+
+/* Destination finishes share the teller window's brass rim and paper interior. */
+.asset-showcase[data-landmark="house"] {--location-finish:var(--leather);--accent:#934c30}
+.asset-showcase[data-landmark="car"],.detail-panel-marketplace {
+  --location-finish:#29465d;--accent:#254b65;
+}
+.asset-showcase[data-landmark="tree"] {--location-finish:#285837;--accent:#285a3b}
+.asset-showcase[data-landmark="player"] {--location-finish:#703e5a;--accent:#753e59}
+.main-menu[data-screen] .asset-showcase .location-scene {
+  border:3px solid #654029;border-radius:10px;box-shadow:0 3px #d8ad70;
+}
+.main-menu[data-screen] .asset-showcase :is(.showcase-card,.showcase-unlock-card,.lesson,.car-deal-explorer) {
+  background:#fff9e9;border:1px solid #cca46b;border-radius:10px;box-shadow:0 2px #c39762;
+  padding:13px;min-width:0;
+}
+.main-menu[data-screen] .asset-showcase .showcase-stat-box {
+  background:var(--location-finish,var(--lacquer));color:#fff4d6;
+  border:2px solid #c89c61;box-shadow:0 2px #603c28;border-radius:10px;padding:11px;
+  min-width:0;overflow-wrap:anywhere;
+}
+.main-menu[data-screen] .asset-showcase .showcase-stat-box :is(span,small) {color:#ffe5ae;font:550 13px/1.3 var(--font-sans)}
+.main-menu[data-screen] .asset-showcase .showcase-stat-box strong {
+  font:700 20px/1.35 var(--font-sans);color:#fff9dc;font-variant-numeric:tabular-nums;
+}
+.main-menu[data-screen] .asset-showcase :is(.journal-button,.text-button,.fern-btn) {border-radius:7px;min-height:40px}
+.main-menu[data-screen] .asset-showcase :is(.journal-button,.outfits button)[aria-pressed=true] {
+  background:var(--location-finish,var(--lacquer));color:#fff8da;border-color:#583b26;
+  box-shadow:inset 0 0 0 2px #efbf72,0 2px #583b26;text-shadow:none;
+}
+.main-menu[data-screen] .asset-showcase .showcase-pill {white-space:normal}
+.main-menu[data-screen] .asset-showcase .showcase-card-head {flex-wrap:wrap;gap:7px}
+.main-menu[data-screen] .asset-showcase .housing-option-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+}
+.main-menu[data-screen] .housing-option-grid button {
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:10px 3px;
+  white-space:normal;text-align:center;font:650 13px/1.2 var(--font-sans);
+}
+.main-menu[data-screen] .housing-option-grid strong {font-size:14px;color:inherit}
+.main-menu[data-screen] .asset-showcase .showcase-legend {display:flex;flex-wrap:wrap;gap:6px 12px}
+.main-menu[data-screen] .asset-showcase .outfits > div {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+}
+.main-menu[data-screen] .asset-showcase .outfits button {
+  display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 3px;min-width:0;
+  background:#f6e4c6;color:#4b3424;border:1px solid #a87a56;border-radius:8px;
+  font:650 14px var(--font-sans);
+}
+.main-menu[data-screen] .outfits button span {
+  width:34px;height:31px;border-radius:0;border:0;
+  clip-path:polygon(25% 0,38% 0,38% 14%,62% 14%,62% 0,75% 0,75% 10%,100% 10%,100% 53%,80% 53%,80% 100%,20% 100%,20% 53%,0 53%,0 10%,25% 10%);
+  background-image:linear-gradient(90deg,#0002 22%,transparent 22% 67%,#0002 67%);
+  box-shadow:inset 0 5px #fff4,inset 0 -5px #0002;
+}
+.main-menu[data-screen] .asset-showcase .deal-modes {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.main-menu[data-screen] .asset-showcase .deal-modes button {white-space:normal;font-size:13px}
+.main-menu[data-screen] .car-deal-explorer .showcase-hero-grid {margin:12px 0}
+.main-menu[data-screen] .asset-showcase .deal-slider-field {
+  background:#f2e5c4;padding:11px;border-radius:9px;display:grid;gap:8px;
+}
+.main-menu[data-screen] .asset-showcase .deal-slider {accent-color:var(--accent);width:100%}
+.main-menu[data-screen] .detail-panel-marketplace {border-radius:14px;border:4px solid #ac7545;box-shadow:var(--rim)}
+.main-menu[data-screen] .detail-panel-marketplace .detail-top {background:var(--location-finish);border-radius:10px 10px 0 0}
+.main-menu[data-screen] .detail-panel-marketplace :is(.car-mkt-stage,.car-mkt-tile,.window-sticker) {
+  border-radius:9px;border:1px solid #bc925e;box-shadow:0 2px #956b46;
+}
+@media(max-width:420px) {
+  .main-menu[data-screen] .asset-showcase .showcase-body {padding:9px}
+  .main-menu[data-screen] .asset-showcase .showcase-stat-box {padding:8px}
+  .main-menu[data-screen] .asset-showcase .showcase-stat-box strong {font-size:17px}
+}
+
+
+/* Keep the mirror clear while the player changes clothes. */
+.main-menu[data-screen] .location-scene[data-place="studio"] button {
+  justify-content:flex-end;padding-right:10px;
+}
+.main-menu[data-screen] .asset-showcase .showcase-legend span {font-size:13px}
+.main-menu[data-screen] .asset-showcase .car-deal-selected-bar {
+  border:1px solid #b7b5a0;background:#edf0df;border-radius:8px;
+}

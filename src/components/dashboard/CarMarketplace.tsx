@@ -164,11 +164,8 @@ export function CarMarketplace({
   }
 
   return (
-    <div className="car-marketplace" data-testid="car-marketplace">
-      <div className="dealership-awning" aria-label="Fernwood Auto Lot showroom awning">
-        <span className="dealership-awning-sign">FERNWOOD AUTO LOT · SHOWROOM FLOOR</span>
-        <span className="diegetic-stamp is-gold">360° Display Bay</span>
-      </div>
+    <div className="car-marketplace" role="region" aria-label="FERNWOOD AUTO LOT · SHOWROOM FLOOR" data-testid="car-marketplace">
+
       <LocationScene place="car" paint={activeVisual.paint} owned={!!ownedCar} collapsed
         actions={[{label:run ? ownedCar ? 'Price trade-in' : 'Price this car' : 'Start Sandbox',onClick:inspect}]}/>
       <div className="car-mkt-top">
@@ -177,7 +174,7 @@ export function CarMarketplace({
           <input
             type="search"
             value={query}
-            placeholder="Type any car (e.g. 2020 Honda Civic, white Tesla Model 3, Ford F-150)"
+            placeholder="Search year, make, model or color"
             aria-label="Search car make, model, year, or color"
             onChange={event => {
               discardLookup()

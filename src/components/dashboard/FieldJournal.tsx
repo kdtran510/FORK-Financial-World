@@ -170,6 +170,7 @@ function Journey({
   onLaunchPostGrad?: () => void
   onQuest: (trigger: HTMLButtonElement) => void
 }) {
+  const wallet = useContext(WalletContext)
   const [choice, setChoice] = useState<number | null>(null)
   const history = run?.history ?? []
   const latest = history.at(-1)
@@ -189,20 +190,28 @@ function Journey({
   const academic = run ? getAcademicStatus(run.monthsElapsed, run.profile.student) : null
 
   return <section aria-labelledby="journal-journey-heading">
-    <div className="journal-section-heading">
-      <h3 id="journal-journey-heading">Journey</h3>
-      <p>{academic ? `${academic.termLabel} · Sandbox timeline` : 'College timeline'}</p>
+    <div className="journey-cover">
+      <LocationScene place="journal" collapsed earned={!!wallet?.awards.length} actions={[]} />
+      <div>
+        <span>{academic?.termLabel ?? 'College timeline'}</span>
+        <h3 id="journal-journey-heading">My journey</h3>
+        {academic && <p>{academic.isGraduated ? 'Graduated' : `${academic.monthsRemaining} months to graduation`}</p>}
+      </div>
     </div>
     {starting ? <>
-      {run && <StudentPlanner run={run} fred={fred} onLaunchPostGrad={onLaunchPostGrad} />}
-      <div className="journal-trail" role="group" aria-label="Select a month">
+      {run && <details className="journal-disclosure study-plan" open={academic?.isGraduated && !run.postGradStarted}>
+        <summary><BookOpen size={16} /> Student planner &amp; report card</summary>
+        <StudentPlanner run={run} fred={fred} onLaunchPostGrad={onLaunchPostGrad} />
+      </details>}
+      <h4 className="entry-label">Monthly entries</h4>
+      {history.length > 0 && <div className="journal-trail" role="group" aria-label="Select a month">
         <button type="button" className="journal-button" aria-pressed={activeMonth === 0} onClick={() => setChoice(0)}>Start</button>
         {visibleMonths.map(month => <button key={month.month} type="button" className="journal-button" aria-pressed={activeMonth === month.month}
           onClick={() => setChoice(month === latest ? null : month.month)}>
           {(month.carPurchased || month.carPaidOff || month.graduated) && <Sparkles size={15} aria-label="Milestone" />}
           Month {month.month}{month === latest && <span className="journal-current">Latest</span>}
         </button>)}
-      </div>
+      </div>}
       {history.length > 4 && <label className="journal-history-picker">Jump to month <select value={activeMonth} onChange={event => {
         const month = Number(event.target.value)
         setChoice(month === latest?.month ? null : month)
@@ -299,24 +308,19 @@ export function FieldJournal({
   onInspectLandmark?: (id: LandmarkId) => void
   onQuest: (trigger: HTMLButtonElement) => void
 }) {
-  const wallet = useContext(WalletContext)
   return <div className="journal-content">
-    <nav className="journal-nav" aria-label="Field Journal pages">
-      {run && <button type="button" className="journal-button" aria-current={page === 'wallet' ? 'page' : undefined} onClick={() => onPage('wallet')}><Wallet size={16} aria-hidden="true"/> Wallet</button>}
-      <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Briefcase size={16} aria-hidden="true" /> Assets</button>
+    {page !== 'wallet' && <nav className="journal-nav" aria-label="Field Journal pages">
       <button type="button" className="journal-button" aria-current={page === 'progress' ? 'page' : undefined} onClick={() => onPage('progress')}><BookOpen size={16} aria-hidden="true" /> Journey</button>
+      <button type="button" className="journal-button" aria-current={page === 'accounts' ? 'page' : undefined} onClick={() => onPage('accounts')}><Briefcase size={16} aria-hidden="true" /> Assets</button>
+      {run && <button type="button" className="journal-button" onClick={() => onPage('wallet')}><Wallet size={16} aria-hidden="true"/> Wallet</button>}
       {run && <ForkLink />}
       {run && onEvents && <button type="button" className="journal-button journal-events-link" onClick={onEvents}>
         <ReceiptText size={16} aria-hidden="true" /> Events &amp; payments{run.events.pending.length > 0 && ` (${run.events.pending.length} pending)`}
       </button>}
-    </nav>
+    </nav>}
     {page === 'wallet' && run ? <WalletPage run={run} visit={()=>onInspectLandmark?.('bank')}/> : page === 'accounts'
       ? <JournalAssets run={run} season={season} pedestalSnapshots={pedestalSnapshots} onInspectLandmark={onInspectLandmark} />
       : <>
-        <LocationScene place="journal" collapsed earned={!!wallet?.awards.length} actions={[
-          {label:'Assets',onClick:()=>onPage('accounts')},
-          ...(run ? [{label:'Wallet',onClick:()=>onPage('wallet')}] : []),
-        ]}/>
         <Journey run={run} fred={fred} fredSource={fredSource} fredLoading={fredLoading} onRefreshFred={onRefreshFred} onLaunchPostGrad={onLaunchPostGrad} onQuest={onQuest} />
         <Stamps/>
       </>}

@@ -1,5 +1,6 @@
+import { PlannerStamp } from '../ui/PlannerStamp'
 import { useEffect, useRef } from 'react'
-import { LogOut, X } from 'lucide-react'
+import { CalendarDays, LogOut, X } from 'lucide-react'
 import type { SandboxProfile, SandboxState } from '../../game/sandbox'
 import type { FredSource } from '../../game/useFredBenchmarks'
 import type { FredDataset } from '../../lib/fredData'
@@ -12,8 +13,9 @@ import { FieldJournal } from './FieldJournal'
 import { SandboxSetup } from './Sandbox'
 import type { Dashboard, MenuView } from './useMenu'
 
-export function Details({ onTour, onEvents, view, onClose, onQuest, run, season = 'summer', webglFallback = false, pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onBuyPersonalBike, onJoinResearchLab, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
+export function Details({ onSimulate, onTour, onEvents, view, onClose, onQuest, run, season = 'summer', webglFallback = false, pedestalSnapshots, onInspectLandmark, selectedCarListing, onSelectCarListing, fred, fredSource, fredLoading, onRefreshFred, onLaunchPostGrad, onBuyPersonalBike, onJoinResearchLab, onOpenJournal, onStartSandbox, onOpenSetup, onReturnToMenu }: {
   view: Exclude<MenuView, { asset: unknown }>
+  onSimulate: (trigger: HTMLButtonElement) => void
   onTour?: () => void
   onEvents?: (page?: string) => void
   onClose: () => void
@@ -43,8 +45,8 @@ export function Details({ onTour, onEvents, view, onClose, onQuest, run, season 
   const sandboxPanel = destination === 'Simulate'
   const marketplacePanel = destination === 'Marketplace'
   const learnPanel = destination === 'Learn'
-  const title = dashboard ? 'Field Journal' : sandboxPanel ? 'Student Sandbox' : marketplacePanel ? 'Fernwood Auto Lot' : learnPanel ? 'Campus Bulletin Board' : destination
-  const category = sandboxPanel ? 'College setup' : marketplacePanel ? 'Physical dealership' : learnPanel ? 'Opportunities & guide' : destination ? 'Fernwood guide' : null
+  const title = dashboard === 'wallet' ? 'Wallet' : dashboard ? 'Field Journal' : sandboxPanel ? 'Student Sandbox' : marketplacePanel ? 'Fernwood Auto Lot' : learnPanel ? 'Campus Bulletin Board' : destination
+  const category = sandboxPanel ? 'College setup' : marketplacePanel ? 'Marketplace · Showroom' : learnPanel ? 'Learn · Opportunities & guides' : destination ? 'Fernwood guide' : null
 
   useEffect(() => {
     heading.current?.focus()
@@ -56,16 +58,23 @@ export function Details({ onTour, onEvents, view, onClose, onQuest, run, season 
       className={
         'detail-panel'
         + (dashboard ? ' field-journal' : '')
+        + (dashboard === 'wallet' ? ' wallet-panel' : '')
         + (sandboxPanel ? ' detail-panel-setup' : '')
+        + (learnPanel ? ' detail-panel-learn' : '')
         + (marketplacePanel ? ' detail-panel-marketplace' : '')
       }
       aria-labelledby="detail-heading"
     >
       <div className="detail-top">
+        {(learnPanel || marketplacePanel) && <PlannerStamp scene={learnPanel ? 'campus' : 'market'} />}
         <div>
           {category && <p className="eyebrow">{category}</p>}
           <h2 id="detail-heading" ref={heading} tabIndex={-1}>{title}</h2>
         </div>
+        {run && dashboard && dashboard !== 'wallet' &&
+          <button className="book-switch" type="button" onClick={event => onSimulate(event.currentTarget)}>
+            <CalendarDays size={16} /> Simulate
+          </button>}
         <button type="button" className="camera-button" aria-label="Close details" onClick={onClose}><X size={17} /></button>
       </div>
       <div className="detail-content">

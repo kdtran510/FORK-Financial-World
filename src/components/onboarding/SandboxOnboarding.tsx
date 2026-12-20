@@ -1,12 +1,14 @@
+import { PlannerStamp } from '../ui/PlannerStamp'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, Compass, Sparkles } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronDown, Compass, IdCard, Sparkles } from 'lucide-react'
 import { ONBOARDING_STEPS } from '../../game/appFlow.ts'
 import type { OnboardingStepId } from '../../game/appFlow.ts'
 import {
   buildStudentProfile,
   DEGREE_TRACK_ORDER,
   DEGREE_TRACKS,
+  getPlayerDisplayName,
   GRADE_YEAR_ORDER,
   GRADE_YEARS,
   HOUSING_STYLE_ORDER,
@@ -75,6 +77,7 @@ export function SandboxOnboarding({
 }: SandboxOnboardingProps) {
   const [step, selectStep] = useState<OnboardingStepId>('path')
   const board = useRef<HTMLElement>(null)
+  const [showId, setShowId] = useState(false)
   const focusBoard = useRef(false)
 
   function setStep(next: OnboardingStepId) {
@@ -83,12 +86,18 @@ export function SandboxOnboarding({
       board.current?.focus()
       return
     }
+    setShowId(false)
     focusBoard.current = true
     selectStep(next)
   }
 
   useLayoutEffect(() => {
-    if (focusBoard.current) board.current?.focus()
+    if (focusBoard.current) {
+      board.current?.focus({ preventScroll: true })
+      const screen = board.current?.closest('.onboarding-screen')
+      screen?.scrollTo(0, 0)
+      screen?.scrollIntoView({ block: 'start' })
+    }
     focusBoard.current = false
   }, [step])
 
@@ -186,7 +195,7 @@ export function SandboxOnboarding({
                 aria-current={step === item.id ? 'step' : undefined}
                 onClick={() => setStep(item.id)}
               >
-                <span className="step-num">{item.number}.</span>
+                <span className="step-num">{item.number}</span>
                 <span>{item.label}</span>
               </button>
             ))}
@@ -197,22 +206,25 @@ export function SandboxOnboarding({
 
       <div className="onboarding-content">
         <div className="registration-desk">
-          <LocationScene
-            place="setup"
-            actions={[
-              { label: 'Campus Profile', onClick: () => setStep('campus') },
-              { label: 'Ready to Land', onClick: () => setStep('launch') },
-            ]}
-          />
-          <StudentIdCard student={student} profile={profile} outfit={outfit} />
+          <LocationScene place="setup" actions={[]} />
+          <button className="id-preview-toggle" type="button" aria-expanded={showId}
+            aria-controls="student-preview" onClick={() => setShowId(open => !open)}>
+            <IdCard size={20} aria-hidden="true" />
+            <span>{getPlayerDisplayName(student)} · Student ID</span>
+            <strong>{signedMoney(monthlyFlow)}/mo</strong>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          <div id="student-preview">
+            <StudentIdCard student={student} profile={profile} outfit={outfit} />
+          </div>
         </div>
 
         <section ref={board} tabIndex={-1} className="onboarding-board" aria-label="Student profile setup">
           {step === 'path' && (
             <div className="onboarding-step-panel">
               <div className="onboarding-panel-head">
-                <h2>Pick your starting path</h2>
-                <p>Enter your name, pick a starter archetype, or customize your campus life. Watch your Student ID update live.</p>
+                <h2><PlannerStamp scene="pack" />Pick your starting path</h2>
+                <p>Choose a starting budget. You can adjust it before you land.</p>
               </div>
 
               <label className="onboarding-text-field">
@@ -239,6 +251,7 @@ export function SandboxOnboarding({
                       aria-pressed={active}
                       onClick={() => pickPreset(preset.id, preset.profile)}
                     >
+                      <PlannerStamp scene={preset.id === 'commuter-student' ? 'market' : preset.id === 'campus-work-study' ? 'pack' : 'campus'} />
                       <div className="onboarding-preset-top">
                         <strong>{preset.name}</strong>
                         <span className="onboarding-preset-age">Age {preset.profile.age}</span>
@@ -279,8 +292,8 @@ export function SandboxOnboarding({
           {step === 'campus' && (
             <div className="onboarding-step-panel">
               <div className="onboarding-panel-head">
-                <h2>Build your campus profile</h2>
-                <p>Every choice calibrates your student budget, loan load, and post-graduation outlook.</p>
+                <h2><PlannerStamp scene="campus" />Build your campus profile</h2>
+                <p>Your student ID updates as you choose your school, major and housing.</p>
               </div>
 
               <div className="onboarding-pill-sections">
@@ -401,8 +414,8 @@ export function SandboxOnboarding({
           {step === 'launch' && (
             <form className="onboarding-step-panel" onSubmit={handleSubmit}>
               <div className="onboarding-panel-head">
-                <h2>Ready to land on Fernwood Island</h2>
-                <p>Review your starting finances below, or tweak individual figures before arrival.</p>
+                <h2><PlannerStamp scene="simulate" />Ready to land</h2>
+                <p>Review your budget before you arrive on Fernwood Island.</p>
               </div>
 
               <div className="onboarding-review-grid">

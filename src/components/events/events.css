@@ -127,3 +127,40 @@
   .event-panel-frame {overflow:auto; max-height:88dvh}
   .event-panel-body {overflow:visible}
 }
+
+dialog.event-panel {
+  border: 3px solid #573528;
+  background: #b67243;
+  border-radius: 6px;
+  box-shadow: 0 4px #452619, 0 18px 42px #17213355;
+  & .event-panel-frame { margin: 3px; border: none; background: #fff0cc }
+  & [data-page="deck"], & [data-page="collection"] { --cover: #35476b }
+  & .event-navigation { background: #fff0cc; border-bottom: 1px solid var(--rule); gap: 6px }
+  & .event-panel-body { background: none }
+  & .event-deck-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 14px }
+  & .event-deck-intro strong { font: 400 26px/1 var(--display); color: var(--cover) }
+  & .event-filters { gap: 6px }
+  & .event-filters button { font: 700 14px/1.15 var(--font-sans); min-height: 36px; padding: 5px 10px }
+  & .event-gallery-card { padding: 0; overflow: hidden; gap: 0 }
+  & .event-gallery-caption { padding: 10px; flex: 1; align-content: space-between }
+  & .event-gallery-caption strong { font: 400 21px/1.05 var(--display); color: #472e20 }
+  & .event-poster { border: none; box-shadow: none }
+  & .event-poster-label { padding: 5px; font-size: 14px }
+  & .event-mode > span { gap: 6px }
+  & .event-mode input { width: 17px; height: 17px }
+  & .event-mode small { font-size: 14px; color: #554633 }
+  & .draw-rate { font-weight: 700; color: #775021; font-size: 15px }
+  & :is(.event-mode,.event-term-option):has(:checked) {
+    background: #e3edd4;
+    border-color: #396a52;
+    box-shadow: inset 4px 0 #396a52, 0 2px #396a52;
+  }
+  & :is(.event-analysis,.event-empty,.event-notice) { background: var(--page); border-left: 4px solid #bd6f3a; gap: 12px }
+  & .event-note { line-height: 1.4 }
+  @media (max-width: 600px) {
+    & .event-gallery-caption { padding: 8px }
+    & .event-filters button { flex: auto; padding: 4px 6px }
+    & .event-mode { gap: 10px }
+    & .event-modes { gap: 10px }
+  }
+}

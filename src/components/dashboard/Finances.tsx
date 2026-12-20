@@ -1,11 +1,12 @@
-import { BadgeCheck, BookOpen, ChevronRight, Flag, ShieldCheck, Sprout, Target } from 'lucide-react'
+import { PlannerStamp } from '../ui/PlannerStamp'
+import { BookOpen, ChevronRight, Flag, ShieldCheck, Sprout, Target } from 'lucide-react'
 import { activities, goals, player, quest } from '../../data/mock'
 import { dollars, goalProgress } from '../../lib/finance'
 import { Progress } from '../ui/display'
 
 export function LearningProgress({ onQuest }: { onQuest: (trigger: HTMLButtonElement) => void }) {
   return (
-    <div className="dashboard-content">
+    <div className="dashboard-content practice-record">
       <section className="panel side-panel savings-panel" aria-labelledby="goals-heading">
         <h3 id="goals-heading"><Target size={15} /> Savings goals</h3>
         {goals.map((goal, index) => {
@@ -31,7 +32,7 @@ export function LearningProgress({ onQuest }: { onQuest: (trigger: HTMLButtonEle
         </div>
       </section>
       <section className="panel side-panel achievements" aria-labelledby="achievements-heading">
-        <h3 id="achievements-heading"><BadgeCheck size={15} /> Recent achievements</h3>
+        <h3 id="achievements-heading"><PlannerStamp scene="award" />Recent achievements</h3>
         <ul>
           {activities.slice(-3).reverse().map(({ name }, index) => {
             const Icon = [Sprout, BookOpen, ShieldCheck][index]

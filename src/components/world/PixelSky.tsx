@@ -57,9 +57,6 @@ export function PixelSky({
       element.style.setProperty('--night-opacity', String(light.moon))
       element.style.setProperty('--sunset-opacity', String(light.sunset))
       element.style.setProperty('--sun-y', `${light.sunY}px`)
-      const host = element.closest<HTMLElement>('.main-menu')
-      host?.style.setProperty('--ui-night', light.moon.toFixed(3))
-      host?.style.setProperty('--ui-dusk', light.sunset.toFixed(3))
       const blending = inWorld && (rain !== Number(raining) || seasonWeight(season) < 1)
       const twilight = light.nightFactor > 0 && light.nightFactor < 1
       if (!still && (light.progress < 1 || blending || twilight)) frame = requestAnimationFrame(paint)

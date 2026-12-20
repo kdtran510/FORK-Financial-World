@@ -137,7 +137,7 @@ function Site({
         <Html position={[0, marker + 0.55, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'auto' }}>
           <div
             data-testid="placeholder-hover-card"
-            className="hover-preview-card"
+            className="hover-preview-card" data-site={id}
             onPointerEnter={event => {
               event.stopPropagation()
               onPromptPointerEnter?.()

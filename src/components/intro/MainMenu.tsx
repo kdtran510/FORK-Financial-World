@@ -1,3 +1,4 @@
+import { PlannerStamp } from '../ui/PlannerStamp'
 import { Compass, Lock } from 'lucide-react'
 import { MENU_OPTIONS, canActivateMenuOption } from '../../game/appFlow.ts'
 import type { MenuOption, MenuOptionId } from '../../game/appFlow.ts'
@@ -62,7 +63,7 @@ export function MainMenu({ onStartSandbox, season = getRealWorldSeason() }: Main
         <section className="title-hero" aria-label="Fernwood Island preview">
           <header className="title-header">
             <div className="title-logo-lockup">
-              <span className="brand-glyph title-brand-glyph" aria-hidden="true">
+              <span className="opening-glyph title-brand-glyph" aria-hidden="true">
                 <i />
                 <i />
                 <i />
@@ -80,7 +81,13 @@ export function MainMenu({ onStartSandbox, season = getRealWorldSeason() }: Main
         </section>
 
         <section className="title-board" aria-label="Mode selection">
-          <p className="title-board-heading">Choose a mode</p>
+          <header className="title-board-heading">
+            <PlannerStamp scene="forks" />
+            <div>
+              <span>Fernwood Island · {SEASONS[season].label}</span>
+              <h2>Choose a mode</h2>
+            </div>
+          </header>
           <nav className="title-nav" aria-label="Game modes and menu">
             {sandboxOption && (
               <button
@@ -96,7 +103,7 @@ export function MainMenu({ onStartSandbox, season = getRealWorldSeason() }: Main
                   <Compass size={20} className="title-btn-icon" aria-hidden="true" />
                   <span className="title-btn-copy">
                     <span className="title-btn-label">{sandboxOption.label}</span>
-                    <span className="title-btn-desc">Explore Fernwood Island &amp; build your college budget</span>
+                    <span className="title-btn-desc">Build a college budget and see how your choices shape the island.</span>
                   </span>
                 </span>
                 <span className="title-btn-play">Play</span>
@@ -130,7 +137,6 @@ export function MainMenu({ onStartSandbox, season = getRealWorldSeason() }: Main
 
       <footer className="title-footer">
         <span className="title-footer-pill">FORK Prototype v0.1</span>
-        <span className="title-footer-pill">Fernwood Island · {SEASONS[season].label}</span>
       </footer>
     </main>
   )

@@ -2,8 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { sampleDaylight } from '../src/rendering/daylight.ts'
 import {
-  BOAT_LANES,
-  BOAT_SPAN,
   getPeriodicWeather,
   getWindowEmissive,
   PLAYER_ANCHOR,
@@ -11,7 +9,6 @@ import {
   RAIN_DURATION_SEC,
   RAIN_OFFSET_SEC,
   sampleBirdPose,
-  sampleBoatPose,
   sampleButterflyPose,
   sampleStudentPose,
   STUDENT_PROFILES,
@@ -105,28 +102,8 @@ test('inhabited island poses stay bounded, valid, and clear of Player landmark',
     assert.ok(Math.hypot(butterfly.at[0] - 3.63, butterfly.at[2] - 2.44) < 2.0, 'Butterflies orbit Growth Oak')
   }
 
-  for (let i = 0; i < 3; i++) {
-    const boat = sampleBoatPose(i, 10.4)
-    assert.ok(boat.at[1] < -2.4 && boat.at[1] > -3.6, 'Boats glide cleanly below island stone underside')
-  }
-
   const dayGlow = getWindowEmissive(0, 0, 'summer')
   const duskGlow = getWindowEmissive(0.4, 0.8, 'summer')
   const nightGlow = getWindowEmissive(1.0, 0, 'summer')
   assert.ok(dayGlow < duskGlow && duskGlow < nightGlow, 'Windows intensify from day to dusk to night')
-})
-
-test('vessels reset only at the far edges of their lanes', () => {
-  BOAT_LANES.forEach((lane, index) => {
-    const reset = (BOAT_SPAN - lane.phase) / lane.speed
-    const before = sampleBoatPose(index, reset - 0.01)
-    const after = sampleBoatPose(index, reset + 0.01)
-    assert.ok(before.phase > 0.999 && after.phase < 0.001)
-    for (const pose of [before, after]) {
-      const [x, , z] = pose.at
-      assert.ok(Math.abs(x - z) / Math.SQRT2 > 14)
-      assert.ok(Math.abs(x + z - 2 * lane.sumOffset) < 1e-6)
-    }
-    assert.equal(before.yaw, after.yaw)
-  })
 })

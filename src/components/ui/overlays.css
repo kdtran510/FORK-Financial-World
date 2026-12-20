@@ -1,0 +1,192 @@
+/* Compact overlays keep the destination color on the header and actions. */
+:is(.onboarding-screen,.title-menu)[data-screen] .audio-popover {
+  width: min(344px, calc(100vw - 36px));
+  max-height: calc(100dvh - 84px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 12px 13px;
+  background: #fff1cf;
+  border: 3px solid #543223;
+  border-radius: 5px;
+  box-shadow: 0 4px #452619, 0 12px 25px #14213944;
+  & .sound-cover {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-inline: -12px;
+    padding: 9px 12px;
+    color: #fff6dc;
+    background: #204942;
+    border-bottom: 3px solid #e7ad59;
+  }
+  & .sound-cover h2 { font: 400 26px/1 var(--display) }
+  & .planner-stamp { width: 68px; border: 2px solid #112e29 }
+  & .sound-cover button {
+    margin-left: auto;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    background: #ffda87;
+    border: 1px solid #583423;
+    color: #542912;
+    border-radius: 3px;
+    box-shadow: 0 2px #122e2a;
+  }
+}
+
+.main-menu[data-screen] {
+  & :is(.hover-card,.hover-preview-card,.scene-message) {
+    --tip-ink: #204942;
+    color: #47301b;
+    background: #fff2d4;
+    border: 2px solid #583423;
+    border-radius: 4px;
+    padding: 9px 12px;
+    box-shadow: 0 3px #45271b, 0 9px 18px #14213933;
+    text-shadow: none;
+    font: 600 15px/1.35 var(--font-sans);
+  }
+  & [data-site="car"] { --tip-ink: #264963 }
+  & [data-site="house"] { --tip-ink: #743c26 }
+  & [data-site="tree"] { --tip-ink: #38532c }
+  & [data-site="player"] { --tip-ink: #673551 }
+  & .hover-card[role=tooltip] { width: max-content; max-width: min(250px, 75vw) }
+  & .hover-card[role=tooltip] strong { color: var(--tip-ink); font: 400 22px/1 var(--display) }
+  & .hover-card[role=tooltip] span { color: #684c32; font: 600 13px/1.3 var(--font-sans) }
+  & .hover-preview-card { width: min(290px, 83vw); padding: 0 11px 11px; overflow-wrap: anywhere }
+  & .hover-preview-head { background: var(--tip-ink); margin-inline: -11px; border-bottom: 2px solid #e8af60; padding: 8px 10px }
+  & .hover-preview-head strong { color: #fff7df; font: 400 22px/1 var(--display) }
+  & .hover-preview-badge { color: #59391e; background: #ffdb8a; border: none; font: 700 12px/1.2 var(--font-sans); letter-spacing: 0; text-transform: none }
+  & .hover-preview-summary { font: 600 14px/1.35 var(--font-sans); color: #4f3722; margin-block: 9px }
+  & .hover-preview-card .hover-preview-cta { min-height: 40px; background: var(--tip-ink); color: #fff7de; box-shadow: 0 2px #412b19; border: 1px solid #302816; font: 400 19px/1 var(--display) }
+  & .scene-message { border-left: 5px solid #245751; padding: 12px 16px }
+  & .camera-dock .camera-controls { padding: 0; border: none; background: none; box-shadow: none }
+  & .camera-dock .camera-controls .camera-button { color: #fff4cf; background: #204942; border: 2px solid #edba73; box-shadow: 0 2px #492c20; width: 44px; height: 44px }
+  & .camera-dock .camera-button:hover { color: #4e301b; background: #ffdb88 }
+  & .control-hint { font: 600 12px/1.25 var(--font-sans); color: #fff6d9; text-shadow: 0 1px 2px #102432; background: #17343de6; padding: 4px 8px }
+  & .simulate-bar .island-mail, & .simulate-bar .fork-hud {
+    background: #ffda87;
+    color: #50311d;
+    border: 2px solid #613b22;
+    border-radius: 3px;
+    box-shadow: 0 2px #4c2f1c;
+    font: 400 19px/1.05 var(--display);
+    min-height: 40px;
+  }
+  & .simulate-bar .fork-hud { background: #344965; color: #fff7dc; border-color: #eca859 }
+  & .world-callout { border: 2px solid #583423; border-radius: 3px; box-shadow: 0 3px #49311f; padding: 6px 10px; text-shadow: none }
+  & .world-callout strong { font: 400 22px/1 var(--display) }
+  & .world-callout span { font: 700 13px/1.2 var(--font-sans); color: #52371e }
+  & .world-callout-positive { background: #e6efcf }
+  & .world-callout-negative { background: #ffe0d0 }
+  & .world-callout-milestone { background: #ffdf93 }
+  & :is(.sandbox-alert,.fern-warning), & .teller-form p[role=alert] {
+    padding: 10px 12px;
+    background: #ffe6ce;
+    color: #812f1e;
+    border: none;
+    border-left: 4px solid #ae452c;
+    font: 700 14px/1.4 var(--font-sans);
+    border-radius: 2px;
+  }
+  & .fern-receipt { background: #e6efd7; border: 1px solid #91ad79; border-left: 4px solid #35734d; font-size: 15px }
+  & .fern-stamps span { background: #ffe5a4; border: 1px solid #ca944d; box-shadow: 0 2px #bd8d49; font: 700 14px/1.25 var(--font-sans) }
+  & .journal-content .practice-record {
+    display: grid;
+    gap: 10px;
+    padding-top: 8px;
+    & .side-panel { background: #fff9e8; border: 1px solid #d7b785; box-shadow: none; padding: 12px; border-radius: 3px }
+    & .side-panel h3 { display: flex; align-items: center; gap: 7px; color: #204942; font: 400 23px/1.05 var(--display); margin-bottom: 9px }
+    & .side-panel p, & .goal, & .achievements li { font: 600 14px/1.4 var(--font-sans); color: #49301c }
+    & .goal-percent, & .level-tag { color: #225441; font: 400 19px/1 var(--display) }
+    & .planner-stamp { width: 60px; border: 2px solid #4a311d }
+    & .quest { background: #f6e8c4; padding: 10px; border: none; border-left: 4px solid #bb7136 }
+    & .quest strong { font: 400 21px/1.2 var(--display) }
+    & .quest-label { font: 700 13px/1.3 var(--font-sans) }
+    & .quest .text-button { background: #204942; color: #fff7de; border-color: #17362f; box-shadow: 0 2px #112e2c }
+  }
+}
+
+.places-label { display: none }
+@media (max-width: 680px), (max-height: 580px) {
+  .main-menu[data-screen] .world-dock:has(#island-places[data-open=true]) { z-index: 24 }
+  .main-menu[data-screen] #island-places[data-open=true] {
+    background: #fff0ce;
+    border: 3px solid #593423;
+    border-radius: 4px;
+    box-shadow: 0 3px #46291d, 0 12px 24px #121c3433;
+    padding: 0 4px 7px;
+    & .places-label {
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      margin: 0 -4px 4px;
+      background: #204942;
+      color: #fff7e0;
+      border-bottom: 2px solid #e7ad59;
+      font: 400 21px/1 var(--display);
+    }
+    & .landmark-tile .landmark-plate { color: #452f1f; text-shadow: none; font: 400 17px/1 var(--display) }
+    & .landmark-tile:is(:focus-visible,:hover) { background: #ffdc8c; outline: 2px solid #8d5c24; outline-offset: -2px }
+  }
+}
+
+.celebration .celebration-card {
+  position: fixed;
+  bottom: max(20px,env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(540px,calc(100vw - 28px));
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: #204942;
+  color: #ffda87;
+  border: 3px solid #e9af5c;
+  box-shadow: 0 4px #4e2f1e;
+  & svg { width: 86px; flex: none; border: 2px solid #15362f }
+  & span { font: 700 14px/1.3 var(--font-sans) }
+  & h2 { color: #fff7de; font: 400 28px/1 var(--display) }
+  & button { margin-left: auto; min-height: 42px; background: #ffda87; color: #54361b; padding: 6px 12px; cursor: pointer; font: 400 20px/1 var(--display); border-radius: 3px; box-shadow: 0 2px #122c29 }
+  @media(max-width: 480px) {
+    flex-wrap: wrap;
+    & svg { width: 68px }
+    & div { flex: 1 }
+    & button { width: 100% }
+  }
+}
+
+/* Short screens need the place preview and its action above the dock. */
+@media (max-height: 480px) {
+  .main-menu[data-screen]:has(#island-places[data-open=true] .hover-card) .simulate-bar:not(.is-open) { visibility: hidden }
+  .main-menu[data-screen] #island-places[data-open=true] {
+    & .places-label { display: none }
+    & .hover-card { max-height: calc(100dvh - 182px); overflow-y: auto; width: min(470px, 82vw) }
+    & .hover-preview-head { padding-block: 4px }
+    & .hover-preview-card { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 5px 10px; padding-bottom: 6px }
+    & .hover-preview-head { grid-column: 1/-1 }
+    & .hover-preview-summary, & .hover-preview-cta { margin: 0 }
+  }
+}
+
+.main-menu[data-screen] .journal-content .journal-forecast {
+  background: #fff9e8;
+  border: 1px solid #ceac7a;
+  border-radius: 3px;
+  box-shadow: 0 2px #dfbe87;
+  & .outlook-heading h4 { color: #204942; font: 400 24px/1.05 var(--display) }
+  & :is(.outlook-controls,.outlook-summary) { background: #fff2d2; border: 1px solid #d3b786 }
+  & :is(.outlook-profiles legend,.outlook-income,.outlook-year) { color: #583d23; font: 700 14px/1.25 var(--font-sans) }
+  & .outlook-money-field { background: #fffdf3; border: 1px solid #ac8053 }
+  & .outlook-money-field input { border: none; box-shadow: none; font-size: 16px }
+  & .outlook-status, & .outlook-chart-key { font: 600 13px/1.25 var(--font-sans); color: #634725 }
+  & .outlook-profile-buttons .journal-button { min-height: 40px; font: 400 18px/1.1 var(--display) }
+  & .outlook-scenario h5 { font: 400 22px/1.05 var(--display) }
+  & .outlook-scenario dt { font-size: 13px }
+  & .outlook-assumptions summary { font: 700 15px/1.3 var(--font-sans); color: #204942 }
+}

@@ -13,6 +13,19 @@ const bank = openBankAccount(locked)
 const car = { price: 1200, downPayment: 0, annualRate: 0, termMonths: 1, monthlyCosts: 30 }
 const start = run => startSession(run, defaultFredDataset)
 
+test('the island Wallet changes from spending money to a bill gap and back at zero', () => {
+  const hud = run => dockSummary(run, [], walletSummary(run))
+  const available = walletSummary(bank).safe
+  assert.equal(hud(bank).metric, 'Safe to spend')
+  assert.deepEqual(hud(bank).wallet, balanceLabels(available))
+  const short = transferFunds(bank, 'deposit', available + 40)
+  assert.equal(hud(short).metric, 'Short on bills')
+  assert.equal(hud(short).wallet[0], '$40')
+  const covered = transferFunds(short, 'withdraw', 40)
+  assert.equal(hud(covered).metric, 'Safe to spend')
+  assert.equal(hud(covered).wallet[0], '$0')
+})
+
 test('transfers require an open bank, whole cents and enough source funds', () => {
   assert.equal(transferFunds(locked, 'deposit', 1), null)
   for (const amount of [0, -1, NaN, Infinity, 1.001, 2000.01, Number.MAX_SAFE_INTEGER]) {

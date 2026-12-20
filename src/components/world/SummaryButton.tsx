@@ -69,12 +69,14 @@ export function SummaryButton({id, dock, season, snapshots, active, onOpen, clea
 }) {
   const wallet = id === 'wallet'
   const page = wallet && dock.practice ? 'accounts' : id
-  const name = wallet ? 'Wallet' : 'Progress'
-  const metric = wallet ? dock.practice ? 'net worth' : 'checking' : dock.practice ? 'savings goal' : ''
+  const name = wallet ? 'Wallet' : dock.metric ? 'Journal' : 'Progress'
+  const metric = wallet
+    ? dock.metric ?? (dock.practice ? 'net worth' : 'checking')
+    : dock.practice ? 'savings goal' : ''
   const label = [name, metric, dock[id][0]].filter(Boolean).join(' · ')
   const key = getDockCacheKey(id, season, dock.art)
   const snapshot = currentPedestalSnapshot(snapshots, id, key)
-  return <button type="button" className="landmark-tile dock-summary" data-summary={id}
+  return <button type="button" className="landmark-tile dock-summary" data-summary={id} data-shortfall={wallet && dock.metric === 'Short on bills' || undefined}
     aria-label={label} title={label} aria-expanded={active === page}
     onFocus={clearHover} onMouseEnter={clearHover}
     onClick={event => { clearHover(); onOpen(page, event.currentTarget) }}>
@@ -82,6 +84,6 @@ export function SummaryButton({id, dock, season, snapshots, active, onOpen, clea
       {snapshot ? <img className="pedestal-img" src={snapshot} alt="" width={92} height={84} draggable={false}/>
         : <SummaryIcon id={id} art={dock.art} season={season}/>}
     </span>
-    <span className="landmark-plate"><span>{name}</span><FittedValue labels={dock[id]}/></span>
+    <span className="landmark-plate"><span>{wallet && dock.metric ? dock.metric : name}</span>{(wallet || !dock.metric) && <FittedValue labels={dock[id]}/>}</span>
   </button>
 }

@@ -4,5 +4,12 @@ import { App } from './App'
 import './style.css'
 import './components/ui/fernwood.css'
 import './components/ui/diegetic.css'
+import './components/ui/islandHud.css'
+import './components/ui/landmarkMaterials.css'
+import './components/ui/gameMaterials.css'
+import './components/dashboard/planner.css'
+import './components/ui/backpack.css'
+import './components/intro/arrival.css'
+import './components/ui/overlays.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

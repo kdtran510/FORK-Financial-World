@@ -7,16 +7,14 @@ import type { Group, MeshStandardMaterial } from 'three'
 import type { IslandProgression } from '../../game/islandProgression'
 import { sampleDaylight } from '../daylight'
 import {
-  BOAT_LANES,
   COTTAGE_CHIMNEY_WORLD,
   getWindowEmissive,
   sampleBirdPose,
-  sampleBoatPose,
   sampleButterflyPose,
   sampleStudentPose,
   STUDENT_PROFILES,
 } from '../islandLife'
-import { ambientSeconds, rainIntensity, routeOpacity, seasonWeight, smooth } from '../motion'
+import { ambientSeconds, rainIntensity, seasonWeight, smooth } from '../motion'
 import { SEASON_ORDER } from '../seasons'
 import type { SeasonId } from '../seasons'
 import type { SolarDaylightState } from '../solarTime'
@@ -30,7 +28,7 @@ import {
   StoryKeepsakes,
 } from './ProgressionProps'
 
-// Box owns its material. Fade every part together, including wake foam and lanterns.
+// Box owns its material. Fade every part together.
 function fadeBlocks(group: Group, opacity: number) {
   group.visible = opacity > 0.001
   if (!group.visible) return
@@ -352,107 +350,6 @@ function ChimneySmoke({ season, still }: { season: SeasonId; still: boolean }) {
         depthWrite={false}
       />
     </instancedMesh>
-  )
-}
-
-function PassingVessel({
-  index,
-  season,
-  still,
-  transitionStartedAt,
-  solar,
-}: {
-  index: number
-  season: SeasonId
-  still: boolean
-  transitionStartedAt: number | null
-  solar?: SolarDaylightState
-}) {
-  const lane = BOAT_LANES[index]
-  const root = useRef<Group>(null)
-  const cabinGlow = useRef<MeshStandardMaterial>(null)
-  const bowLightGlow = useRef<MeshStandardMaterial>(null)
-  const initial = useMemo(() => sampleBoatPose(index, 0), [index])
-
-  useFrame(() => {
-    const pose = still ? initial : sampleBoatPose(index, ambientSeconds())
-    if (root.current) {
-      root.current.position.set(pose.at[0], pose.at[1], pose.at[2])
-      root.current.rotation.set(pose.pitch, pose.yaw, 0)
-      fadeBlocks(root.current, still ? 1 : routeOpacity(pose.phase))
-    }
-    if (cabinGlow.current || bowLightGlow.current) {
-      const light = sampleDaylight(transitionStartedAt, still, performance.now(), season, { solar })
-      const emissive = getWindowEmissive(light.nightFactor, light.sunset, season)
-      if (cabinGlow.current) cabinGlow.current.emissiveIntensity = emissive
-      if (bowLightGlow.current) bowLightGlow.current.emissiveIntensity = 0.4 + light.nightFactor * 1.4
-    }
-  })
-
-  return (
-    <group ref={root} position={initial.at} rotation={[initial.pitch, initial.yaw, 0]}>
-      {/* Trailing water wake foam cubes behind vessel */}
-      {[-0.65, -1.05, -1.48].map((wz, wi) => (
-        <Box
-          key={wi}
-          nonInteractive
-          at={[wi % 2 === 0 ? -0.05 : 0.05, -0.02, wz]}
-          size={[0.24 - wi * 0.05, 0.04, 0.26]}
-          color="#d9f0fc"
-          roughness={0.5}
-        />
-      ))}
-
-      {lane.kind === 'ferry' ? (
-        <group>
-          {/* Red-and-white Campus Ferry */}
-          <Box nonInteractive at={[0, 0.06, 0]} size={[0.56, 0.16, 1.05]} color={lane.color} roughness={0.78} />
-          <Box nonInteractive at={[0, 0.17, 0]} size={[0.58, 0.06, 1.08]} color="#f5f8fc" roughness={0.75} />
-          <Box nonInteractive at={[0, 0.30, -0.04]} size={[0.44, 0.22, 0.62]} color="#f4efe4" roughness={0.78} />
-          <Box nonInteractive at={[0, 0.44, 0.04]} size={[0.32, 0.12, 0.34]} color="#e6dfd1" roughness={0.78} />
-          <Box nonInteractive at={[0, 0.56, -0.18]} size={[0.12, 0.16, 0.12]} color="#4a586b" roughness={0.8} />
-          {/* Night-glowing cabin windows & bow lantern */}
-          <Box
-            nonInteractive
-            materialRef={cabinGlow}
-            at={[0, 0.31, -0.04]}
-            size={[0.46, 0.11, 0.46]}
-            color="#ffe59e"
-            emissive="#ffbe4f"
-            emissiveIntensity={0.55}
-            roughness={0.32}
-          />
-          <Box
-            nonInteractive
-            materialRef={bowLightGlow}
-            at={[0, 0.25, 0.51]}
-            size={[0.08, 0.08, 0.08]}
-            color="#fff1b8"
-            emissive="#ffc957"
-            emissiveIntensity={0.6}
-            roughness={0.3}
-          />
-        </group>
-      ) : (
-        <group>
-          {/* Miniature Voxel Sailboat */}
-          <Box nonInteractive at={[0, 0.05, 0]} size={[0.40, 0.12, 0.80]} color="#8a5a38" texture="plank" season={season} />
-          <Box nonInteractive at={[0, 0.13, 0]} size={[0.42, 0.04, 0.82]} color="#f7f4ec" roughness={0.8} />
-          <Box nonInteractive at={[0, 0.42, 0.02]} size={[0.05, 0.56, 0.05]} color="#6b4428" />
-          <Box nonInteractive at={[0, 0.44, -0.08]} size={[0.04, 0.42, 0.32]} color="#ffffff" roughness={0.82} />
-          <Box nonInteractive at={[0, 0.58, 0.08]} size={[0.04, 0.26, 0.18]} color={lane.color} roughness={0.8} />
-          <Box
-            nonInteractive
-            materialRef={bowLightGlow}
-            at={[0, 0.17, 0.34]}
-            size={[0.06, 0.06, 0.06]}
-            color="#ffe5a3"
-            emissive="#ffc44d"
-            emissiveIntensity={0.5}
-          />
-        </group>
-      )}
-    </group>
   )
 }
 
@@ -807,19 +704,7 @@ export function IslandLife({
         ))}
       </SeasonalGroup>
 
-      {/* 10. Boats and Campus Ferry passing underneath */}
-      {BOAT_LANES.map((_, i) => (
-        <PassingVessel
-          key={i}
-          index={i}
-          season={season}
-          still={still}
-          transitionStartedAt={transitionStartedAt}
-          solar={solar}
-        />
-      ))}
-
-      {/* 11. Seasonal campus decorations */}
+      {/* 10. Seasonal campus decorations */}
       {SEASON_ORDER.map(id => (
         <SeasonalGroup key={id} active={id === season} still={still}>
           <SeasonalDecorations

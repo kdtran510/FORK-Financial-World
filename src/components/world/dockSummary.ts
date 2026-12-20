@@ -15,7 +15,7 @@ export function balanceLabels(amount: number) {
   return [exact, dollars(amount), ...compact.map(format => format.format(amount))]
 }
 
-export function dockSummary(run: Pick<SandboxState, 'checking' | 'monthsElapsed'> | null, awards: string[] = []) {
+export function dockSummary(run: Pick<SandboxState, 'checking' | 'monthsElapsed'> | null, awards: string[] = [], spending?: {safe: number, gap: number}) {
   const amount = run?.checking ?? summary.netWorth
   const art: DockArt = {
     coins: amount >= 3000 ? 3 : amount >= 1000 ? 2 : amount > 0 ? 1 : 0,
@@ -25,6 +25,8 @@ export function dockSummary(run: Pick<SandboxState, 'checking' | 'monthsElapsed'
   const progress = run
     ? month ? ['Month ' + month, 'Mo ' + month] : ['Start']
     : [goalProgress(goals[0].saved, goals[0].target) + '%']
-  return { art, wallet: balanceLabels(amount), progress, practice: !run }
+  const metric = spending ? (spending.gap > 0 ? 'Short on bills' : 'Safe to spend') : undefined
+  const wallet = balanceLabels(spending ? spending.gap || spending.safe : amount)
+  return { art, wallet, metric, progress, practice: !run }
 }
 export type DockSummary = ReturnType<typeof dockSummary>

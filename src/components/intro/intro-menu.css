@@ -55,6 +55,12 @@
   filter: drop-shadow(0 3px 6px rgba(45, 62, 86, 0.16));
 }
 
+.opening-glyph {
+  display: grid;
+}
+
+.opening-glyph i:nth-child(n+4) { grid-column: 2; }
+
 .intro-brand-glyph {
   margin-right: 0;
   grid-template-columns: repeat(3, 11px);

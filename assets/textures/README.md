@@ -6,3 +6,7 @@ All four PNG atlases are 4704 × 72 pixels: 48 rotation frames at 96 × 72 pixel
 - `journal-home.png`, `journal-cash.png`, `journal-investments.png`: original FORK voxel art, prerendered from `Cottage`, `Bank`, and `Oak` in `src/rendering/voxels/`. They follow the same project license as those source models. No third-party art is incorporated.
 
 Regenerate the three model atlases with `node scripts/generate-journal-sprites.mjs` (Python 3 and Pillow required). No generator or 3D renderer runs in the browser.
+
+## Interface materials
+
+The `ui/` directory contains low-resolution material patterns and pixel icons. Shared styles in `src/components/ui/gameMaterials.css` and `landmarkMaterials.css` pair these with solid paper and destination colors. Keep grain and weave to decorative accents, and use solid fills behind labels and controls.

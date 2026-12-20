@@ -157,15 +157,18 @@ function AssetExplanationPanel({
 }
 
 function HouseShowcase({
+  selectedHousing,
+  setSelectedHousing,
   run,
   fred,
   onApplyHousingPlan,
 }: {
   run: SandboxState | null
   fred: FredDataset
+  selectedHousing: HousingStyle
+  setSelectedHousing: (style: HousingStyle) => void
   onApplyHousingPlan?: (style: HousingStyle) => void
 }) {
-  const [selectedHousing, setSelectedHousing] = useState<HousingStyle>(run?.profile.student?.housingStyle ?? 'dorm')
   const current = run?.profile.student?.housingStyle
   const housingSpec = HOUSING_STYLES[selectedHousing]
   const quote = run && quoteHousing(run, selectedHousing)
@@ -194,7 +197,8 @@ function HouseShowcase({
                 aria-pressed={selectedHousing === style}
                 onClick={() => setSelectedHousing(style)}
               >
-                {opt.label}
+                <span>{opt.label}</span>
+                <strong>{dollars(opt.monthlyRent + opt.utilities)}/mo</strong>
               </button>
             )
           })}
@@ -275,22 +279,6 @@ function CarShowcase({
   if (run) {
     return (
       <>
-        {!run.unlockedAssets.car && (
-          <section className="showcase-unlock-card" aria-label="Locked Trail GT placeholder">
-            <div className="showcase-card-head">
-              <h3><Lock size={14} aria-hidden="true" /> Locked Vehicle Slot</h3>
-              <span className="showcase-pill">Locked</span>
-            </div>
-            <p className="showcase-note">
-              Compare paying cash vs. financing with an auto loan below, or shop any real-world car in the Marketplace.
-            </p>
-            {onOpenMarketplace && (
-              <button type="button" className="text-button deal-marketplace-btn" onClick={onOpenMarketplace}>
-                Browse Car Marketplace <ArrowUpRight size={14} aria-hidden="true" />
-              </button>
-            )}
-          </section>
-        )}
         <SandboxCar
           key={selectedListing?.id ?? 'trail-gt'}
           run={run}
@@ -390,13 +378,8 @@ function BankShowcase({
       {run && <BankDesk run={run} open={onOpenBank} wallet={onWallet}/>}
       {isLocked && (
         <section className="showcase-unlock-card" aria-label="Unlock Fernwood Bank">
-          <div className="showcase-card-head">
-            <h3><Lock size={14} aria-hidden="true" /> Locked Banking Slot</h3>
-            <span className="showcase-pill">Locked</span>
-          </div>
-          <p className="showcase-note">
-            Open your Fernwood Bank checking and savings access to reveal the bank on the island and manage your cash cushion.
-          </p>
+          <h3>Locked Banking Slot</h3>
+          <p className="showcase-note">Move money between checking and savings at any time. Transfers keep your net worth and game month the same.</p>
           <button
             type="button"
             className="text-button showcase-cta"
@@ -407,98 +390,101 @@ function BankShowcase({
         </section>
       )}
 
-      <div className="showcase-hero-grid">
-        <div className="showcase-stat-box">
-          <span>Total liquid cash</span>
-          {totals ? <AnimatedCurrency value={checking + savings} /> : <strong>{dollars(checking + savings)}</strong>}
-          <small>Checking + Savings</small>
+      <details className="bank-insights" open={!run}>
+        <summary>Cash reserves &amp; buying power</summary>
+        <div className="showcase-hero-grid">
+          <div className="showcase-stat-box">
+            <span>Total liquid cash</span>
+            {totals ? <AnimatedCurrency value={checking + savings} /> : <strong>{dollars(checking + savings)}</strong>}
+            <small>Checking + Savings</small>
+          </div>
+          <div className="showcase-stat-box">
+            <span>Outstanding debt</span>
+            <strong className={debt > 0 ? 'tone-clay' : 'tone-green'}>{sandboxDollars(debt)}</strong>
+          </div>
         </div>
-        <div className="showcase-stat-box">
-          <span>Outstanding debt</span>
-          <strong className={debt > 0 ? 'tone-clay' : 'tone-green'}>{sandboxDollars(debt)}</strong>
-        </div>
-      </div>
 
-      <section className="showcase-card" aria-label="Emergency cushion">
-        <div className="showcase-card-head">
-          <h3>{totals ? 'Expense runway' : 'Emergency fund goal'}</h3>
-          <span className="showcase-pill">
-            {totals ? `${runwayMonths.toFixed(1)} mo` : `${goalProgress(emergencyGoal.saved, emergencyGoal.target)}%`}
-          </span>
-        </div>
-        <Progress
-          value={totals ? runwayPct : goalProgress(emergencyGoal.saved, emergencyGoal.target)}
-          label="Emergency cushion progress"
-          tone="cyan"
-        />
-        <p className="showcase-note">
-          {totals
-            ? `Liquid cash covers ~${runwayMonths.toFixed(1)} months of ${sandboxDollars(expenses)}/mo expenses.`
-            : `${dollars(emergencyGoal.saved)} saved toward your ${dollars(emergencyGoal.target)} emergency cushion.`}
-        </p>
-      </section>
+        <section className="showcase-card" aria-label="Emergency cushion">
+          <div className="showcase-card-head">
+            <h3>{totals ? 'Expense runway' : 'Emergency fund goal'}</h3>
+            <span className="showcase-pill">
+              {totals ? `${runwayMonths.toFixed(1)} mo` : `${goalProgress(emergencyGoal.saved, emergencyGoal.target)}%`}
+            </span>
+          </div>
+          <Progress
+            value={totals ? runwayPct : goalProgress(emergencyGoal.saved, emergencyGoal.target)}
+            label="Emergency cushion progress"
+            tone="cyan"
+          />
+          <p className="showcase-note">
+            {totals
+              ? `Liquid cash covers ~${runwayMonths.toFixed(1)} months of ${sandboxDollars(expenses)}/mo expenses.`
+              : `${dollars(emergencyGoal.saved)} saved toward your ${dollars(emergencyGoal.target)} emergency cushion.`}
+          </p>
+        </section>
 
-      {!run && <section className="showcase-card" aria-label="Savings transfer planner">
-        <div className="showcase-card-head">
-          <h3>Plan a transfer</h3>
-          <span className="showcase-pill">{sandboxDollars(effectiveTransfer)}</span>
-        </div>
-        {maxTransfer > 0 ? (
-          <label className="deal-slider-field">
-            <div className="deal-slider-head">
-              <span>Move from checking to savings</span>
-              <strong>{sandboxDollars(effectiveTransfer)}</strong>
+        {!run && <section className="showcase-card" aria-label="Savings transfer planner">
+          <div className="showcase-card-head">
+            <h3>Plan a transfer</h3>
+            <span className="showcase-pill">{sandboxDollars(effectiveTransfer)}</span>
+          </div>
+          {maxTransfer > 0 ? (
+            <label className="deal-slider-field">
+              <div className="deal-slider-head">
+                <span>Move from checking to savings</span>
+                <strong>{sandboxDollars(effectiveTransfer)}</strong>
+              </div>
+              <input
+                className="deal-slider"
+                type="range"
+                min={0}
+                max={maxTransfer}
+                step={50}
+                value={effectiveTransfer}
+                onChange={event => setTransfer(Number(event.target.value))}
+              />
+            </label>
+          ) : (
+            <p className="showcase-note">Checking has no positive surplus to transfer right now.</p>
+          )}
+          <div className="showcase-split-bar" aria-hidden="true">
+            <span style={{ width: `${checkingPct}%`, background: '#1d708c' }} />
+            <span style={{ width: `${savingsPct}%`, background: '#8e631b' }} />
+          </div>
+          <div className="showcase-legend">
+            <span><i style={{ background: '#1d708c' }} />Checking {sandboxDollars(checking - effectiveTransfer)}</span>
+            <span><i style={{ background: '#8e631b' }} />Savings {sandboxDollars(afterSavings)}</span>
+          </div>
+        </section>}
+
+        <section className="showcase-card" aria-label="5-year buying power vs inflation">
+          <div className="showcase-card-head">
+            <h3>5-yr buying power (FRED)</h3>
+            <span className="showcase-pill">{cashPower.inflationPct.toFixed(1)}% CPI</span>
+          </div>
+          <div className="bank-buying-power">
+            <div>
+              <span>If left in Checking (0.1%)</span>
+              <strong className="tone-clay">{dollars(cashPower.checkingReal)}</strong>
             </div>
-            <input
-              className="deal-slider"
-              type="range"
-              min={0}
-              max={maxTransfer}
-              step={50}
-              value={effectiveTransfer}
-              onChange={event => setTransfer(Number(event.target.value))}
-            />
-          </label>
-        ) : (
-          <p className="showcase-note">Checking has no positive surplus to transfer right now.</p>
-        )}
-        <div className="showcase-split-bar" aria-hidden="true">
-          <span style={{ width: `${checkingPct}%`, background: '#1d708c' }} />
-          <span style={{ width: `${savingsPct}%`, background: '#8e631b' }} />
-        </div>
-        <div className="showcase-legend">
-          <span><i style={{ background: '#1d708c' }} />Checking {sandboxDollars(checking - effectiveTransfer)}</span>
-          <span><i style={{ background: '#8e631b' }} />Savings {sandboxDollars(afterSavings)}</span>
-        </div>
-      </section>}
-
-      <section className="showcase-card" aria-label="5-year buying power vs inflation">
-        <div className="showcase-card-head">
-          <h3>5-yr buying power (FRED)</h3>
-          <span className="showcase-pill">{cashPower.inflationPct.toFixed(1)}% CPI</span>
-        </div>
-        <div className="bank-buying-power">
-          <div>
-            <span>If left in Checking (0.1%)</span>
-            <strong className="tone-clay">{dollars(cashPower.checkingReal)}</strong>
+            <div>
+              <span>In High-Yield Savings ({cashPower.hysaYieldPct.toFixed(1)}%)</span>
+              <strong className="tone-green">{dollars(cashPower.hysaReal)}</strong>
+            </div>
           </div>
-          <div>
-            <span>In High-Yield Savings ({cashPower.hysaYieldPct.toFixed(1)}%)</span>
-            <strong className="tone-green">{dollars(cashPower.hysaReal)}</strong>
-          </div>
-        </div>
-        <p className="showcase-note">
-          At current FRED Fed Funds ({fred.series.fedFunds.latest.toFixed(2)}%) &amp; CPI, HYSA preserves +{dollars(cashPower.hysaAdvantage)} more real buying power over 5 yrs.
-        </p>
-        <VoxelSparkline
-          label="10-Yr Fed Funds Rate (FRED)"
-          points={fred.series.fedFunds.trend}
-          latest={fred.series.fedFunds.latest}
-          tone="cyan"
-        />
-      </section>
+          <p className="showcase-note">
+            At current FRED Fed Funds ({fred.series.fedFunds.latest.toFixed(2)}%) &amp; CPI, HYSA preserves +{dollars(cashPower.hysaAdvantage)} more real buying power over 5 yrs.
+          </p>
+          <VoxelSparkline
+            label="10-Yr Fed Funds Rate (FRED)"
+            points={fred.series.fedFunds.trend}
+            latest={fred.series.fedFunds.latest}
+            tone="cyan"
+          />
+        </section>
 
-      <LessonStrip asset="bank" />
+        <LessonStrip asset="bank" />
+      </details>
     </>
   )
 }
@@ -535,10 +521,9 @@ function TreeShowcase({
         <section className="showcase-unlock-card" aria-label="Unlock Growth Oak">
           <div className="showcase-card-head">
             <h3><Lock size={14} aria-hidden="true" /> Locked Investment Slot</h3>
-            <span className="showcase-pill">Locked</span>
           </div>
           <p className="showcase-note">
-            Open your Growth Oak investment account to reveal it on the island and put long-term funds to work.
+            Choose your opening deposit. You can add more from checking later.
           </p>
           <div className="showcase-unlock-options" role="group" aria-label="Initial investment contribution">
             <button
@@ -571,7 +556,7 @@ function TreeShowcase({
         </section>
       )}
 
-      <div className="showcase-hero-grid">
+      <div className="showcase-hero-grid" aria-live="polite">
         <div className="showcase-stat-box">
           <span>Current investments</span>
           <strong>{sandboxDollars(startingBalance)}</strong>
@@ -596,7 +581,7 @@ function TreeShowcase({
 
       <section className="showcase-card" aria-label="FRED-calibrated growth forecast">
         <div className="showcase-card-head">
-          <h3>Starter Roth IRA (FRED)</h3>
+          <h3>Roth IRA forecast</h3>
           <div className="showcase-pills-row" role="group" aria-label="Time horizon">
             {([4, 10, 30] as const).map(yr => (
               <button
@@ -614,7 +599,7 @@ function TreeShowcase({
 
         <label className="deal-slider-field">
           <div className="deal-slider-head">
-            <span>Monthly student contribution</span>
+            <span>Forecast contribution</span>
             <strong>{dollars(monthly)}/mo</strong>
           </div>
           <input
@@ -628,6 +613,7 @@ function TreeShowcase({
           />
         </label>
 
+        <p className="showcase-note">Changing this estimate leaves your checking balance untouched.</p>
         <VoxelFanChart points={forecast.points} baselineLabel="Contributions in today’s dollars" tone="green" />
 
         <div className="fan-risk-pills">
@@ -677,6 +663,23 @@ function PlayerShowcase({
 
   return (
     <>
+      <section className="showcase-card" aria-label="Outfit studio">
+        <div className="showcase-card-head">
+          <h3>Outfit studio</h3>
+          <span className="showcase-pill">Live preview</span>
+        </div>
+        <div className="outfits">
+          <div className="flex flex-wrap gap-2">
+            {outfits.map(({ name, color }) => (
+              <button key={name} type="button" aria-pressed={outfit === color} onClick={() => onOutfit(color)}>
+                <span style={{ backgroundColor: color }} aria-hidden="true" />
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {academic && (
         <section className="showcase-card" aria-label="Academic status">
           <div className="showcase-card-head">
@@ -748,23 +751,6 @@ function PlayerShowcase({
         </div>
         <Progress value={xpPct} label="XP to next level" tone="gold" />
         <p className="showcase-note">{player.xp} total XP earned across {activities.length} completed activities.</p>
-      </section>
-
-      <section className="showcase-card" aria-label="Outfit studio">
-        <div className="showcase-card-head">
-          <h3>Outfit studio</h3>
-          <span className="showcase-pill">Live preview</span>
-        </div>
-        <div className="outfits">
-          <div className="flex flex-wrap gap-2">
-            {outfits.map(({ name, color }) => (
-              <button key={name} type="button" aria-pressed={outfit === color} onClick={() => onOutfit(color)}>
-                <span style={{ backgroundColor: color }} aria-hidden="true" />
-                {name}
-              </button>
-            ))}
-          </div>
-        </div>
       </section>
 
       <section className="showcase-card" aria-label="Completed activities">
@@ -858,13 +844,16 @@ export function AssetShowcase({
   }
   const currentTitle = displayNameFor(asset)
   const [task, setTask] = useState<LandmarkId | null>(null)
-  const scene = asset === 'house' ? 'housing' : asset === 'tree' ? 'investments' : asset === 'player' ? 'setup' : 'car'
+  const currentHousing = run?.profile.student?.housingStyle ?? 'dorm'
+  const [selectedHousing, setSelectedHousing] = useState<HousingStyle>(currentHousing)
+  useEffect(() => setSelectedHousing(currentHousing), [asset, currentHousing])
+  const scene = asset === 'house' ? 'housing' : asset === 'tree' ? 'investments' : asset === 'player' ? 'studio' : 'car'
   const actionLabel = {house:'Compare rent', car:run?.car && !selectedCarListing ? 'My car' : 'Pricing', tree:locked?'Explore':'Forecast',player:'Outfit',bank:'Bank'}[asset]
   function startTask() {
     setTask(asset)
     const target = toolsAnchor.current?.querySelector<HTMLElement>(
       asset === 'house' ? '.housing-option-grid button' : asset === 'car' ? '.deal-modes button, .car-owned-card button' :
-      asset === 'player' ? '[aria-label="Outfit studio"] button' : '.showcase-unlock-options button, .showcase-pills-row button'
+      asset === 'player' ? '[aria-label="Outfit studio"] button' : locked ? '.showcase-unlock-options button' : '[aria-label="Time horizon"] button'
     )
     if (!target) return handleNextStep()
     target.focus({preventScroll:true})
@@ -891,7 +880,7 @@ export function AssetShowcase({
 
   return (
     <>
-      <div className="showcase-stage-bar" role="region" aria-label="Asset camera controls">
+      <div className="showcase-stage-bar" data-place={asset} role="region" aria-label="Asset camera controls">
         <button type="button" className="stage-back-btn" onClick={onClose}>
           <ArrowLeft size={15} aria-hidden="true" />
           <span>Back to Island</span>
@@ -931,14 +920,16 @@ export function AssetShowcase({
       <aside className="asset-showcase" data-landmark={asset} aria-labelledby="showcase-heading">
         <div className="showcase-header">
           <div className="showcase-title-group">
-            <IconTile icon={Icon} tone={tone} />
+            {asset === 'house' || asset === 'bank'
+              ? <span className="landmark-emblem" aria-hidden="true" />
+              : <IconTile icon={Icon} tone={tone} />}
             <div>
               <div className="showcase-eyebrow-row">
                 <p className="eyebrow">{landmark.category}</p>
                 {run && asset !== 'player' && (
                   <span className={'showcase-status-badge ' + (locked ? 'is-locked' : 'is-unlocked')}>
                     {locked ? <Lock size={10} aria-hidden="true" /> : <Unlock size={10} aria-hidden="true" />}
-                    {locked ? 'Locked' : 'Unlocked'}
+                    {locked ? (asset === 'car' ? 'Locked Vehicle Slot' : 'Locked') : 'Unlocked'}
                   </span>
                 )}
               </div>
@@ -953,7 +944,7 @@ export function AssetShowcase({
         <div className="showcase-body">
           {asset !== 'bank' && <>
             <LocationScene place={scene} owned={!!run?.car} paint={selectedCarListing?.defaultPaint ?? run?.car?.visual?.paint}
-              housing={run?.profile.student?.housingStyle} investments={totals?.investments}
+              housing={selectedHousing} outfit={outfit} investments={totals?.investments}
               collapsed={task===asset} actions={[
                 {label:actionLabel,onClick:startTask},
                 ...(asset==='car' && onOpenMarketplace ? [{label:'Showroom',onClick:onOpenMarketplace}] : []),
@@ -977,7 +968,15 @@ export function AssetShowcase({
           <div ref={toolsAnchor} className="showcase-tools-section" onChangeCapture={() => {
             if (asset !== 'bank') setTask(asset)
           }}>
-            {asset === 'house' && <HouseShowcase run={run} fred={fred} onApplyHousingPlan={onApplyHousingPlan} />}
+            {asset === 'house' && (
+              <HouseShowcase
+                selectedHousing={selectedHousing}
+                setSelectedHousing={setSelectedHousing}
+                run={run}
+                fred={fred}
+                onApplyHousingPlan={onApplyHousingPlan}
+              />
+            )}
             {asset === 'car' && (
               <CarShowcase
                 run={run}
