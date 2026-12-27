@@ -36,6 +36,7 @@ export type SandboxState = {
   startingProfile: SandboxProfile
   events: EventRunState
   housingDeposit: number
+  housingLeaseStartedAt?: number
   monthsElapsed: number
   checking: number
   unlockedAssets: UnlockedAssets
@@ -283,6 +284,7 @@ export function applyHousingQuote(
     ...state,
     checking: quote.checking,
     housingDeposit: quote.deposit,
+    ...(quote.moving ? { housingLeaseStartedAt: state.monthsElapsed } : {}),
     profile: {
       ...state.profile,
       student: { ...student, housingStyle: style },
@@ -307,11 +309,16 @@ function nextCarPayment(car: SandboxState['car']) {
     : { interest: 0, payment: 0, balance: 0 }
 }
 
-export function advanceSandboxMonth(state: SandboxState, options: EventMonthOptions = {}): SandboxState {
+type SandboxMonthOptions = EventMonthOptions & {
+  forecastExpenseIncrease?: (prepared: SandboxState) => number
+}
+
+export function advanceSandboxMonth(state: SandboxState, options: SandboxMonthOptions = {}): SandboxState {
   if (!options.ignoreBlockingEvents && getBlockingEvents(state).length) return state
   const month = state.monthsElapsed + 1
   const prepared = resolveEventDeadlines(state, month, options.recordReceipts !== false)
-  const { income: baseIncome, expenses: baseExpenses } = prepared.profile
+  const { income: baseIncome, expenses: regularExpenses } = prepared.profile
+  const baseExpenses = regularExpenses + (options.forecastExpenseIncrease?.(prepared) ?? 0)
   const budget = getMonthlyEventBudget(prepared, month)
   const event = getEventInstallments(prepared, month)
   const { interest, payment, balance } = nextCarPayment(prepared.car)

@@ -181,7 +181,7 @@
   box-shadow: 0 2px #dfbe87;
   & .outlook-heading h4 { color: #204942; font: 400 24px/1.05 var(--display) }
   & :is(.outlook-controls,.outlook-summary) { background: #fff2d2; border: 1px solid #d3b786 }
-  & :is(.outlook-profiles legend,.outlook-income,.outlook-year) { color: #583d23; font: 700 14px/1.25 var(--font-sans) }
+  & :is(.outlook-profiles legend,.outlook-budget legend,.outlook-income,.outlook-year) { color: #583d23; font: 700 14px/1.25 var(--font-sans) }
   & .outlook-money-field { background: #fffdf3; border: 1px solid #ac8053 }
   & .outlook-money-field input { border: none; box-shadow: none; font-size: 16px }
   & .outlook-status, & .outlook-chart-key { font: 600 13px/1.25 var(--font-sans); color: #634725 }

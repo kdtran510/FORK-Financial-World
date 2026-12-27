@@ -32,6 +32,14 @@ Open **Simulate → Scenario Deck** to try any of 25 scenarios that fit your run
 
 **Field Journal → Journey** compares 300 paired 60-month paths with seed 108 in a worker. Both sides share investment draws and carry existing commitments. Baseline assumes immediate graduate employment. The other side models event responses (Frugal, Balanced or Flexible) and job delays of zero, three or six months with 50%, 30% and 20% weights. During a delay, customizable temporary income and 70% of career living expenses replace the college budget. Payments continue. Peaceful uses Realistic odds for the hypothetical comparison only. The chart shows the median and 10th–90th percentile range in today's dollars. Any monthly checking shortfall and negative checking at month 60 are measured separately. Scenarios are fictional and leave the run and collection unchanged.
 
+### Journal budget scenarios
+
+Open **Field Journal → Journey → Five-year net worth outlook** to adjust annual living-cost growth, student rent increases at 12-month renewals, and monthly income during a job search. Moving resets the renewal clock. **Use FRED rates** fills the two cost inputs. Zero values restore the original forecast.
+
+In the bundled-data experiment, the Off-Campus Junior’s year-five median fell from $31,382 to $21,155 in today’s dollars when both costs rose. The share of simulated paths with a checking shortfall rose from 4.7% to 8.7%. Adding $500 per month during the job search lifted the 10th-percentile result from $7,990 to $10,545. These results describe the Journal’s 300 simulated paths for that scenario.
+
+The [research notebooks](research/README.md) cover FRED data exploration, budget experiments, and validation. The integrated model exactly matched the prototype across 72 forecasts spanning three starter profiles, four seeds, and six scenarios.
+
 ### 1. Intro, Onboarding & Welcome Cutscene
 - **Unified 8-Bit Intro & Main Menu (`src/components/intro/`)**: Centered fade-in FORK mark and an illustrated menu with a seasonal postcard of the current island layout rendered over the live seasonal `<PixelSky />`.
 - **3-Step Sandbox Onboarding & Live Student ID (`src/components/onboarding/`)**:

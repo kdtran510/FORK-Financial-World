@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { startSandbox, advanceSandboxMonth, summarizeSandbox, quoteHousing, buyCar, tradeInCar } from '../src/game/sandbox.ts'
+import { startSandbox, advanceSandboxMonth, summarizeSandbox, applyHousingPlan, quoteHousing, buyCar, tradeInCar } from '../src/game/sandbox.ts'
 import { sandboxPresets } from '../src/game/sandboxPresets.ts'
 import { getCashFlowBreakdown } from '../src/game/sandboxEffects.ts'
 import {
@@ -8,7 +8,7 @@ import {
   previewEventDecision, confirmEventDecision, previewEventNextMonth, revealMonthlyEvents, setEventMode,
 } from '../src/game/events.ts'
 import { getRunCollection, mergeEventCollections, parseEventCollection } from '../src/components/events/eventCollection.ts'
-import { forecastSandboxOutlook } from '../src/lib/sandboxOutlook.ts'
+import { forecastSandboxOutlook, getForecastExpenseIncrease } from '../src/lib/sandboxOutlook.ts'
 import { getPostGradOffer } from '../src/game/collegeTimeline.ts'
 
 const start = (i = 0) => startSandbox(sandboxPresets[i].profile, { mode: 'Peaceful', seed: 108 })
@@ -185,4 +185,51 @@ test('graduation replaces college pay, retains debt and distinguishes recovered 
   const support = forecastSandboxOutlook({...args, temporaryIncome:800})
   assert.ok(support.riskAdjusted.points[5].p10 > riskAdjusted.points[5].p10)
   assert.deepEqual(support.baseline, baseline)
+})
+
+test('forecast rent increases start with bill 13 and follow the current lease', () => {
+  const dorm = start()
+  const monthlyIncrease = (run, forecastStart = 0) => getForecastExpenseIncrease(run, forecastStart, 0, .05)
+  assert.equal(monthlyIncrease({ ...dorm, monthsElapsed: 11 }), 0)
+  assert.equal(monthlyIncrease({ ...dorm, monthsElapsed: 12 }), 38)
+  assert.equal(monthlyIncrease({ ...dorm, monthsElapsed: 12 }, 12), 38)
+  assert.equal(monthlyIncrease({ ...dorm, monthsElapsed: 13 }, 13), 0)
+  assert.equal(monthlyIncrease({ ...dorm, monthsElapsed: 24 }, 13), 38)
+  assert.equal(monthlyIncrease({ ...dorm, monthsElapsed: 48 }), 0)
+
+  const apartment = applyHousingPlan({ ...dorm, monthsElapsed: 15 }, 'shared_apt')
+  assert.ok(apartment)
+  assert.equal(apartment.housingLeaseStartedAt, 15)
+  assert.equal(monthlyIncrease({ ...apartment, monthsElapsed: 26 }), 0)
+  assert.equal(monthlyIncrease({ ...apartment, monthsElapsed: 27 }), 41)
+  const { housingLeaseStartedAt: _, ...legacyMovedRun } = apartment
+  assert.equal(monthlyIncrease({ ...legacyMovedRun, monthsElapsed: 27 }, 16), 0)
+  assert.equal(monthlyIncrease({ ...legacyMovedRun, monthsElapsed: 28 }, 16), 41)
+  assert.equal(monthlyIncrease({ ...start(1), monthsElapsed: 12 }), 0)
+})
+
+test('budget assumptions affect both forecast paths without changing game bills', () => {
+  const run = decide(start(2), 'laptop-breakdown', 'new', split)
+  const stored = structuredClone(run)
+  const args = { ...options, run, includeEvents: false }
+  const current = forecastSandboxOutlook(args)
+  assert.deepEqual(forecastSandboxOutlook({ ...args, annualLivingCostPct: 0, annualRentRenewalPct: 0 }), current)
+  const costs = { ...args, annualLivingCostPct: 3.26, annualRentRenewalPct: 2.78 }
+  const stressed = forecastSandboxOutlook(costs)
+  const supported = forecastSandboxOutlook({ ...costs, temporaryIncome: 500 })
+  assert.ok(stressed.baseline.points[5].p50 < current.baseline.points[5].p50)
+  assert.ok(stressed.riskAdjusted.points[5].p50 < current.riskAdjusted.points[5].p50)
+  assert.deepEqual(supported.baseline, stressed.baseline)
+  assert.ok(supported.riskAdjusted.points[5].p10 > stressed.riskAdjusted.points[5].p10)
+
+  const bills = { ...run, monthsElapsed: 12 }
+  const ordinary = advanceSandboxMonth(bills, { revealEvents: false })
+  const projected = advanceSandboxMonth(bills, {
+    revealEvents: false,
+    forecastExpenseIncrease: prepared => getForecastExpenseIncrease(prepared, 0, .0326, .0278),
+  })
+  assert.deepEqual(projected.events.plans, ordinary.events.plans)
+  assert.deepEqual(projected.profile, ordinary.profile)
+  assert.equal(Math.round((ordinary.checking - projected.checking) * 100), 3910)
+  assert.deepEqual(run, stored)
 })
