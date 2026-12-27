@@ -1,12 +1,12 @@
 # Fernwood data science workspace
 
-Open the notebooks in Jupyter with a Python 3 kernel. Each starts with a blank code cell and no saved output.
+Open the notebooks in Jupyter with a Python 3 kernel. Install JupyterLab and Matplotlib with `python -m pip install jupyterlab matplotlib` if needed. The data exploration and model experiments notebooks use the repository’s supported Node.js version to run the game forecast. They load the bundled snapshot offline and include executed charts and results. The validation and integration notebook checks the Journal implementation against the prototype and runs billing regressions.
 
 | Notebook | Use |
 | --- | --- |
-| [Data exploration](notebooks/01-data-exploration.ipynb) | Inspect the bundled FRED snapshot and examine data quality and coverage. |
-| [Model experiments](notebooks/02-model-experiments.ipynb) | Prototype assumptions, compare models and record parameters and seeds. |
-| [Validation and integration](notebooks/03-validation-and-integration.ipynb) | Compare experimental outputs against the game and identify cases for TypeScript tests. |
+| [Data exploration](notebooks/01-data-exploration.ipynb) | Plot the bundled FRED trends, check inflation baselines, and stress-test the five-year Journal forecast. |
+| [Model experiments](notebooks/02-model-experiments.ipynb) | Compare rising living costs, rent renewals and job-search income with the current Journal forecast. Includes a zero-stress parity check and runs across four matched seeds. |
+| [Validation and integration](notebooks/03-validation-and-integration.ipynb) | Validate the integrated budget assumptions against the prototype across six scenarios, three starter profiles and four seeds. |
 
 ## Existing game code
 

@@ -14,15 +14,16 @@
 
 .outlook-controls {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 8px 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
   align-items: start;
   padding: 10px;
   border: 1px solid #d1ba91;
   background: #fff9ea;
 }
 
-.outlook-profiles {
+.outlook-profiles,
+.outlook-budget {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
@@ -30,11 +31,30 @@
 }
 
 .outlook-profiles legend,
+.outlook-budget legend,
 .outlook-income,
 .outlook-year {
   color: #503820;
   font-weight: 750;
   font-size: 12px;
+}
+
+.outlook-budget {
+  border-top: 1px solid #d1ba91;
+  padding-top: 6px;
+}
+
+.outlook-budget legend { padding-inline-end: 6px; }
+
+.outlook-budget .outlook-use-rates {
+  min-height: 34px;
+  margin-bottom: 9px;
+}
+
+.outlook-budget-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: 10px 12px;
 }
 
 .outlook-income {
@@ -235,7 +255,7 @@
 }
 
 @container (max-width: 350px) {
-  .outlook-controls { grid-template-columns: minmax(0, 1fr); }
+  .outlook-budget .outlook-budget-inputs { grid-template-columns: minmax(0, 1fr); }
   .outlook-scenario { padding: 6px; }
 }
 

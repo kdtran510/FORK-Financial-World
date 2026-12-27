@@ -1,4 +1,4 @@
-import { getAcademicStatus, getPostGradOffer } from '../game/collegeTimeline.ts'
+import { getAcademicStatus, getPostGradOffer, HOUSING_STYLES } from '../game/collegeTimeline.ts'
 import { confirmEventDecision, getEventChoiceQuote, getEventDefinition, previewEventDecision } from '../game/events.ts'
 import type { EventChoiceQuote, EventDecisionPreview, EventMode, EventOccurrence, EventPayment } from '../game/eventTypes.ts'
 import { advanceSandboxMonth, launchPostGradCareer, summarizeSandbox } from '../game/sandbox.ts'
@@ -11,6 +11,7 @@ import type { ForecastPoint } from './monteCarlo.ts'
 export const OUTLOOK_YEARS = 5
 export const OUTLOOK_SIMULATIONS = 300
 export const OUTLOOK_SEED = 108
+export const MAX_OUTLOOK_COST_RATE_PCT = 100
 export const ESSENTIAL_EXPENSE_SHARE = 0.70
 export const JOB_DELAY_SCENARIOS = [
   { months: 0, share: 50 },
@@ -43,6 +44,8 @@ export type SandboxOutlookOptions = {
   benchmarkApr: number
   behavior?: BehaviorProfile
   temporaryIncome?: number
+  annualLivingCostPct?: number
+  annualRentRenewalPct?: number
   simulations?: number
   seed?: number
   includeEvents?: boolean
@@ -177,6 +180,39 @@ export function applyProjectedBudget(state: SandboxState, jobStartMonth: number,
   return { ...state, profile: { ...state.profile, income: temporaryIncome, expenses: essentialCosts } }
 }
 
+export function normalizeOutlookCostRate(value: number) {
+  return Number.isFinite(value) ? Math.min(MAX_OUTLOOK_COST_RATE_PCT, Math.max(0, value)) : 0
+}
+
+// Charge only increases whose first bill is inside this forecast. The live game
+// keeps the agreed budget, so elapsed renewals are never billed retroactively.
+export function getForecastExpenseIncrease(
+  state: SandboxState,
+  forecastStartMonth: number,
+  livingRate: number,
+  rentRate: number,
+) {
+  const student = state.profile.student
+  const currentMonth = state.monthsElapsed
+  const rental = student && student.housingStyle !== 'commuter'
+    && !state.postGradStarted && !getAcademicStatus(currentMonth, student).isGraduated
+    ? HOUSING_STYLES[student.housingStyle]
+    : undefined
+  const rent = Math.min(state.profile.expenses, rental?.monthlyRent ?? 0)
+  const otherCosts = state.profile.expenses - rent
+  const livingYears = (currentMonth - forecastStartMonth) / 12
+  // Starting rentals begin at month zero. For an older move with no date,
+  // start the clock at the forecast origin rather than guessing tenure.
+  const leaseStart = state.housingLeaseStartedAt ?? (state.events.leaseVersion === 0 ? 0 : forecastStartMonth)
+  const renewalsToDate = Math.floor((currentMonth - leaseStart) / 12)
+  const renewalsBeforeForecast = Math.floor(Math.max(0, forecastStartMonth - leaseStart - 1) / 12)
+  const renewalsInForecast = Math.max(0, renewalsToDate - renewalsBeforeForecast)
+  return roundMoney(
+    otherCosts * ((1 + livingRate) ** livingYears - 1)
+    + rent * ((1 + rentRate) ** renewalsInForecast - 1),
+  )
+}
+
 function recordScenario(buckets: number[][], shortfalls: boolean[], endingShortfalls: boolean[]): OutlookScenario {
   const share = (flags: boolean[]) => 100 * flags.filter(Boolean).length / flags.length
   return {
@@ -201,6 +237,8 @@ export function forecastSandboxOutlook({
   benchmarkApr,
   behavior = 'Balanced',
   temporaryIncome = 0,
+  annualLivingCostPct = 0,
+  annualRentRenewalPct = 0,
   simulations = OUTLOOK_SIMULATIONS,
   seed = OUTLOOK_SEED,
   includeEvents = true,
@@ -220,7 +258,17 @@ export function forecastSandboxOutlook({
   const graduationBoundary = Math.max(run.monthsElapsed, academic.monthsToGraduation)
   const essentialCosts = getJobSearchExpenses(run)
   const currentNetWorth = summarizeSandbox(run).netWorth
-  const options = { benchmarkApr, recordHistory: false, recordReceipts: false, ignoreBlockingEvents: true }
+  const livingRate = normalizeOutlookCostRate(annualLivingCostPct) / 100
+  const rentRate = normalizeOutlookCostRate(annualRentRenewalPct) / 100
+  const options = {
+    benchmarkApr,
+    recordHistory: false,
+    recordReceipts: false,
+    ignoreBlockingEvents: true,
+    forecastExpenseIncrease: livingRate || rentRate
+      ? (state: SandboxState) => getForecastExpenseIncrease(state, run.monthsElapsed, livingRate, rentRate)
+      : undefined,
+  }
   const baselineBuckets = Array.from({ length: OUTLOOK_YEARS + 1 }, () => new Array<number>(count))
   const riskBuckets = Array.from({ length: OUTLOOK_YEARS + 1 }, () => new Array<number>(count))
   const baselineShortfalls: boolean[] = []

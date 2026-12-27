@@ -7,10 +7,12 @@ import {
   BEHAVIOR_PROFILES,
   ESSENTIAL_EXPENSE_SHARE,
   JOB_DELAY_SCENARIOS,
+  MAX_OUTLOOK_COST_RATE_PCT,
   OUTLOOK_YEARS,
   forecastSandboxOutlook,
   getJobSearchExpenses,
   getOutlookEventMode,
+  normalizeOutlookCostRate,
 } from '../../lib/sandboxOutlook'
 import type { BehaviorProfile, SandboxOutlook, SandboxOutlookOptions } from '../../lib/sandboxOutlook'
 import { getPostGradOffer } from '../../game/collegeTimeline'
@@ -30,7 +32,10 @@ const compactDollars = new Intl.NumberFormat('en-US', {
 })
 const percent = (value: number) => `${Number(value.toFixed(1))}%`
 
-function useOutlook(run: SandboxState, fred: FredDataset, behavior: BehaviorProfile, temporaryIncome: number) {
+function useOutlook(
+  run: SandboxState, fred: FredDataset, behavior: BehaviorProfile, temporaryIncome: number,
+  annualLivingCostPct: number, annualRentRenewalPct: number,
+) {
   const [result, setResult] = useState<SandboxOutlook | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   useEffect(() => {
@@ -44,6 +49,8 @@ function useOutlook(run: SandboxState, fred: FredDataset, behavior: BehaviorProf
       benchmarkApr: fred.series.fedFunds.latest,
       behavior,
       temporaryIncome,
+      annualLivingCostPct,
+      annualRentRenewalPct,
     }
     const showResult = (forecast: SandboxOutlook) => {
       if (!active) return
@@ -83,7 +90,7 @@ function useOutlook(run: SandboxState, fred: FredDataset, behavior: BehaviorProf
       window.clearTimeout(fallbackTimer)
       worker?.terminate()
     }
-  }, [run, fred, behavior, temporaryIncome])
+  }, [run, fred, behavior, temporaryIncome, annualLivingCostPct, annualRentRenewalPct])
   return { result, status }
 }
 
@@ -152,12 +159,18 @@ function OutlookSummary({ forecast, year }: { forecast: SandboxOutlook; year: nu
 
 export function JournalOutlook({ run, fred, fredSource, children }: { run: SandboxState; fred: FredDataset; fredSource: FredSource; children?: ReactNode }) {
   const [behavior, setBehavior] = useState<BehaviorProfile>('Balanced')
+  const [livingDraft, setLivingDraft] = useState('0')
+  const [rentDraft, setRentDraft] = useState('0')
   const [incomeDraft, setIncomeDraft] = useState('0')
   const [year, setYear] = useState(OUTLOOK_YEARS)
   const temporaryIncome = Math.max(0, Number(incomeDraft) || 0)
-  const { result, status } = useOutlook(run, fred, behavior, temporaryIncome)
+  const annualLivingCostPct = normalizeOutlookCostRate(Number(livingDraft))
+  const annualRentRenewalPct = normalizeOutlookCostRate(Number(rentDraft))
+  const { result, status } = useOutlook(run, fred, behavior, temporaryIncome, annualLivingCostPct, annualRentRenewalPct)
   const headingId = useId()
   const incomeHintId = useId()
+  const livingHintId = useId()
+  const rentHintId = useId()
   const career = getPostGradOffer(run.profile.student)
   const mode = getOutlookEventMode(run.events.mode)
   const model = deriveFredMacroModel(fred)
@@ -166,7 +179,7 @@ export function JournalOutlook({ run, fred, fredSource, children }: { run: Sandb
       <h4 id={headingId}>Five-year net worth outlook</h4>
       <span className="showcase-pill">Today&apos;s dollars</span>
     </div>
-    <p className="journal-note">The baseline includes your commitments and immediate employment after graduation. Gaps in the risk-adjusted outlook reflect financial events and possible job-search delays.</p>
+    <p className="journal-note">Both forecasts use your cost assumptions. The baseline assumes immediate employment after graduation. The risk-adjusted forecast also includes financial events and possible job-search delays.</p>
     <div className="outlook-controls">
       <fieldset className="outlook-profiles">
         <legend>Risk-adjusted behavior</legend>
@@ -175,11 +188,44 @@ export function JournalOutlook({ run, fred, fredSource, children }: { run: Sandb
         </div>
         <p className="journal-note">{behaviorDescriptions[behavior]}</p>
       </fieldset>
-      {!run.postGradStarted && <label className="outlook-income">
-        Monthly job-search income
-        <span className="outlook-money-field"><span aria-hidden="true">$</span><input type="number" min="0" step="0.01" inputMode="decimal" value={incomeDraft} onChange={event => setIncomeDraft(event.target.value)} aria-describedby={incomeHintId} /></span>
-        <span className="journal-note" id={incomeHintId}>Part-time pay or support during a delay.</span>
-      </label>}
+      <fieldset className="outlook-budget">
+        <legend>Budget assumptions</legend>
+        <button type="button" className="journal-button outlook-use-rates" onClick={() => {
+          setLivingDraft(String(normalizeOutlookCostRate(model.expectedInflationPct)))
+          setRentDraft(String(normalizeOutlookCostRate(fred.series.rentInflation.latest)))
+        }}>Use FRED rates</button>
+        <div className="outlook-budget-inputs">
+          <label className="outlook-income">
+            Annual living cost increase
+            <span className="outlook-money-field">
+              <input type="number" min="0" max={MAX_OUTLOOK_COST_RATE_PCT} step="0.01" inputMode="decimal"
+                value={livingDraft} onChange={event => setLivingDraft(event.target.value)}
+                onBlur={() => setLivingDraft(String(annualLivingCostPct))} aria-describedby={livingHintId} />
+              <span aria-hidden="true">%</span>
+            </span>
+            <span className="journal-note" id={livingHintId}>Builds monthly on expenses outside student rent.</span>
+          </label>
+          <label className="outlook-income">
+            Rent increase at renewal
+            <span className="outlook-money-field">
+              <input type="number" min="0" max={MAX_OUTLOOK_COST_RATE_PCT} step="0.01" inputMode="decimal"
+                value={rentDraft} onChange={event => setRentDraft(event.target.value)}
+                onBlur={() => setRentDraft(String(annualRentRenewalPct))} aria-describedby={rentHintId} />
+              <span aria-hidden="true">%</span>
+            </span>
+            <span className="journal-note" id={rentHintId}>Applies every 12 months on a student lease.</span>
+          </label>
+          {!run.postGradStarted && <label className="outlook-income">
+            Monthly job-search income
+            <span className="outlook-money-field">
+              <span aria-hidden="true">$</span>
+              <input type="number" min="0" step="0.01" inputMode="decimal" value={incomeDraft}
+                onChange={event => setIncomeDraft(event.target.value)} aria-describedby={incomeHintId} />
+            </span>
+            <span className="journal-note" id={incomeHintId}>Part-time pay or support until work starts.</span>
+          </label>}
+        </div>
+      </fieldset>
     </div>
     <div className="outlook-results" aria-busy={status === 'loading'}>
       <p className="outlook-status" role="status">{status === 'loading' ? (result ? 'Updating outlook…' : 'Calculating paired forecasts…') : status === 'error' ? 'The outlook could not be calculated.' : `${result?.simulations} paired paths`}</p>
@@ -203,7 +249,12 @@ export function JournalOutlook({ run, fred, fredSource, children }: { run: Sandb
             <li>College income and student-only events end at graduation. The {career.degreeLabel} career budget is {dollars(career.income)} income and {dollars(career.expenses)} expenses per month. Existing payment plans continue.</li>
             <li>Job-search scenarios use {JOB_DELAY_SCENARIOS.map(({ months, share }) => `${share}% ${months ? `${months} months` : 'immediate'}`).join(', ')}. During a delay, {sandboxDollars(getJobSearchExpenses(run))}/month covers essential costs ({Math.round(ESSENTIAL_EXPENSE_SHARE * 100)}% of career expenses), plus active payments. Your temporary income applies until the career starts.</li>
           </>}
-        <li>Changing these assumptions only updates your forecast.</li>
+        <li>Cost increases affect forecast bills separately from the purchasing-power adjustment.
+          Living costs grow from today, including the unitemized career and job-search budgets.
+          The rent increase applies to student dorm or apartment rent at renewal. Moving resets its clock.
+          If an earlier move has no recorded start date, its renewal clock starts today.</li>
+        <li>The FRED button fills the model’s inflation assumption and the latest rent CPI ({fred.series.rentInflation.latestDate}).
+          These are scenario inputs. Your game balances and bills stay the same.</li>
       </ul>
     </details>
     {children}

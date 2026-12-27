@@ -32,6 +32,8 @@ Open **Simulate → Scenario Deck** to try any of 25 scenarios that fit your run
 
 **Field Journal → Journey** compares 300 paired 60-month paths with seed 108 in a worker. Both sides share investment draws and carry existing commitments. Baseline assumes immediate graduate employment. The other side models event responses (Frugal, Balanced or Flexible) and job delays of zero, three or six months with 50%, 30% and 20% weights. During a delay, customizable temporary income and 70% of career living expenses replace the college budget. Payments continue. Peaceful uses Realistic odds for the hypothetical comparison only. The chart shows the median and 10th–90th percentile range in today's dollars. Any monthly checking shortfall and negative checking at month 60 are measured separately. Scenarios are fictional and leave the run and collection unchanged.
 
+The Journal’s **Budget assumptions** controls let players grow living costs monthly, stress a student rent increase at each 12-month renewal, and try temporary income during a job search. Both forecast paths use the same cost inputs, and temporary income applies during a delay. The [research notebooks](research/README.md) document and validate the model.
+
 ### 1. Intro, Onboarding & Welcome Cutscene
 - **Unified 8-Bit Intro & Main Menu (`src/components/intro/`)**: Centered fade-in FORK mark and an illustrated menu with a seasonal postcard of the current island layout rendered over the live seasonal `<PixelSky />`.
 - **3-Step Sandbox Onboarding & Live Student ID (`src/components/onboarding/`)**:
